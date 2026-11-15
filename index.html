@@ -1,25 +1,58 @@
-<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Finanzas</title><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Deudas"><meta name="theme-color" content="#059669">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="css/styles.css">
-</head><body>
-<div id="login" hidden><span class="eyebrow">TU DINERO, EN CLARO</span><h1>Finanzas</h1><p>Organiza tus ingresos, gastos y deudas en un solo lugar.</p><p class="mu">Accede con tu cuenta autorizada.</p>
-<label for="u">Correo electrónico</label><input id="u" inputmode="numeric" autocomplete="username"><label for="pw">Contraseña</label><input id="pw" type="password" autocomplete="current-password">
-<p id="le" class="bad" style="min-height:20px"></p><button class="p" id="lb" style="width:100%">Entrar</button></div>
-<p id="loading" role="status" class="loading-state">Cargando tus finanzas…</p><main id="app" hidden></main><div id="m" role="dialog" aria-modal="true" aria-label="Formulario"><form id="f"></form></div>
-<script src="js/config.js"></script>
-<script src="js/state.js"></script>
-<script src="js/utils.js"></script>
-<script src="js/storage.js"></script>
-<script src="js/supabase.js"></script>
-<script src="js/finance.js"></script>
-<script src="js/calc.js"></script>
-<script src="js/simulador.js"></script>
-<script src="js/avisos.js"></script>
-<script src="js/views.js"></script>
-<script src="js/acciones.js"></script>
-<script src="js/recordatorios.js"></script>
-<script src="js/plan.js"></script>
-<script src="js/reportes.js"></script>
-<script src="js/auth.js"></script>
-<script src="js/main.js"></script>
-</body></html>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Finanzas</title>
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Deudas">
+  <meta name="theme-color" content="#059669">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div id="login" hidden>
+    <span class="eyebrow">TU DINERO, EN CLARO</span>
+    <h1>Finanzas</h1>
+    <p>Organiza tus ingresos, gastos y deudas en un solo lugar.</p>
+    <p class="mu">Accede con tu cuenta autorizada.</p>
+    <label for="u">Correo electrónico</label>
+    <input id="u" inputmode="numeric" autocomplete="username">
+    <label for="pw">Contraseña</label>
+    <input id="pw" type="password" autocomplete="current-password">
+    <p id="le" class="bad" style="min-height:20px"></p>
+    <button class="p" id="lb" style="width:100%">Entrar</button>
+  </div>
+  <p id="loading" role="status" class="loading-state">Cargando tus finanzas…</p>
+  <main id="app" hidden></main>
+  <div id="m" role="dialog" aria-modal="true" aria-label="Formulario"><form id="f"></form></div>
+
+  <!-- Configuración, estado y utilidades compartidas -->
+  <script src="js/shared/config.js"></script>
+  <script src="js/core/state.js"></script>
+  <script src="js/shared/utils.js"></script>
+
+  <!-- Adaptadores de persistencia -->
+  <script src="js/data/local-storage.js"></script>
+  <script src="js/data/supabase.js"></script>
+
+  <!-- Reglas y cálculos financieros -->
+  <script src="js/core/finance.js"></script>
+  <script src="js/core/calculations.js"></script>
+
+  <!-- Funciones de negocio e interfaz -->
+  <script src="js/features/debt-simulator.js"></script>
+  <script src="js/ui/notifications.js"></script>
+  <script src="js/ui/views.js"></script>
+  <script src="js/ui/actions.js"></script>
+
+  <!-- Funciones complementarias y arranque -->
+  <script src="js/features/payment-reminders.js"></script>
+  <script src="js/features/monthly-plan.js"></script>
+  <script src="js/features/reports.js"></script>
+  <script src="js/app/auth.js"></script>
+  <script src="js/app/main.js"></script>
+</body>
+</html>
