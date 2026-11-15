@@ -801,3 +801,44 @@ input, select { min-height:46px; }
 :root[data-theme="dark"] button.p { color:#17231e; }
 :root[data-theme="dark"] button.p:hover:not(:disabled) { background:#b6cfae; }
 :root[data-theme="dark"] .flow-marker, :root[data-theme="dark"] .transaction-icon { color:#294d3d; }
+
+
+/* NÚCLEO · sistema visual refinado: claro cálido por defecto y oscuro profundo. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f5f6f2;
+  --card: #ffffff;
+  --tx: #202b26;
+  --mu: #68766f;
+  --bd: #e1e7e1;
+  --ac: #27634d;
+  --rd: #b65e4b;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111a17;
+  --card: #1a2721;
+  --tx: #edf2ec;
+  --mu: #a4b2a8;
+  --bd: #34443a;
+  --ac: #9bc6a8;
+  --rd: #e39a83;
+}
+:root[data-theme="dark"] .result-card {
+  background: #263f33;
+  color: #f1f5ed;
+}
+:root[data-theme="dark"] .result-card .eyebrow { color: #c4dfc8; }
+:root[data-theme="dark"] .result-card small { color: #d4e1d5; }
+:root[data-theme="dark"] .flow-marker.income,
+:root[data-theme="dark"] .transaction-icon.income {
+  background: #294437;
+  color: #b9dfc2;
+}
+:root[data-theme="dark"] .flow-marker.expense,
+:root[data-theme="dark"] .transaction-icon.expense {
+  background: #49332d;
+  color: #f0b09a;
+}
+:root[data-theme="dark"] button.p { color: #14251c; }
+:root[data-theme="dark"] button.p:hover:not(:disabled) { background: #b5d7bd; }
