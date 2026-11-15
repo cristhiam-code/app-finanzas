@@ -1,0 +1,434 @@
+// ACCIONES: formularios y botones (agregar, editar, borrar, copia de seguridad)
+let returnFocus;
+function closeForm() {
+  $("m").classList.remove("o");
+  returnFocus?.focus();
+}
+function form(title, fields, ok) {
+  const f = $("f");
+  f.onclick = null;
+  f.oninput = null;
+  returnFocus = document.activeElement;
+  f.innerHTML = `<h2 id="form-title">${esc(title)}</h2>` + fields.map(x =>
+    `<label for="field-${x.k}">${esc(x.l)}</label>` + (x.opts
+      ? `<select id="field-${x.k}" name="${x.k}">${x.opts.map(o => `<option value="${esc(o[0])}" ${o[0] == x.v ? "selected" : ""}>${esc(o[1])}</option>`).join("")}</select>`
+      : `<input id="field-${x.k}" name="${x.k}" value="${esc(x.v ?? "")}" ${x.t ? `type="${x.t}"` : 'inputmode="numeric"'} ${x.t === "date" ? "required" : ""}>`) + (x.help ? `<small class="field-help">${esc(x.help)}</small>` : "")
+  ).join("") + `<p id="form-preview" class="form-preview" hidden></p><p id="form-error" class="bad" role="alert"></p><div class="form-actions"><button type="button" id="x">Cancelar</button><button class="p" id="save">Guardar</button></div>`;
+  returnFocus = document.activeElement;
+  $("m").classList.add("o");
+  $("x").onclick = closeForm;
+  f.querySelector("input, select")?.focus();
+  f.onsubmit = async e => {
+    e.preventDefault();
+    if ($("save").disabled) return;
+    const values = Object.fromEntries(new FormData(f));
+    $("save").disabled = true;
+    $("save").textContent = "Guardando…";
+    $("x").disabled = true;
+    $("form-error").textContent = "";
+    try {
+      await ok(values);
+      closeForm();
+      toast("Movimiento guardado");
+    } catch (error) {
+      $("form-error").textContent = error.message || "No se pudo guardar. Intenta de nuevo.";
+    } finally {
+      if ($("save")) { $("save").disabled = false; $("save").textContent = "Guardar"; $("x").disabled = false; }
+    }
+  };
+}
+document.addEventListener("keydown", e => {
+  if (!$("m").classList.contains("o")) return;
+  if (e.key === "Escape" && !$("save")?.disabled) { e.preventDefault(); closeForm(); }
+  if (e.key === "Tab") {
+    const controls = [...$("f").querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href]')].filter(el => !el.closest('[hidden]'));
+    const first = controls[0], last = controls.at(-1);
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last?.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus(); }
+  }
+});
+function checkOpen(date) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date || "")) throw Error("Selecciona una fecha válida.");
+  if ((S.closed || {})[date.slice(0, 7)]) throw Error("Ese mes está cerrado. Reábrelo antes de hacer cambios.");
+}
+const entryDate = () => (S.viewM && S.viewM !== mk() ? S.viewM + "-01" : today());
+const A = {
+  addDebt: () => {
+    const recordId = crypto.randomUUID();
+    return form(
+      "Agregar deuda",
+      [
+        { k: "name", l: "¿A quién le debes?", t: "text" },
+        { k: "ia", l: "Capital pendiente al comenzar (COP)", help: "No genera un gasto. Las salidas se registran cuando pagas." },
+        { k: "mi", l: "Interés mensual (COP)" },
+        { k: "ca", l: "Capital a pagar cada mes (COP, opcional)", help: "Sin intereses. Los intereses mensuales se indican por separado." },
+        { k: "tc", l: "N.º de cuotas (opcional)" },
+        { k: "dd", l: "Día del mes en que se paga, 1 a 31 (opcional)" },
+      ],
+      async (v) => {
+        if (!v.name.trim() || !num(v.ia))
+          throw Error("Nombre y deuda inicial son obligatorios");
+        const mx = S.debts.reduce((m, d) => Math.max(m, d.priority || 0), 0);
+        await S.db
+          .doc("debts/" + recordId)
+          .set({
+            name: v.name.trim(),
+            initialAmount: num(v.ia),
+            monthlyInterest: num(v.mi),
+            installmentAmount: num(v.ca) || null,
+            totalInstallments: num(v.tc) || null,
+            dueDay: Math.min(31, num(v.dd)) || null,
+            priority: mx + 1,
+          });
+      },
+    );
+  },
+  editDebt: (i) => {
+    const d = S.debts.find((x) => x.id === i);
+    form(
+      "Editar deuda",
+      [
+        { k: "name", l: "¿A quién le debes?", t: "text", v: d.name },
+        { k: "ia", l: "Capital inicial registrado (COP)", help: "Conserva la base del historial: el saldo actual descuenta los pagos de capital.", v: d.initialAmount },
+        { k: "mi", l: "Interés mensual", v: d.monthlyInterest },
+        { k: "ca", l: "Capital a pagar cada mes (sin intereses)", v: d.installmentAmount || "" },
+        { k: "tc", l: "N.º de cuotas", v: d.totalInstallments || "" },
+        { k: "dd", l: "Día del mes en que se paga (1 a 31)", v: d.dueDay || "" },
+      ],
+      async (v) => {
+        if (!v.name.trim() || !num(v.ia)) throw Error("Datos inválidos");
+        await S.db
+          .doc("debts/" + i)
+          .update({
+            name: v.name.trim(),
+            initialAmount: num(v.ia),
+            monthlyInterest: num(v.mi),
+            installmentAmount: num(v.ca) || null,
+            totalInstallments: num(v.tc) || null,
+            dueDay: Math.min(31, num(v.dd)) || null,
+          });
+      },
+    );
+  },
+  delDebt: async id => {
+    if (S.payments.some(p => p.debtId === id)) throw Error("Esta deuda tiene pagos. Consérvala para mantener tu historial.");
+    if (confirm("¿Eliminar esta deuda sin pagos?")) await S.db.doc("debts/" + id).delete();
+  },
+  up: (i) => mv(i, -1),
+  dn: (i) => mv(i, 1),
+  addPay: id => expenseForm(null, id || true),
+  editPay: id => expenseForm(S.payments.find(p => p.id === id), true),
+  delPay: async id => {
+    const payment = S.payments.find(p => p.id === id);
+    checkOpen(payment.date);
+    if (confirm("¿Eliminar este gasto y devolver su capital al saldo de la deuda?")) await S.db.doc("payments/" + id).delete();
+  },
+  addInc: () => incomeForm(),
+  editInc: id => incomeForm(S.incomes.find(i => i.id === id)),
+  delInc: async id => {
+    const income = S.incomes.find(i => i.id === id);
+    checkOpen(income.date);
+    if (confirm("¿Eliminar este ingreso y su costo asociado, si lo tiene?")) await S.db.doc("incomes/" + id).delete();
+  },
+  goal: () =>
+    form(
+      "Meta mensual",
+      [{ k: "g", l: "Meta (COP)", v: S.goal }],
+      async (v) => {
+        if (!num(v.g)) throw Error("Meta inválida");
+        await S.db.doc("settings/goal").set({ value: num(v.g) });
+      },
+    ),
+  out: async () => {
+    const client = await supaClient();
+    const { error } = await client.auth.signOut();
+    if (error) throw error;
+    location.reload();
+  },
+};
+async function mv(i, dir) {
+  const o = [...S.debts].sort((a, b) => a.priority - b.priority),
+    x = o.findIndex((d) => d.id === i),
+    y = x + dir;
+  if (y < 0 || y >= o.length) return;
+  const a = o[x],
+    b = o[y],
+    pa = a.priority,
+    pb = b.priority === a.priority ? a.priority + dir : b.priority;
+  await S.db.doc("debts/" + a.id).update({ priority: pb });
+  await S.db.doc("debts/" + b.id).update({ priority: pa });
+}
+A.bk = async () => {
+  const u = URL.createObjectURL(
+      new Blob([await S.db.export()], { type: "application/json" }),
+    ),
+    a = document.createElement("a");
+  a.href = u;
+  a.download = "deudas-" + today() + ".json";
+  a.click();
+  ls("cd_bk", String(Date.now()));
+  render();
+};
+A.rs = () => {
+  const i = document.createElement("input");
+  i.type = "file";
+  i.onchange = async () => {
+    try {
+      if (
+        !confirm(
+          "Restaurar reemplaza TODOS tus datos actuales. Antes se descargará un respaldo de lo que tienes ahora. ¿Continuar?",
+        )
+      )
+        return;
+      await A.bk();
+      await S.db.import(await i.files[0].text());
+      alert("Copia restaurada");
+    } catch (e) {
+      alert(`No se pudo restaurar la copia: ${e.message}`);
+    }
+  };
+  i.click();
+};
+function incomeForm(existing) {
+  const recordId = existing?.id || crypto.randomUUID();
+  if (existing) checkOpen(existing.date);
+  form(existing ? "Editar ingreso" : "Registrar ingreso", [
+    { k: "date", l: "Fecha", t: "date", v: existing?.date || entryDate() },
+    { k: "s", l: "¿De dónde viene el dinero?", t: "text", v: existing?.source, help: "Por ejemplo: salario, venta o préstamo del banco." },
+    { k: "kind", l: "Tipo de ingreso", opts: [["own", "Ingreso propio"], ["loan", "Préstamo recibido"]], v: existing?.kind || "own" },
+    { k: "g", l: "Dinero recibido (COP)", v: existing?.gross },
+    { k: "c", l: "Costo de generar este ingreso (COP, opcional)", v: existing?.cost || "", help: "Se cuenta una sola vez como gasto en la misma fecha. No lo registres de nuevo." },
+  ], async v => {
+    checkOpen(v.date);
+    if (existing) checkOpen(existing.date);
+    if (!v.s.trim() || !num(v.g)) throw Error("Escribe la fuente y un valor mayor que cero.");
+    if (v.kind === "loan" && num(v.c)) throw Error("Registra los cargos del préstamo como un gasto separado.");
+    const value = { date: v.date, source: v.s.trim(), gross: num(v.g), cost: num(v.c), kind: v.kind };
+    if (existing) await S.db.doc("incomes/" + existing.id).set(value);
+    else await S.db.doc("incomes/" + recordId).set(value);
+  });
+  $("form-preview").hidden = false;
+  $("form-preview").textContent = "Un préstamo recibido aumenta el dinero que entró. Registra su deuda en Deudas para controlar lo pendiente.";
+}
+function expenseForm(existing = null, selectedDebt = false) {
+  const recordId = existing?.id || crypto.randomUUID();
+  if (existing) checkOpen(existing.date);
+  const isPayment = !!selectedDebt;
+  const ds = calc().filter(d => d.act || d.id === existing?.debtId);
+  const currentDebt = typeof selectedDebt === "string" ? selectedDebt : existing?.debtId;
+  const split = existing && isPayment ? Finance.parts(existing) : null;
+  const fields = [
+    { k: "mode", l: "¿Qué salida quieres registrar?", opts: [["normal", "Gasto cotidiano"], ["debt", "Pago de deuda"]], v: isPayment ? "debt" : "normal" },
+    { k: "date", l: "Fecha", t: "date", v: existing?.date || entryDate() },
+    { k: "a", l: "Total pagado (COP)", v: existing?.amount },
+    { k: "cat", l: "Categoría", opts: (S.cats || CATS).map(c => [c, c]), v: existing?.cat || (S.cats || CATS)[0] },
+    { k: "d", l: "¿Qué deuda pagaste?", opts: ds.length ? ds.map(d => [d.id, `${d.name} · saldo ${cop(d.bal)}`]) : [["", "Primero agrega una deuda en Deudas"]], v: currentDebt || ds[0]?.id },
+    { k: "interest", l: "Del total: intereses (COP)", v: split?.interest || "", help: "Los intereses no reducen lo que debes." },
+    { k: "fees", l: "Del total: otros cargos (COP)", v: split?.fees || "" },
+    { k: "note", l: "Concepto o nota (opcional)", t: "text", v: existing?.note },
+  ];
+  form(existing ? "Editar gasto" : "Registrar gasto", fields, async v => {
+    checkOpen(v.date);
+    if (existing) checkOpen(existing.date);
+    const amount = num(v.a);
+    if (!amount) throw Error("Escribe un total mayor que cero.");
+    if (v.mode === "debt") {
+      const debt = calc().find(d => d.id === v.d);
+      if (!debt) throw Error("Primero agrega una deuda en la sección Deudas.");
+      const interest = num(v.interest), fees = num(v.fees), capital = amount - interest - fees;
+      const payment = { debtId: debt.id, date: v.date, amount, type: "mixto", parts: { capital, interest, fees }, note: v.note.trim() };
+      Finance.validatePayment(payment);
+      const previous = S.payments.find(p => p.id === recordId && p.debtId === debt.id);
+      const available = debt.bal + (previous ? Finance.parts(previous).capital : 0);
+      if (capital > available) throw Error(`El capital supera el saldo de la deuda (${cop(available)}).`);
+      if (existing) await S.db.doc("payments/" + existing.id).set(payment);
+      else await S.db.doc("payments/" + recordId).set(payment);
+    } else {
+      if (!v.cat) throw Error("Agrega una categoría antes de registrar este gasto.");
+      const expense = { date: v.date, cat: v.cat, amount, note: v.note.trim() };
+      if (existing) await S.db.doc("expenses/" + existing.id).set(expense);
+      else await S.db.doc("expenses/" + recordId).set(expense);
+    }
+  });
+  if (existing) $("field-mode").disabled = true;
+  // FormData omite controles deshabilitados; se conserva el tipo original al editar.
+  if (existing) {
+    const fixed = document.createElement("input"); fixed.type = "hidden"; fixed.name = "mode"; fixed.value = isPayment ? "debt" : "normal"; $("f").appendChild(fixed);
+  }
+  function preview() {
+    const debtMode = $("field-mode").value === "debt";
+    for (const key of ["d", "interest", "fees"]) {
+      const input = $("field-" + key);
+      input.hidden = !debtMode;
+      input.disabled = !debtMode;
+      $("f").querySelector(`label[for="field-${key}"]`).hidden = !debtMode;
+      if (input.nextElementSibling?.classList.contains("field-help")) input.nextElementSibling.hidden = !debtMode;
+    }
+    $("field-cat").hidden = debtMode;
+    $("field-cat").disabled = debtMode;
+    $("f").querySelector('label[for="field-cat"]').hidden = debtMode;
+    let total, capital;
+    try { total = num($("field-a").value); capital = total - num($("field-interest").value) - num($("field-fees").value); }
+    catch (error) { $("form-preview").hidden = false; $("form-preview").textContent = error.message; return; }
+    $("form-preview").hidden = false;
+    $("form-preview").textContent = debtMode
+      ? `Registrarás un gasto de ${cop(total)}. Tu deuda bajará ${cop(Math.max(0, capital))}. Capital = total − intereses − cargos.${capital < 0 ? " Revisa: los intereses y cargos superan el total." : ""}`
+      : "Esta salida se incluye en gastos, gráficos y presupuesto. Si es una compra financiada, registra las cuotas cuando las pagues.";
+  }
+  $("f").oninput = preview;
+  $("field-mode").onchange = preview;
+  preview();
+}
+A.addExp = () => expenseForm();
+A.editExp = id => expenseForm(S.expenses.find(e => e.id === id));
+A.delExp = async id => {
+  const expense = S.expenses.find(e => e.id === id);
+  checkOpen(expense.date);
+  if (confirm("¿Eliminar este gasto?")) await S.db.doc("expenses/" + id).delete();
+};
+A.tab = tab => { S.tab = tab; render(); };
+A.mprev = () => {
+  const [y, m] = (S.viewM || mk()).split("-").map(Number);
+  S.viewM = m === 1 ? y - 1 + "-12" : y + "-" + String(m - 1).padStart(2, "0");
+  render();
+};
+A.mnext = () => {
+  const [y, m] = (S.viewM || mk()).split("-").map(Number);
+  const n = m === 12 ? y + 1 + "-01" : y + "-" + String(m + 1).padStart(2, "0");
+  if (n > mk()) return;
+  S.viewM = n;
+  render();
+};
+A.close = async () => {
+  const k = S.viewM || mk();
+  if (k >= mk())
+    return alert("Solo se cierran meses pasados. Cuando termine el mes actual, podrás cerrarlo.");
+  if ((S.closed || {})[k]) return;
+  if (
+    !confirm(
+      `¿Cerrar ${mLabel(k)}?\n\nQuedará bloqueado: no podrás agregar, editar ni borrar ingresos, gastos o pagos de ese mes. Los movimientos se conservan.`,
+    )
+  )
+    return;
+  const ex = Finance.month(S, k).rows;
+  await S.db.doc("settings/closed").update({
+    [k]: { at: today(), gastos: Finance.month(S, k).outgoing, n: ex.length },
+  });
+  alert("Mes cerrado ✅");
+};
+A.open = async () => {
+  const k = S.viewM || mk();
+  if (!confirm(`¿Reabrir ${mLabel(k)}? Podrás modificar los movimientos de ese mes otra vez.`))
+    return;
+  const c = { ...(S.closed || {}) };
+  delete c[k];
+  await S.db.doc("settings/closed").set(c);
+};
+A.budget = () =>
+  form(
+    "Presupuesto mensual",
+    [...new Set([...(S.cats || CATS), "Pagos de deudas", "Costos de ingresos"])].map((c, index) => ({ k: "cat" + index, l: c, v: (S.budget || {})[c] || "" })),
+    async (v) => {
+      const o = {};
+      [...new Set([...(S.cats || CATS), "Pagos de deudas", "Costos de ingresos"])].forEach((c, index) => (o[c] = num(v["cat" + index])));
+      await S.db.doc("settings/budget").set(o);
+    },
+  );
+A.cats = () => {
+  const list = [...(S.cats || CATS)];
+  const f = $("f");
+  f.onclick = null;
+  f.oninput = null;
+  f.onsubmit = e => e.preventDefault();
+  const draw = () => {
+    f.innerHTML =
+      `<div class="b" style="font-size:17px">Mis categorías</div>
+ <p class="mu">Se usan al registrar gastos y en el presupuesto. Borrar una categoría no borra los gastos ya registrados.</p>
+ <div>${list.map((c, i) => `<div class="c row" style="margin-bottom:6px"><span class="b">${esc(c)}</span><button type="button" class="s" data-del="${i}">🗑</button></div>`).join("")}</div>
+ <label for="nc">Nueva categoría</label><input id="nc" type="text" placeholder="Ej: Mascotas">
+ <div class="row" style="margin-top:10px"><button type="button" id="x">Cerrar</button><button type="button" class="p" id="addc">Agregar</button></div>`;
+    $("m").classList.add("o");
+    $("x").onclick = () => $("m").classList.remove("o");
+    f.querySelectorAll("[data-del]").forEach(
+      (b) =>
+        (b.onclick = () => {
+          list.splice(+b.dataset.del, 1);
+          draw();
+        }),
+    );
+    $("addc").onclick = () => {
+      const t = $("nc").value.trim();
+      if (!t) return;
+      if (list.includes(t)) return alert("Esa categoría ya existe");
+      list.push(t);
+      draw();
+    };
+    const sv = document.createElement("button");
+    sv.className = "p";
+    sv.style.cssText = "width:100%;margin-top:12px";
+    sv.textContent = "Guardar cambios";
+    sv.onclick = async () => {
+      sv.disabled = true;
+      try { await S.db.doc("settings/cats").set({ list }); closeForm(); }
+      catch (error) { toast(error.message, "err"); }
+      finally { sv.disabled = false; }
+    };
+    f.appendChild(sv);
+  };
+  draw();
+};
+A.sim = () =>
+  form(
+    "Simulador",
+    [
+      {
+        k: "b",
+        l: "¿Cuánto puedes pagar al mes en total a tus deudas?",
+        v: S.simB || "",
+      },
+    ],
+    async (v) => {
+      S.simB = num(v.b);
+      render();
+    },
+  );
+
+A.refresh = async () => {
+  await S.db.refresh();
+  render();
+  alert("Datos actualizados");
+};
+// MENÚ DE CONFIGURACIÓN: junta en un solo lugar las acciones que ya existían.
+A.settings = () => {
+  const f = $("f"),
+    items = [
+      ["reporte", "Resumen: intereses y categorías"],
+      ["goal", "Meta mensual de ingresos"],
+      ["cats", "Categorías de gastos"],
+      ["budget", "Presupuesto por categoría"],
+      ["bk", "Guardar copia de seguridad"],
+      ["rs", "Restaurar copia"],
+      ["notif", `Notificaciones: ${notifState()} (tocar para activar)`],
+      ["refresh", "Actualizar datos"],
+      ["out", "Cerrar sesión"],
+    ];
+  f.onsubmit = e => e.preventDefault();
+  f.oninput = null;
+  f.innerHTML = `<div class="b" style="font-size:17px">Configuración</div>
+    <p class="mu">${esc(S.email || "")}</p>
+    ${items.map(([a, t]) => `<button type="button" class="s" data-set="${a}" style="width:100%;text-align:left;margin-top:8px">${t}</button>`).join("")}
+    <p class="mu">El cierre de mes está en la sección de gastos.</p>
+    <div style="margin-top:12px"><button type="button" id="x">Cerrar</button></div>`;
+  $("m").classList.add("o");
+  $("x").onclick = () => $("m").classList.remove("o");
+  f.onclick = async (e) => {
+    const b = e.target.closest("[data-set]");
+    if (!b) return;
+    $("m").classList.remove("o");
+    try {
+      await A[b.dataset.set]();
+    } catch (er) {
+      alert(er.message || "No se pudo completar la acción");
+    }
+  };
+};

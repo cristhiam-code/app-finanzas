@@ -1,0 +1,52 @@
+// UTILIDADES: pesos, fechas, textos seguros, cifrado y localStorage
+const cop = (n) =>
+  new Intl.NumberFormat("es-CO", {
+    style: "currency",
+    currency: "COP",
+    maximumFractionDigits: 0,
+  }).format(n || 0);
+const esc = (s) =>
+  String(s ?? "").replace(
+    /[&<>"]/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c],
+  );
+const num = (v) => {
+  const text = String(v ?? "").trim();
+  if (!text) return 0;
+  if (!/^\d+(?:[.,]\d{3})*$/.test(text)) throw Error("Usa pesos enteros positivos, por ejemplo 300000 o 300.000.");
+  const amount = Number(text.replace(/[.,]/g, ""));
+  if (!Number.isSafeInteger(amount)) throw Error("El valor es demasiado grande.");
+  return amount;
+};
+const today = () => {
+  const d = new Date();
+  return (
+    d.getFullYear() +
+    "-" +
+    String(d.getMonth() + 1).padStart(2, "0") +
+    "-" +
+    String(d.getDate()).padStart(2, "0")
+  );
+};
+const mk = () => today().slice(0, 7);
+async function sha(t) {
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
+  return [...new Uint8Array(b)]
+    .map((x) => x.toString(16).padStart(2, "0"))
+    .join("");
+}
+function ls(k, v) {
+  try {
+    if (v === undefined) return localStorage.getItem(k);
+    v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v);
+  } catch (e) {
+    return null;
+  }
+}
+
+// nombre de un mes "YYYY-MM" en español: mLabel("2026-03") -> "marzo 2026"
+const MESES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"],
+  mLabel = (k) => {
+    const [y, m] = k.split("-");
+    return MESES[+m - 1] + " " + y;
+  };

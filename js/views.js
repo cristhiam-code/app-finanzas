@@ -1,0 +1,76 @@
+// Todas las vistas consumen el mismo flujo de ingresos y salidas.
+function render() {
+  if ($('app').hidden) return;
+  if (S.ready && !S.cloud) {
+    $('app').innerHTML = `<section class="panel-card"><span class="eyebrow">FINANZAS</span><h1>No pudimos cargar tus datos</h1><p role="alert">Revisa tu conexión e intenta de nuevo. No registres movimientos hasta recuperar el acceso.</p><button class="p" onclick="location.reload()">Reintentar</button> <button data-a="out">Volver a iniciar sesión</button></section>`;
+    return;
+  }
+  const key = S.viewM || mk(), month = Finance.month(S, key), debts = calc();
+  const balance = debts.reduce((sum, d) => sum + d.bal, 0);
+  const pending = debts.reduce((sum, d) => sum + d.intDue + d.cuDue, 0);
+  const closed = S.closed?.[key], tab = S.tab || 'summary';
+  const tabs = [['summary', 'Resumen'], ['movements', 'Movimientos'], ['debts', 'Deudas'], ['budget', 'Presupuesto']];
+  $('app').innerHTML = `<div class="dashboard">
+    <header class="dashboard-header">
+      <div><span class="eyebrow">TU DINERO, EN CLARO</span><h1>Finanzas</h1></div>
+      <div class="header-actions"><button data-a="addInc">+ Ingreso</button><button class="p" data-a="addExp">+ Gasto</button><button data-a="settings" aria-label="Abrir configuración">Ajustes</button></div>
+    </header>
+    <nav class="section-nav" aria-label="Secciones">${tabs.map(([id, label]) => `<button data-a="tab" data-i="${id}" ${tab === id ? 'aria-current="page" class="active"' : ''}>${label}</button>`).join('')}</nav>
+    <div class="period-toolbar"><div class="month-picker"><button data-a="mprev" aria-label="Mes anterior">‹</button><strong>${esc(mLabel(key))}</strong><button data-a="mnext" aria-label="Mes siguiente" ${key === mk() ? 'disabled' : ''}>›</button></div><div class="period-status">${closed ? `<span>Mes cerrado</span><button class="s" data-a="open">Reabrir mes</button>` : key !== mk() ? '<button class="s" data-a="close">Cerrar mes</button>' : '<span class="live-status">Mes en curso</span>'}</div></div>
+    ${S.warn ? `<p class="notice">${esc(S.warn)} <button class="s" data-a="refresh">Actualizar</button></p>` : ''}
+    ${S.err ? `<p class="notice bad" role="alert">${esc(S.err)} <button class="s" onclick="location.reload()">Reintentar</button></p>` : ''}
+    ${closed ? '<p class="notice">Los movimientos de este mes están protegidos. Reabre el mes para hacer cambios.</p>' : ''}
+    ${tab === 'summary' ? `<section class="cash-overview" aria-label="Resumen del mes">
+      <article class="result-card"><span class="eyebrow">RESULTADO DEL MES</span><strong class="result-value">${cop(month.result)}</strong><p>Lo que entró menos todo lo que salió.</p><small>Según tus registros. No equivale a tu saldo bancario ni descuenta pagos pendientes.</small></article>
+      <div class="flow-cards"><article class="flow-card"><span class="flow-marker income">↗</span><div><span>Ingresos</span><strong>${cop(month.incoming)}</strong><small>${month.incomes.length} entradas de dinero${month.incomes.some(i => i.kind === 'loan') ? ' · incluye préstamos' : ''}</small></div></article><article class="flow-card"><span class="flow-marker expense">↘</span><div><span>Gastos y pagos</span><strong>${cop(month.outgoing)}</strong><small>Incluye ${cop(month.debtPaid)} en pagos de deudas</small></div></article></div>
+    </section>
+    ${!month.rows.length ? `<section class="welcome-card"><div><h2>Empieza con un movimiento</h2><p>Registra lo que recibes y lo que pagas. Si pagas una deuda, elige esa opción dentro de Gasto.</p></div><button class="p" data-a="addInc">Registrar ingreso</button><button data-a="addExp">Registrar gasto</button></section>` : ''}
+    <section class="commitment-strip"><div><span>Deuda total actual</span><strong>${cop(balance)}</strong></div><div><span>Pagos pendientes del mes actual</span><strong>${cop(pending)}</strong></div><button data-a="tab" data-i="debts">Ver mis deudas →</button></section>
+    ${dueHTML(debts)}
+    <section class="panel-card"><div class="panel-heading"><div><h2>Últimos movimientos</h2><p>${esc(mLabel(key))} · cada salida se cuenta una sola vez</p></div><button class="s" data-a="tab" data-i="movements">Ver todos</button></div>${transactionsHTML(month.rows.slice(0, 6))}</section>
+    <section class="dashboard-grid dashboard-charts">${expenseTrendHTML()}${expenseCategoriesHTML(month.expenses, month.outgoing)}</section>
+    <details class="panel-card"><summary>Meta de ingresos y plan del mes</summary>${goalHTML(month)}${key === mk() ? planHTML(debts, month.incoming, month.outgoing) : '<p>El plan de pagos está disponible para el mes actual.</p>'}</details>` : ''}
+    ${tab === 'movements' ? `<section class="panel-card"><div class="panel-heading"><div><span class="eyebrow">ENTRADAS Y SALIDAS</span><h2>Todos tus movimientos</h2><p>${month.rows.length} movimientos de ${esc(mLabel(key))}. Toca Editar para corregirlos.</p></div><button class="s" data-a="reporte">Ver reporte</button></div>${transactionsHTML(month.rows)}</section><p class="explanation">Los costos de generar ingresos aparecen como gastos vinculados. Al editar el ingreso se actualiza su costo; no necesitas registrarlo otra vez.</p>` : ''}
+    ${tab === 'debts' ? debtsHTML(debts, balance, pending) : ''}
+    ${tab === 'budget' ? moneyHTML() : ''}
+    <footer class="app-footer">Ingresos − gastos y pagos = resultado del mes <span>Valores en pesos colombianos (COP)</span></footer>
+  </div>`;
+}
+
+function transactionsHTML(rows) {
+  if (!rows.length) return '<div class="empty-state"><h3>Aún no hay movimientos este mes</h3><p>Agrega un ingreso o gasto con los botones de arriba.</p></div>';
+  return `<div class="transaction-list">${rows.map(r => {
+    const split = r.parts ? `Capital ${cop(r.parts.capital)} · intereses ${cop(r.parts.interest)}${r.parts.fees ? ` · cargos ${cop(r.parts.fees)}` : ''}` : '';
+    const locked = !!S.closed?.[r.date.slice(0, 7)];
+    return `<div class="transaction-row"><span class="transaction-icon ${r.direction === 'income' ? 'income' : 'expense'}" aria-hidden="true">${r.direction === 'income' ? '↗' : '↘'}</span><div class="transaction-info"><strong>${esc(r.title)}</strong><small>${esc(r.cat)} · ${esc(r.date)}</small>${split ? `<small>${split}</small>` : ''}${r.source === 'incomeCost' ? '<small>Vinculado al ingreso · edítalo desde aquí</small>' : ''}${r.source === 'payments' && r.note ? `<small>${esc(r.note)}</small>` : ''}</div><strong class="transaction-amount ${r.direction === 'income' ? 'ok' : ''}">${r.direction === 'income' ? '+' : '−'}${cop(r.amount)}</strong>${locked ? '<span class="tag">Cerrado</span>' : `<div class="movement-actions"><button class="s" data-a="${r.action}" data-i="${esc(r.id)}" aria-label="Editar ${esc(r.title)}">Editar</button>${r.deleteAction ? `<button class="s delete-action" data-a="${r.deleteAction}" data-i="${esc(r.id)}" aria-label="Eliminar ${esc(r.title)}">Eliminar</button>` : ''}</div>`}</div>`;
+  }).join('')}</div>`;
+}
+function debtsHTML(debts, balance, pending) {
+  return `<section class="panel-card"><div class="panel-heading"><div><span class="eyebrow">COMPROMISOS</span><h2>Mis deudas</h2><p>Saldos actuales al día de hoy · independientes del mes consultado</p></div><button class="p" data-a="addDebt">+ Agregar deuda</button></div><p class="explanation">Agregar una deuda registra lo que debes. El gasto se genera cuando pagas. Indica el capital pendiente al comenzar a usar la app; no vuelvas a registrar pagos anteriores a ese saldo.</p><div class="debt-totals"><div><small>Saldo actual</small><strong>${cop(balance)}</strong></div><div><small>Pendiente del mes actual</small><strong>${cop(pending)}</strong></div></div><div class="debt-list">${debts.length ? debts.map(d => `<div class="debt-row"><div class="debt-main"><span class="debt-number" aria-hidden="true">${d.act ? '↘' : '✓'}</span><div class="debt-name"><strong>${esc(d.name)}</strong><small>${d.act ? `Intereses ${cop(d.monthlyInterest || 0)}/mes${d.dueDay ? ` · día de pago: ${d.dueDay}` : ''}` : 'Deuda pagada'}</small></div></div><div class="debt-balance"><strong>${cop(d.bal)}</strong><small>Capital pendiente</small></div><div class="debt-actions">${d.act ? `<button class="p s" data-a="addPay" data-i="${esc(d.id)}">Pagar</button>` : '<span class="tag g">Pagada</span>'}<button class="s" data-a="editDebt" data-i="${esc(d.id)}">Editar</button><button class="s" data-a="delDebt" data-i="${esc(d.id)}">Eliminar</button></div></div>`).join('') : '<div class="empty-state"><h3>Agrega tu primera deuda</h3><p>Después puedes registrar cada pago como un gasto y ver cómo baja el capital pendiente.</p></div>'}</div></section>${dueHTML(debts)}<details class="panel-card"><summary>Explorar cuándo terminaría de pagar</summary>${simHTML(debts)}</details>`;
+}
+function expenseTrendHTML() {
+  const key = S.viewM || mk(), [year, month] = key.split('-').map(Number);
+  const months = Array.from({ length: 6 }, (_, i) => { const d = new Date(year, month - 6 + i, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; });
+  const values = months.map(k => Finance.month(S, k).outgoing), max = Math.max(...values, 1);
+  return `<article class="panel-card chart-card"><div class="panel-heading"><div><h2>Cómo cambian tus salidas</h2><p>Seis meses hasta ${esc(mLabel(key))} · incluye pagos y costos</p></div></div><div class="bar-chart" role="img" aria-label="${esc(months.map((k, i) => `${mLabel(k)}: ${cop(values[i])}`).join('; '))}">${values.map((value, i) => `<div class="bar-column"><span class="bar-value" title="${cop(value)}">${compactCop(value)}</span><div class="bar-track"><i style="height:${Math.max(value ? 8 : 0, value / max * 100)}%"></i></div><small>${esc(MESES[Number(months[i].slice(5)) - 1].slice(0, 3))}</small></div>`).join('')}</div></article>`;
+}
+function compactCop(value) { return new Intl.NumberFormat('es-CO', { notation: 'compact', maximumFractionDigits: 1 }).format(value || 0); }
+function expenseCategoriesHTML(expenses, total) {
+  const palette = ['#b96442', '#527969', '#c8a75c', '#73869a', '#997a7b', '#9eaa77', '#b79163', '#656b66'];
+  const groups = Object.entries(expenses.reduce((map, e) => { map[e.cat] = (map[e.cat] || 0) + e.amount; return map; }, {})).map(([name, amount]) => ({ name, amount })).sort((a, b) => b.amount - a.amount);
+  let from = 0;
+  const slices = groups.map((g, i) => { const start = from; from += total ? g.amount / total * 100 : 0; return `${palette[i % palette.length]} ${start}% ${from}%`; });
+  return `<article class="panel-card chart-card"><div class="panel-heading"><div><h2>¿A dónde se fue el dinero?</h2><p>Todos los gastos y pagos del mes elegido</p></div></div><div class="category-chart">${total ? `<div class="donut-chart" role="img" aria-label="Total de salidas ${cop(total)}; desglose en la lista adjunta" style="background:conic-gradient(${slices.join(',')})"><div><strong title="${cop(total)}">${cop(total)}</strong><small>Total de salidas</small></div></div><div class="category-legend">${groups.map((g, i) => `<div class="legend-row"><span class="legend-dot" style="--dot-color:${palette[i % palette.length]}"></span><span>${esc(g.name)}</span><strong>${cop(g.amount)}</strong></div>`).join('')}</div>` : '<p class="empty-state">Tu distribución aparece cuando registres un gasto o pago.</p>'}</div></article>`;
+}
+function moneyHTML() {
+  const month = Finance.month(S, S.viewM || mk());
+  const categories = [...new Set([...(S.cats || CATS), 'Pagos de deudas', 'Costos de ingresos', ...month.expenses.map(e => e.cat), ...Object.keys(S.budget || {})])];
+  return `<section class="panel-card"><div class="panel-heading"><div><span class="eyebrow">PLANIFICA TUS SALIDAS</span><h2>Presupuesto mensual</h2><p>Incluye tus gastos cotidianos, pagos de deudas y costos.</p></div><button class="p" data-a="budget">Definir límites</button></div><p class="explanation">Los límites se repiten cada mes. Un pago de deuda consume su presupuesto una sola vez.</p><div class="budget-list">${categories.map(c => {
+    const spent = Finance.sum(month.expenses.filter(e => e.cat === c)), limit = S.budget?.[c] || 0;
+    return `<article class="budget-row"><div class="row"><strong>${esc(c)}</strong><span>${cop(spent)}${limit ? ` <small>de ${cop(limit)}</small>` : ''}</span></div>${limit ? `<div class="bar"><i style="width:${Math.min(100, spent / limit * 100)}%;${spent > limit ? 'background:var(--rd)' : ''}"></i></div><small class="${spent > limit ? 'bad' : 'mu'}">${spent > limit ? `Excedido en ${cop(spent - limit)}` : `Quedan ${cop(limit - spent)}`}</small>` : '<small class="mu">Sin límite definido</small>'}</article>`;
+  }).join('')}</div><div class="panel-note">Salidas del mes: <strong>${cop(month.outgoing)}</strong></div><button class="s" data-a="cats">Administrar categorías cotidianas</button></section>`;
+}
+function goalHTML(month) {
+  const percent = S.goal ? Math.max(0, Math.min(100, month.netIncome / S.goal * 100)) : 0;
+  return `<div class="goal-progress"><div class="panel-heading"><div><h2>Meta de ingresos propios netos</h2><p>No incluye préstamos; descuenta los costos asociados.</p></div><button class="s" data-a="goal">Editar meta</button></div><div class="row"><span>${cop(month.netIncome)} de ${cop(S.goal)}</span><strong>${Math.round(percent)}%</strong></div><div class="bar"><i style="width:${percent}%"></i></div><p class="mu">${S.goal ? `Faltan ${cop(Math.max(0, S.goal - month.netIncome))} para la meta.` : 'Define una meta para ver tu avance.'}</p></div>`;
+}

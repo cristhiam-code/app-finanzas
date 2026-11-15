@@ -1,0 +1,40 @@
+// CÁLCULOS: saldo, interés y cuotas pendientes de cada deuda
+function calc() {
+  const mkey = mk();
+  const ds = [...S.debts]
+    .sort((a, b) => a.priority - b.priority)
+    .map((d) => {
+      const p = S.payments.filter((x) => x.debtId === d.id),
+        cap = p.reduce((s, x) => s + Finance.parts(x).capital, 0),
+        int = p.reduce((s, x) => s + Finance.parts(x).interest, 0);
+      const bal = Math.max(0, d.initialAmount - cap),
+        act = bal > 0;
+      const intM = p.filter(x => x.date.startsWith(mkey)).reduce((s, x) => s + Finance.parts(x).interest, 0),
+        cuM = p.filter(x => x.date.startsWith(mkey) && (x.type === "cuota" || x.parts)).reduce((s, x) => s + Finance.parts(x).capital, 0);
+      const intDue = act ? Math.max(0, (d.monthlyInterest || 0) - intM) : 0,
+        cuDue =
+          act && d.installmentAmount
+            ? Math.max(0, Math.min(d.installmentAmount, bal) - cuM)
+            : 0;
+      const done = d.installmentAmount
+        ? Math.min(
+            d.totalInstallments || 999,
+            Math.floor(cap / d.installmentAmount),
+          )
+        : 0;
+      return {
+        ...d,
+        cap,
+        int,
+        bal,
+        act,
+        intDue,
+        cuDue,
+        done,
+        rate: d.monthlyInterest
+          ? (d.monthlyInterest / d.initialAmount) * 100
+          : 0,
+      };
+    });
+  return ds;
+}
