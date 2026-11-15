@@ -9,19 +9,24 @@ $("u").autocomplete = "username";
 $("u").placeholder = "tu-correo@ejemplo.com";
 $("pw").autocomplete = "current-password";
 
-function showAuthForm() {
-  $("landing").hidden = true;
+function showAuthForm(mode = "login") {
+  $("landing").hidden = false;
   $("login").hidden = false;
   $("app").hidden = true;
-  $("u").focus();
+  document.body.classList.add("auth-open");
+  $("auth-title").textContent = mode === "signup" ? "Crea tu cuenta" : "Inicia sesión";
+  $("signup").textContent = mode === "signup" ? "Crear cuenta gratis" : "Crear cuenta";
+  $("le").textContent = "";
+  requestAnimationFrame(() => $("u").focus());
 }
 function showLanding() {
   $("login").hidden = true;
   $("landing").hidden = false;
   $("app").hidden = true;
+  document.body.classList.remove("auth-open");
 }
-$("landing-signup").onclick = showAuthForm;
-$("landing-login").onclick = showAuthForm;
+$("landing-signup").onclick = () => showAuthForm("signup");
+$("landing-login").onclick = () => showAuthForm("login");
 $("back-to-landing").onclick = showLanding;
 
 function authMessage(message, isError = false) {
@@ -33,7 +38,9 @@ function setBusy(button, busy, label) {
   if (label) button.textContent = busy ? "Procesando…" : label;
 }
 function showPasswordReset() {
+  $("landing").hidden = false;
   $("login").hidden = false;
+  document.body.classList.add("auth-open");
   $("app").hidden = true;
   $("login").innerHTML = `
     <span class="eyebrow">SEGURIDAD DE TU CUENTA</span>
