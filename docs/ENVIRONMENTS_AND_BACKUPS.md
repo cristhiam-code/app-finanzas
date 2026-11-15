@@ -34,8 +34,9 @@ Este procedimiento debe ejecutarse desde un equipo de confianza con Supabase CLI
    ```
 4. Exportar el esquema público y los datos públicos por separado. CLI v3 documenta `--remote`, `--schema`, `--data-only` y `--file`:
    ```bash
+   supabase db dump --remote=cdjosmnezexndxuiaktw --role-only --file="$HOME/nucleo-backups/nucleo-prod-YYYYMMDD-roles.sql"
    supabase db dump --remote=cdjosmnezexndxuiaktw --schema=public --file="$HOME/nucleo-backups/nucleo-prod-YYYYMMDD-schema.sql"
-   supabase db dump --remote=cdjosmnezexndxuiaktw --schema=public --data-only --file="$HOME/nucleo-backups/nucleo-prod-YYYYMMDD-data.sql"
+   supabase db dump --remote=cdjosmnezexndxuiaktw --schema=public --data-only --use-copy --file="$HOME/nucleo-backups/nucleo-prod-YYYYMMDD-data.sql"
    ```
    Sustituir YYYYMMDD por la fecha UTC real. Si CLI pide contraseña de base de datos, introducirla en el prompt seguro; no añadirla al comando, no subirla a Git.
 5. El dump por defecto excluye esquemas gestionados por Supabase, incluidos `auth` y `storage`, y el dump de esquema por defecto no incluye datos ni roles. Por tanto, los dos archivos anteriores respaldan el esquema y datos de `public`, no toda la configuración de proyecto, Auth, Storage, Edge Functions ni secretos. Documentar y respaldar esos componentes por sus procedimientos específicos cuando existan. Los objetos binarios de Storage requieren exportación independiente.
