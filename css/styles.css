@@ -984,3 +984,39 @@ body.auth-open::before { content:""; position:fixed; inset:0; z-index:20; backgr
  #login { animation:auth-enter .18s ease-out; }
  @keyframes auth-enter { from { opacity:0; transform:translate(-50%,-48%); } to { opacity:1; transform:translate(-50%,-50%); } }
 }
+
+
+/* Ajustes finales de landing: cierre limpio y panel adaptable. */
+.visual-balance { grid-template-columns:minmax(0,1fr) auto; }
+.visual-balance i { display:none; }
+@media(max-width:760px) {
+  .landing-visual {
+    display:flex;
+    min-height:0;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:12px;
+    width:100%;
+  }
+  .visual-card {
+    width:100%;
+    max-width:390px;
+    min-width:0;
+  }
+  .visual-float {
+    position:relative;
+    inset:auto;
+    width:100%;
+    max-width:390px;
+    align-self:center;
+    margin:0;
+    padding:11px 14px;
+    overflow-wrap:anywhere;
+  }
+  .visual-float > span:last-child { min-width:0; }
+  .visual-float small { overflow-wrap:anywhere; }
+}
+@media(max-width:380px) {
+  .visual-float { gap:8px; padding:10px 12px; }
+}
