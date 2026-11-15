@@ -18,10 +18,6 @@ addEventListener("DOMContentLoaded", async () => {
   localStorage.removeItem("cd_ok");
   try {
     const client = await supaClient();
-    client.auth.onAuthStateChange(event => {
-      if (event === "SIGNED_OUT") location.reload();
-    });
-
     const { data, error } = await client.auth.getSession();
     if (error) throw error;
     if (data.session) await start();
