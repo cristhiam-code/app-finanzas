@@ -23,7 +23,10 @@
     <label for="u">Correo electrónico</label>
     <input id="u" inputmode="numeric" autocomplete="username">
     <label for="pw">Contraseña</label>
-    <input id="pw" type="password" autocomplete="current-password">
+    <div class="password-field" style="display:flex;gap:8px;align-items:center">
+      <input id="pw" type="password" autocomplete="current-password" style="flex:1;min-width:0">
+      <button id="toggle-password" type="button" aria-controls="pw" aria-pressed="false" style="min-width:82px">Mostrar</button>
+    </div>
     <p id="le" class="bad" style="min-height:20px" role="alert"></p>
     <button class="p" id="lb" style="width:100%">Entrar</button>
   </div>
