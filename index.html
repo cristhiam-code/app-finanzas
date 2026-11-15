@@ -49,9 +49,9 @@
     </section>
     <footer class="landing-footer"><span>NÚCLEO FINANZAS</span><span>Tu dinero. Tu claridad. Tus decisiones.</span></footer>
   </main>
-  <div id="login" hidden>
+  <div id="login" role="dialog" aria-modal="true" aria-labelledby="auth-title" hidden>
     <span class="eyebrow">TU DINERO, EN CLARO</span>
-    <h1>NÚCLEO</h1>
+    <h1 id="auth-title">NÚCLEO</h1>
     <p>Organiza tus ingresos, gastos y deudas en un solo lugar.</p>
     <p class="mu">Inicia sesión o crea tu cuenta personal.</p>
     <label for="u">Correo electrónico</label>
@@ -64,7 +64,8 @@
     <p id="le" class="bad" style="min-height:20px" role="alert"></p>
     <button class="p" id="lb" style="width:100%">Entrar</button>
     <button id="signup" type="button" style="width:100%;margin-top:8px">Crear cuenta</button>
-    <button id="forgot" type="button" style="width:100%;margin-top:8px">Olvidé mi contraseña</button>\n    <button id="back-to-landing" type="button" class="back-to-landing">← Volver a NÚCLEO</button>
+    <button id="forgot" type="button" style="width:100%;margin-top:8px">Olvidé mi contraseña</button>
+    <button id="back-to-landing" type="button" class="back-to-landing">← Volver a NÚCLEO</button>
   </div>
   <p id="loading" role="status" class="loading-state">Cargando tus finanzas…</p>
   <main id="app" hidden></main>
