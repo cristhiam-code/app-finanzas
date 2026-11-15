@@ -4,6 +4,7 @@ let started = false;
 async function start() {
   if (started) return;
   started = true;
+  $("landing").hidden = true;
   $("login").hidden = true;
   $("app").hidden = false;
   await init();
