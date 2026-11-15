@@ -1,11 +1,12 @@
 {
-  "name": "Finanzas",
-  "short_name": "Finanzas",
+  "name": "NÚCLEO Finanzas",
+  "short_name": "NÚCLEO",
+  "description": "Planifica, controla y crece.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#0b1220",
-  "theme_color": "#059669",
+  "theme_color": "#0b1220",
   "lang": "es",
   "icons": [
     {
@@ -25,6 +26,12 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    },
+    {
+      "src": "icons/nucleo-logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
     }
   ]
 }

@@ -1,26 +1,40 @@
-// SUPABASE: acceso directo y autenticado a public.app_data.
-// Cada operación queda limitada al usuario de la sesión y protegida por RLS.
+// SUPABASE: acceso autenticado a public.app_data, protegido por RLS.
 let _sbClient = null;
+let _supaLibPromise = null;
 const SUPA_COLLECTIONS = ["debts", "payments", "incomes", "expenses", "settings"];
 
 function loadSupaLib() {
-  return new Promise((res, rej) => {
-    if (window.supabase) return res(window.supabase);
-    const s = document.createElement("script");
-    s.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2";
-    s.onload = () =>
-      window.supabase ? res(window.supabase) : rej(Error("La librería de Supabase no cargó."));
-    s.onerror = () => rej(Error("Sin internet para cargar Supabase."));
-    document.head.appendChild(s);
-  });
+  if (window.supabase) return Promise.resolve(window.supabase);
+  if (!_supaLibPromise) {
+    _supaLibPromise = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2";
+      script.onload = () => window.supabase
+        ? resolve(window.supabase)
+        : reject(Error("La librería de Supabase no cargó correctamente."));
+      script.onerror = () => reject(Error("No hay conexión para cargar Supabase."));
+      document.head.appendChild(script);
+    }).catch(error => {
+      _supaLibPromise = null;
+      throw error;
+    });
+  }
+  return _supaLibPromise;
 }
 
 async function supaClient() {
-  if (!SUPA_URL.startsWith("https://") || SUPA_KEY.length < 20)
-    throw Error("Falta configurar SUPA_URL o SUPA_KEY en js/config.js.");
+  if (!SUPA_URL.startsWith("https://") || SUPA_KEY.length < 20) {
+    throw Error("Revisa SUPA_URL y SUPA_KEY en js/shared/config.js.");
+  }
   if (!_sbClient) {
     const lib = await loadSupaLib();
-    _sbClient = lib.createClient(SUPA_URL, SUPA_KEY);
+    _sbClient = lib.createClient(SUPA_URL, SUPA_KEY, {
+      auth: {
+        autoRefreshToken: true,
+        persistSession: true,
+        detectSessionInUrl: false,
+      },
+    });
   }
   return _sbClient;
 }
@@ -29,6 +43,7 @@ async function supaDb() {
   const client = await supaClient();
   let snapshot = Object.fromEntries(SUPA_COLLECTIONS.map(name => [name, {}]));
   let pending = false;
+  let refreshPromise = null;
   const listeners = [];
   let queue = Promise.resolve();
 
@@ -39,10 +54,10 @@ async function supaDb() {
   async function sessionUser() {
     const { data, error } = await client.auth.getSession();
     if (error) throw error;
-    const session = data.session;
-    if (!session?.user?.id) throw Error("Tu sesión venció. Vuelve a iniciar sesión.");
-    S.email = session.user.email || "";
-    return session.user;
+    const user = data.session?.user;
+    if (!user?.id) throw Error("Tu sesión ya no está activa. Inicia sesión nuevamente.");
+    S.email = user.email || "";
+    return user;
   }
 
   function emit() {
@@ -97,7 +112,6 @@ async function supaDb() {
       if (!incoming || typeof incoming !== "object" || Array.isArray(incoming))
         throw Error("El archivo de respaldo no tiene un formato válido.");
 
-      // La restauración solo modifica filas del usuario autenticado.
       const { data: current, error: readError } = await client
         .from("app_data")
         .select("collection,id")
@@ -139,7 +153,16 @@ async function supaDb() {
   async function request(operation) {
     const user = await sessionUser();
     await writeOperation(operation, user);
-    await readSnapshot(user);
+
+    if (!operation || operation.action === "restore") {
+      await readSnapshot(user);
+    } else if (operation.action === "set") {
+      snapshot[operation.collection][operation.id] = operation.value;
+      emit();
+    } else if (operation.action === "delete") {
+      delete snapshot[operation.collection][operation.id];
+      emit();
+    }
     return snapshot;
   }
 
@@ -159,6 +182,16 @@ async function supaDb() {
     } finally {
       pending = false;
     }
+  }
+
+  function refresh() {
+    if (pending) return Promise.resolve(snapshot);
+    if (!refreshPromise) {
+      refreshPromise = schedule().finally(() => {
+        refreshPromise = null;
+      });
+    }
+    return refreshPromise;
   }
 
   return {
@@ -217,9 +250,9 @@ async function supaDb() {
         },
       };
     },
-    refresh: () => pending ? Promise.resolve() : schedule(),
+    refresh,
     async export() {
-      await schedule();
+      await refresh();
       return JSON.stringify(snapshot);
     },
     async import(text) {

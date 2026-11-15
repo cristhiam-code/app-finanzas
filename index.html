@@ -2,27 +2,29 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <title>Finanzas</title>
+  <title>NÚCLEO Finanzas</title>
+  <meta name="description" content="Organiza tus ingresos, gastos y deudas en un solo lugar.">
+  <link rel="icon" type="image/svg+xml" href="icons/nucleo-logo.svg">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Deudas">
-  <meta name="theme-color" content="#059669">
+  <meta name="apple-mobile-web-app-title" content="NÚCLEO">
+  <meta name="theme-color" content="#0b1220">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
   <div id="login" hidden>
     <span class="eyebrow">TU DINERO, EN CLARO</span>
-    <h1>Finanzas</h1>
+    <h1>NÚCLEO</h1>
     <p>Organiza tus ingresos, gastos y deudas en un solo lugar.</p>
     <p class="mu">Accede con tu cuenta autorizada.</p>
     <label for="u">Correo electrónico</label>
     <input id="u" inputmode="numeric" autocomplete="username">
     <label for="pw">Contraseña</label>
     <input id="pw" type="password" autocomplete="current-password">
-    <p id="le" class="bad" style="min-height:20px"></p>
+    <p id="le" class="bad" style="min-height:20px" role="alert"></p>
     <button class="p" id="lb" style="width:100%">Entrar</button>
   </div>
   <p id="loading" role="status" class="loading-state">Cargando tus finanzas…</p>

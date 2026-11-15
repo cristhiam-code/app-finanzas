@@ -1,5 +1,6 @@
-// ARRANQUE: valida la sesión en Supabase, conecta la base y atiende los toques
+// ARRANQUE: recupera la sesión y mantiene sincronizados los datos.
 let started = false;
+
 async function start() {
   if (started) return;
   started = true;
@@ -9,89 +10,114 @@ async function start() {
   $("loading").hidden = true;
   render();
 }
+
 addEventListener("DOMContentLoaded", async () => {
+  // Retira únicamente la antigua marca de acceso local; no toca datos financieros.
   localStorage.removeItem("cd_ok");
   try {
     const client = await supaClient();
+    client.auth.onAuthStateChange(event => {
+      if (event === "SIGNED_OUT") location.reload();
+    });
+
     const { data, error } = await client.auth.getSession();
     if (error) throw error;
     if (data.session) await start();
     else $("login").hidden = false;
     $("loading").hidden = true;
-    client.auth.onAuthStateChange((event) => {
-      if (event === "SIGNED_OUT") location.reload();
-    });
-  } catch (e) {
-    console.error("No se pudo comprobar la sesión:", e);
+  } catch (error) {
+    console.error("No se pudo comprobar la sesión:", error);
     $("loading").hidden = true;
     $("login").hidden = false;
-    $("le").textContent = `No se pudo conectar con Supabase: ${e.message}`;
+    $("le").textContent = navigator.onLine
+      ? "No pudimos validar tu sesión. Comprueba tus datos e inténtalo de nuevo."
+      : "Estás sin conexión. Conéctate a internet para abrir tus finanzas.";
   }
 });
+
 async function init() {
-  let c;
   try {
-    c = await supaDb();
+    const db = await supaDb();
+    S.db = db;
     S.cloud = true;
     S.err = "";
-  } catch (e) {
+    S.warn = "";
+  } catch (error) {
+    S.db = null;
     S.cloud = false;
-    S.err = "No pudimos cargar tus datos. Actualiza la página para intentar de nuevo.";
+    S.err = navigator.onLine
+      ? "No pudimos conectar con la base de datos. Tus registros en Supabase no se han modificado."
+      : "No hay conexión. Conéctate a internet para cargar tus registros guardados.";
     S.ready = true;
     return;
   }
-  S.db = c;
+
   S.ready = true;
-  const sub = (n, k) =>
-    c.collection(n).onSnapshot((s) => {
-      S[k] = s.docs.map((d) => ({ id: d.id, ...d.data() }));
-      render();
-    });
+  const sub = (name, key) => S.db.collection(name).onSnapshot(snapshot => {
+    S[key] = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    render();
+  });
   sub("debts", "debts");
   sub("payments", "payments");
   sub("incomes", "incomes");
   sub("expenses", "expenses");
-  c.doc("settings/budget").onSnapshot((s) => {
-    S.budget = s.exists ? s.data() : {};
+  S.db.doc("settings/budget").onSnapshot(snapshot => {
+    S.budget = snapshot.exists ? snapshot.data() : {};
     render();
   });
-  c.doc("settings/goal").onSnapshot((s) => {
-    S.goal = s.exists ? s.data().value : 0;
+  S.db.doc("settings/goal").onSnapshot(snapshot => {
+    S.goal = snapshot.exists ? snapshot.data().value : 0;
     render();
   });
-  c.doc("settings/cats").onSnapshot((s) => {
-    S.cats = s.exists && s.data().list ? s.data().list : null;
+  S.db.doc("settings/cats").onSnapshot(snapshot => {
+    S.cats = snapshot.exists && snapshot.data().list ? snapshot.data().list : null;
     render();
   });
-  c.doc("settings/closed").onSnapshot((s) => {
-    S.closed = s.exists ? s.data() : {};
+  S.db.doc("settings/closed").onSnapshot(snapshot => {
+    S.closed = snapshot.exists ? snapshot.data() : {};
     render();
   });
 }
-$("app").onclick = async (e) => {
-  const t = e.target.closest("[data-a]");
-  if (t && (S.db || ["tab", "out"].includes(t.dataset.a))) {
+
+$("app").onclick = async event => {
+  const target = event.target.closest("[data-a]");
+  if (target && (S.db || ["tab", "out"].includes(target.dataset.a))) {
     try {
-      await A[t.dataset.a](t.dataset.i);
-    } catch (er) {
-      alert(er.message || "No se pudo completar la acción");
+      await A[target.dataset.a](target.dataset.i);
+    } catch (error) {
+      alert(error.message || "No se pudo completar la acción. Inténtalo nuevamente.");
     }
   }
 };
 
-// Al volver a la app o recuperar internet, se actualizan los datos solos.
-const autoRefresh = () => S.db && S.db.refresh && S.db.refresh().catch(() => {});
-addEventListener("online", autoRefresh);
+async function refreshData() {
+  if (!S.db) return;
+  try {
+    await S.db.refresh();
+    if (S.warn) {
+      S.warn = "";
+      render();
+    }
+  } catch (error) {
+    console.error("No se pudieron sincronizar los datos:", error);
+    S.warn = navigator.onLine
+      ? "No se pudo actualizar desde Supabase. Tus últimos datos cargados siguen visibles; revisa la conexión antes de volver a intentar."
+      : "Sin conexión. Tus últimos datos cargados siguen visibles; no registres cambios hasta recuperar internet.";
+    render();
+  }
+}
+
+addEventListener("online", refreshData);
+addEventListener("offline", () => {
+  if (!S.db) return;
+  S.warn = "Sin conexión. Los datos guardados siguen protegidos en Supabase; los cambios nuevos requieren internet.";
+  render();
+});
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) autoRefresh();
+  if (!document.hidden) refreshData();
 });
 
-// Comprobación ligera entre dispositivos mientras la página está visible.
+// Una consulta de actualización cada cinco minutos mientras la app permanece abierta.
 setInterval(() => {
-  if (!document.hidden && S.db) S.db.refresh().then(() => {
-    if (S.warn) { S.warn = ""; render(); }
-  }).catch(() => {
-    S.warn = "No pudimos actualizar los últimos cambios. Revisa tu conexión antes de registrar movimientos.";
-    render();
-  });
-}, 30000);
+  if (!document.hidden) refreshData();
+}, 5 * 60 * 1000);
