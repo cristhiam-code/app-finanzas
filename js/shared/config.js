@@ -9,7 +9,7 @@ const NUCLEO_ENVIRONMENTS = {
   },
   test: {
     url: "https://bgkdyrctlzynaqepusej.supabase.co",
-    key: "sb_publishable_28ikP-f55PK365cdtYrw_rBCR7zNA",
+    key: "sb_publishable_28ikP-f55PK365ykcdtYrw_rBCR7zNA",
   },
 };
 
