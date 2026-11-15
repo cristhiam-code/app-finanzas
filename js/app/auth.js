@@ -1,5 +1,6 @@
 // ACCESO: registro libre, inicio de sesión y recuperación mediante Supabase Auth.
-const AUTH_REDIRECT = "https://app-finanzas-drosalud.vercel.app/";
+const AUTH_REDIRECT = "https://app-finanzas-git-multiusuario-registro-drosalud.vercel.app/";
+
 
 $("login").querySelector("label").textContent = "Correo electrónico";
 $("u").type = "email";
