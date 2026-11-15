@@ -13,7 +13,7 @@ function render() {
   $('app').innerHTML = `<div class="dashboard">
     <header class="dashboard-header">
       <div><span class="eyebrow">TU DINERO, EN CLARO</span><h1>Finanzas</h1></div>
-      <div class="header-actions"><button data-a="addInc">+ Ingreso</button><button class="p" data-a="addExp">+ Gasto</button><button data-a="settings" aria-label="Abrir configuración">Ajustes</button></div>
+      <div class="header-actions"><button data-a="addInc">+ Ingreso</button><button class="p" data-a="addExp">+ Gasto</button><button data-a="theme" aria-label="Cambiar tema">${document.documentElement.dataset.theme === 'dark' ? '☀ Modo claro' : '◐ Modo oscuro'}</button><button data-a="help" aria-label="Abrir ayuda">Ayuda</button><button data-a="settings" aria-label="Abrir configuración">Ajustes</button></div>
     </header>
     <nav class="section-nav" aria-label="Secciones">${tabs.map(([id, label]) => `<button data-a="tab" data-i="${id}" ${tab === id ? 'aria-current="page" class="active"' : ''}>${label}</button>`).join('')}</nav>
     <div class="period-toolbar"><div class="month-picker"><button data-a="mprev" aria-label="Mes anterior">‹</button><strong>${esc(mLabel(key))}</strong><button data-a="mnext" aria-label="Mes siguiente" ${key === mk() ? 'disabled' : ''}>›</button></div><div class="period-status">${closed ? `<span>Mes cerrado</span><button class="s" data-a="open">Reabrir mes</button>` : key !== mk() ? '<button class="s" data-a="close">Cerrar mes</button>' : '<span class="live-status">Mes en curso</span>'}</div></div>
