@@ -842,3 +842,53 @@ input, select { min-height:46px; }
 }
 :root[data-theme="dark"] button.p { color: #14251c; }
 :root[data-theme="dark"] button.p:hover:not(:disabled) { background: #b5d7bd; }
+
+
+/* NÚCLEO · identidad tecnológica: azul noche, blanco frío y cian. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #F3F6FA;
+  --card: #FFFFFF;
+  --tx: #17243A;
+  --mu: #66758A;
+  --bd: #DCE4EF;
+  --ac: #2457C5;
+  --rd: #C65D58;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0B1220;
+  --card: #131F33;
+  --tx: #EDF4FF;
+  --mu: #9AABC4;
+  --bd: #293B56;
+  --ac: #55B8F2;
+  --rd: #FF8D83;
+}
+:root[data-theme="dark"] .result-card {
+  background: linear-gradient(135deg, #18365C, #164B68);
+  color: #F4F8FF;
+}
+:root[data-theme="dark"] .result-card .eyebrow { color: #B9E5FF; }
+:root[data-theme="dark"] .result-card small { color: #D0E7F8; }
+:root[data-theme="dark"] .flow-marker.income,
+:root[data-theme="dark"] .transaction-icon.income {
+  background: #173B50;
+  color: #75D6C3;
+}
+:root[data-theme="dark"] .flow-marker.expense,
+:root[data-theme="dark"] .transaction-icon.expense {
+  background: #4A2C39;
+  color: #FFAAA0;
+}
+:root[data-theme="dark"] button.p {
+  color: #071625;
+  background: #55B8F2;
+}
+:root[data-theme="dark"] button.p:hover:not(:disabled) { background: #83D0FF; }
+:root[data-theme="light"] .result-card {
+  background: linear-gradient(135deg, #183D78, #236A91);
+  color: #FFFFFF;
+}
+:root[data-theme="light"] .result-card .eyebrow { color: #D5EDFF; }
+:root[data-theme="light"] .result-card small { color: #E4F1FC; }
