@@ -114,40 +114,18 @@ async function supaDb() {
       const unexpected = Object.keys(incoming).filter(key => !SUPA_COLLECTIONS.includes(key));
       if (unexpected.length) throw Error("El respaldo contiene secciones no reconocidas: " + unexpected.join(", "));
 
-      const { data: current, error: readError } = await client
-        .from("app_data")
-        .select("collection,id")
-        .eq("owner_id", user.id);
-      if (readError) throw Error(readError.message || "No se pudo preparar la restauración.");
-
-      const wanted = [];
       for (const collection of SUPA_COLLECTIONS) {
-        const records = incoming[collection] || {};
+        const records = incoming[collection] ?? {};
         if (!records || typeof records !== "object" || Array.isArray(records))
           throw Error("El respaldo contiene una colección inválida.");
         for (const [id, value] of Object.entries(records)) {
           if (!id || typeof id !== "string" || !value || typeof value !== "object" || Array.isArray(value))
             throw Error("El respaldo contiene un registro inválido en " + collection + ".");
-          wanted.push({ collection, id, data: value, owner_id: user.id });
         }
       }
 
-      if (wanted.length) {
-        const { error } = await client.from("app_data")
-          .upsert(wanted, { onConflict: "owner_id,collection,id" });
-        if (error) throw Error(error.message || "No se pudieron restaurar los registros.");
-      }
-
-      const wantedKeys = new Set(wanted.map(row => row.collection + "/" + row.id));
-      const obsolete = (current || []).filter(row => !wantedKeys.has(row.collection + "/" + row.id));
-      for (const row of obsolete) {
-        const { error } = await client.from("app_data")
-          .delete()
-          .eq("owner_id", user.id)
-          .eq("collection", row.collection)
-          .eq("id", row.id);
-        if (error) throw Error(error.message || "No se pudo retirar un registro anterior al respaldo.");
-      }
+      const { error } = await client.rpc("restore_app_data", { p_snapshot: incoming });
+      if (error) throw Error(error.message || "No se pudo restaurar el respaldo.");
       return;
     }
     throw Error("Operación de base de datos no reconocida.");
