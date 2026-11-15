@@ -11,7 +11,9 @@ $("u").autocomplete = "username";
 $("u").placeholder = "tu-correo@ejemplo.com";
 $("pw").autocomplete = "current-password";
 
+let authMode = "login";
 function showAuthForm(mode = "login") {
+  authMode = mode;
   $("landing").hidden = false;
   $("login").hidden = false;
   $("app").hidden = true;
@@ -116,7 +118,12 @@ async function recoverPassword() {
 $("lb").onclick = signIn;
 $("signup").onclick = signUp;
 $("forgot").onclick = recoverPassword;
-$("pw").onkeydown = event => { if (event.key === "Enter") signIn(); };
+$("pw").onkeydown = event => {
+  if (event.key !== "Enter") return;
+  event.preventDefault();
+  if (authMode === "signup") signUp();
+  else signIn();
+};
 $("toggle-password").onclick = () => {
   const password = $("pw"), visible = password.type === "text";
   password.type = visible ? "password" : "text";
