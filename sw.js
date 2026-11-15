@@ -1,5 +1,5 @@
 // SERVICE WORKER: almacena solo la estructura estática de la app, nunca datos financieros.
-const CACHE_NAME = "nucleo-shell-v3";
+const CACHE_NAME = "nucleo-shell-v2";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -23,8 +23,7 @@ const APP_SHELL = [
   "./js/app/main.js",
   "./icons/apple-touch-icon.png",
   "./icons/icon-192.png",
-  "./icons/icon-512.png",
-  "./icons/icon-maskable-512.png"
+  "./icons/icon-512.png"
 ];
 
 self.addEventListener("install", event => {
