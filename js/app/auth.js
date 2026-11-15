@@ -125,10 +125,11 @@ $("toggle-password").onclick = () => {
 (async () => {
   try {
     const client = await supaClient();
-    client.auth.onAuthStateChange(event => {
+    const { data: authListener } = client.auth.onAuthStateChange(event => {
       if (event === "SIGNED_OUT") location.reload();
       if (event === "PASSWORD_RECOVERY") showPasswordReset();
     });
+    window.addEventListener("pagehide", () => authListener.subscription.unsubscribe(), { once: true });
     const { data } = await client.auth.getSession();
     if (data.session) await start();
   } catch (error) { console.error("No se pudo comprobar la sesión:", error); }
