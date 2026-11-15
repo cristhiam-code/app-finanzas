@@ -28,3 +28,12 @@ $("lb").onclick = async () => {
 $("pw").onkeydown = (e) => {
   if (e.key === "Enter") $("lb").click();
 };
+
+$("toggle-password").onclick = () => {
+  const password = $("pw");
+  const isVisible = password.type === "text";
+  password.type = isVisible ? "password" : "text";
+  $("toggle-password").textContent = isVisible ? "Mostrar" : "Ocultar";
+  $("toggle-password").setAttribute("aria-pressed", String(!isVisible));
+  password.focus();
+};
