@@ -9,6 +9,21 @@ $("u").autocomplete = "username";
 $("u").placeholder = "tu-correo@ejemplo.com";
 $("pw").autocomplete = "current-password";
 
+function showAuthForm() {
+  $("landing").hidden = true;
+  $("login").hidden = false;
+  $("app").hidden = true;
+  $("u").focus();
+}
+function showLanding() {
+  $("login").hidden = true;
+  $("landing").hidden = false;
+  $("app").hidden = true;
+}
+$("landing-signup").onclick = showAuthForm;
+$("landing-login").onclick = showAuthForm;
+$("back-to-landing").onclick = showLanding;
+
 function authMessage(message, isError = false) {
   $("le").textContent = message;
   $("le").classList.toggle("bad", isError);
