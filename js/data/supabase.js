@@ -111,6 +111,8 @@ async function supaDb() {
       const incoming = operation.value;
       if (!incoming || typeof incoming !== "object" || Array.isArray(incoming))
         throw Error("El archivo de respaldo no tiene un formato válido.");
+      const unexpected = Object.keys(incoming).filter(key => !SUPA_COLLECTIONS.includes(key));
+      if (unexpected.length) throw Error("El respaldo contiene secciones no reconocidas: " + unexpected.join(", "));
 
       const { data: current, error: readError } = await client
         .from("app_data")
@@ -124,6 +126,8 @@ async function supaDb() {
         if (!records || typeof records !== "object" || Array.isArray(records))
           throw Error("El respaldo contiene una colección inválida.");
         for (const [id, value] of Object.entries(records)) {
+          if (!id || typeof id !== "string" || !value || typeof value !== "object" || Array.isArray(value))
+            throw Error("El respaldo contiene un registro inválido en " + collection + ".");
           wanted.push({ collection, id, data: value, owner_id: user.id });
         }
       }
@@ -135,15 +139,14 @@ async function supaDb() {
       }
 
       const wantedKeys = new Set(wanted.map(row => row.collection + "/" + row.id));
-      for (const row of current || []) {
-        if (!wantedKeys.has(row.collection + "/" + row.id)) {
-          const { error } = await client.from("app_data")
-            .delete()
-            .eq("owner_id", user.id)
-            .eq("collection", row.collection)
-            .eq("id", row.id);
-          if (error) throw Error(error.message || "No se pudo retirar un registro anterior al respaldo.");
-        }
+      const obsolete = (current || []).filter(row => !wantedKeys.has(row.collection + "/" + row.id));
+      for (const row of obsolete) {
+        const { error } = await client.from("app_data")
+          .delete()
+          .eq("owner_id", user.id)
+          .eq("collection", row.collection)
+          .eq("id", row.id);
+        if (error) throw Error(error.message || "No se pudo retirar un registro anterior al respaldo.");
       }
       return;
     }
