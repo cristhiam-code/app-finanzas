@@ -15,6 +15,40 @@
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
+  <main id="landing" class="landing" hidden>
+    <header class="landing-header">
+      <a class="brand-mark" href="#" aria-label="NÚCLEO Finanzas, inicio"><span class="brand-symbol">N</span><span>NÚCLEO <small>FINANZAS</small></span></a>
+      <button type="button" class="landing-login" id="landing-login">Iniciar sesión</button>
+    </header>
+    <section class="landing-hero">
+      <div class="landing-copy">
+        <span class="eyebrow">TUS FINANZAS, EN CLARO</span>
+        <h1>Toma el control<br>de tu dinero.</h1>
+        <p class="landing-subtitle">Entiende. Organiza. Decide.</p>
+        <p class="landing-description">Organiza tus ingresos, controla tus gastos, administra tus deudas y avanza hacia tus metas desde un solo lugar.</p>
+        <button type="button" class="p landing-cta" id="landing-signup">Comienza a organizar tus finanzas <span aria-hidden="true">→</span></button>
+        <p class="landing-note">Gratis para comenzar · Tu espacio financiero personal</p>
+      </div>
+      <div class="landing-visual" aria-label="Vista conceptual de un panel financiero">
+        <div class="visual-glow"></div>
+        <div class="visual-card visual-main">
+          <div class="visual-top"><span class="visual-dot"></span><span>NÚCLEO / RESUMEN</span><span class="visual-period">ESTE MES</span></div>
+          <div class="visual-label">Tus finanzas, en un solo lugar</div>
+          <div class="visual-balance"><span>Ingresos</span><strong>Control</strong><i>↗</i></div>
+          <div class="visual-balance"><span>Gastos y deudas</span><strong>Claridad</strong><i>↘</i></div>
+          <div class="visual-chart"><span style="height:34%"></span><span style="height:52%"></span><span style="height:43%"></span><span style="height:72%"></span><span style="height:61%"></span><span style="height:88%"></span><span style="height:76%"></span></div>
+          <div class="visual-chart-caption"><span>Seguimiento mensual</span><span>Organización</span></div>
+        </div>
+        <div class="visual-float"><span class="visual-check">✓</span><span><strong>Tu espacio privado</strong><small>Solo tú accedes a tus registros</small></span></div>
+      </div>
+    </section>
+    <section class="landing-benefits" aria-label="Beneficios">
+      <article><span class="benefit-icon">↗</span><div><strong>Control</strong><p>Registra tus ingresos y gastos con claridad.</p></div></article>
+      <article><span class="benefit-icon">◎</span><div><strong>Seguimiento</strong><p>Comprende tus movimientos mes a mes.</p></div></article>
+      <article><span class="benefit-icon">⌁</span><div><strong>Privacidad</strong><p>Tu cuenta y tus datos son independientes.</p></div></article>
+    </section>
+    <footer class="landing-footer"><span>NÚCLEO FINANZAS</span><span>Tu dinero. Tu claridad. Tus decisiones.</span></footer>
+  </main>
   <div id="login" hidden>
     <span class="eyebrow">TU DINERO, EN CLARO</span>
     <h1>NÚCLEO</h1>
@@ -30,7 +64,7 @@
     <p id="le" class="bad" style="min-height:20px" role="alert"></p>
     <button class="p" id="lb" style="width:100%">Entrar</button>
     <button id="signup" type="button" style="width:100%;margin-top:8px">Crear cuenta</button>
-    <button id="forgot" type="button" style="width:100%;margin-top:8px">Olvidé mi contraseña</button>
+    <button id="forgot" type="button" style="width:100%;margin-top:8px">Olvidé mi contraseña</button>\n    <button id="back-to-landing" type="button" class="back-to-landing">← Volver a NÚCLEO</button>
   </div>
   <p id="loading" role="status" class="loading-state">Cargando tus finanzas…</p>
   <main id="app" hidden></main>
