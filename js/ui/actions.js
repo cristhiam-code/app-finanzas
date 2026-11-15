@@ -1,4 +1,6 @@
 // ACCIONES: formularios y botones (agregar, editar, borrar, copia de seguridad)
+const initialTheme = localStorage.getItem("nucleo-theme");
+document.documentElement.dataset.theme = initialTheme === "dark" ? "dark" : "light";
 let returnFocus;
 function closeForm() {
   $("m").classList.remove("o");
@@ -393,6 +395,13 @@ A.sim = () =>
     },
   );
 
+A.theme = () => {
+  const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = next;
+  localStorage.setItem("nucleo-theme", next);
+  toast(next === "dark" ? "Modo oscuro activado" : "Modo claro activado");
+};
+
 A.refresh = async () => {
   await S.db.refresh();
   render();
@@ -406,6 +415,7 @@ A.settings = () => {
       ["goal", "Meta mensual de ingresos"],
       ["cats", "Categorías de gastos"],
       ["budget", "Presupuesto por categoría"],
+      ["theme", document.documentElement.dataset.theme === "dark" ? "Cambiar a modo claro" : "Cambiar a modo oscuro"],
       ["bk", "Guardar copia de seguridad"],
       ["rs", "Restaurar copia"],
       ["notif", `Notificaciones: ${notifState()} (tocar para activar)`],
