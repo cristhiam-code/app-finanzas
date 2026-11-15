@@ -93,7 +93,7 @@ async function supaDb() {
         id: operation.id,
         data: operation.value,
         owner_id: user.id,
-      }, { onConflict: "collection,id" });
+      }, { onConflict: "owner_id,collection,id" });
       if (error) throw Error(error.message || "No se pudo guardar el registro.");
       return;
     }
@@ -130,7 +130,7 @@ async function supaDb() {
 
       if (wanted.length) {
         const { error } = await client.from("app_data")
-          .upsert(wanted, { onConflict: "collection,id" });
+          .upsert(wanted, { onConflict: "owner_id,collection,id" });
         if (error) throw Error(error.message || "No se pudieron restaurar los registros.");
       }
 
