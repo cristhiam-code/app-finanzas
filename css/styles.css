@@ -1,11 +1,11 @@
 /* Diseño de la app: colores, tarjetas, botones, modo oscuro */
 :root {
-  --bg: #f1f5f9;
-  --card: #fff;
-  --tx: #0f172a;
-  --mu: #64748b;
-  --bd: #e2e8f0;
-  --ac: #059669;
+  --bg: #F3F6FA;
+  --card: #FFFFFF;
+  --tx: #17243A;
+  --mu: #66758A;
+  --bd: #DCE4EF;
+  --ac: #2457C5;
   --rd: #dc2626;
   font-family: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   box-sizing: border-box;
@@ -658,8 +658,7 @@ select {
 .toast.show { transform: translate(-50%, 0); }
 .toast.err { background: #b91c1c; }
 
-/* Cuaderno financiero: cifras claras y dos acciones principales. */
-:root { --bg:#f3f1eb; --card:#fffcf6; --tx:#263d34; --mu:#637368; --bd:#dcded1; --ac:#35604d; --rd:#aa4e35; --r-sm:8px; --r-md:12px; --r-lg:20px; }
+/* Estilos del dashboard: conservan la paleta global definida al inicio. */
 body { font-family:"Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; line-height:1.55; }
 main { max-width:1180px; padding:36px 28px 48px; }
 .dashboard { gap:24px; }
@@ -757,10 +756,6 @@ input, select { min-height:46px; }
 .report-row { display:flex; justify-content:space-between; gap:16px; padding:10px 0; border-bottom:1px solid var(--bd); }
 .loading-state { padding:50px 24px; color:var(--mu); text-align:center; }
 [hidden] { display:none !important; }
-@media (prefers-color-scheme:dark) {
-  :root:not([data-theme="light"]) { --bg:#17231e; --card:#202e26; --tx:#e5e9dd; --mu:#b1bdad; --bd:#3c4c3f; --ac:#a3c19c; --rd:#e6a183; }
-}
-:root[data-theme="dark"] { --bg:#17231e; --card:#202e26; --tx:#e5e9dd; --mu:#b1bdad; --bd:#3c4c3f; --ac:#a3c19c; --rd:#e6a183; }
 @media (max-width:720px) {
   main { padding:22px 16px 36px; }
   .cash-overview { grid-template-columns:1fr; }
@@ -790,57 +785,6 @@ input, select { min-height:46px; }
   .section-nav { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); overflow:visible; }
   .section-nav button { padding:10px 3px; font-size:12px; }
 }
-@media (prefers-color-scheme:dark) {
-  :root:not([data-theme="light"]) button.p { color:#17231e; }
-  :root:not([data-theme="light"]) button.p:hover:not(:disabled) { background:#b6cfae; }
-  :root:not([data-theme="light"]) .flow-marker, :root:not([data-theme="light"]) .transaction-icon { color:#294d3d; }
-}
-:root[data-theme="dark"] button.p { color:#17231e; }
-:root[data-theme="dark"] button.p:hover:not(:disabled) { background:#b6cfae; }
-:root[data-theme="dark"] .flow-marker, :root[data-theme="dark"] .transaction-icon { color:#294d3d; }
-
-
-/* NÚCLEO · sistema visual refinado: claro cálido por defecto y oscuro profundo. */
-:root[data-theme="light"] {
-  color-scheme: light;
-  --bg: #f5f6f2;
-  --card: #ffffff;
-  --tx: #202b26;
-  --mu: #68766f;
-  --bd: #e1e7e1;
-  --ac: #27634d;
-  --rd: #b65e4b;
-}
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #111a17;
-  --card: #1a2721;
-  --tx: #edf2ec;
-  --mu: #a4b2a8;
-  --bd: #34443a;
-  --ac: #9bc6a8;
-  --rd: #e39a83;
-}
-:root[data-theme="dark"] .result-card {
-  background: #263f33;
-  color: #f1f5ed;
-}
-:root[data-theme="dark"] .result-card .eyebrow { color: #c4dfc8; }
-:root[data-theme="dark"] .result-card small { color: #d4e1d5; }
-:root[data-theme="dark"] .flow-marker.income,
-:root[data-theme="dark"] .transaction-icon.income {
-  background: #294437;
-  color: #b9dfc2;
-}
-:root[data-theme="dark"] .flow-marker.expense,
-:root[data-theme="dark"] .transaction-icon.expense {
-  background: #49332d;
-  color: #f0b09a;
-}
-:root[data-theme="dark"] button.p { color: #14251c; }
-:root[data-theme="dark"] button.p:hover:not(:disabled) { background: #b5d7bd; }
-
-
 /* NÚCLEO · identidad tecnológica: azul noche, blanco frío y cian. */
 :root[data-theme="light"] {
   color-scheme: light;
@@ -1021,5 +965,8 @@ body.auth-open::before { content:""; position:fixed; inset:0; z-index:20; backgr
 
 /* NÚCLEO · sistema tipográfico único */
 :root, body, button, input, select, textarea, option, label, small, strong, em, code, kbd, samp, summary {
-  font-family: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  font-family: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
+
+/* Los controles y el contenido dinámico usan la misma familia tipográfica. */
+body, body * { font-family: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
