@@ -1,7 +1,7 @@
-// SUPABASE: la anon key es pública; la seguridad depende de las políticas RLS.
-// Nunca pegues aquí una service_role key ni una secret key.
-const SUPA_URL = "https://cdjosmnezexndxuiaktw.supabase.co";
-const SUPA_KEY = "sb_publishable_qqz_GcoaxaVuKn-tj6WvYg_fA0ySWrH";
+// SUPABASE DE PRUEBAS: este archivo solo apunta al proyecto gratuito de desarrollo.
+// La clave publishable es pública; nunca incluyas una service_role key.
+const SUPA_URL = "https://bgkdyrctlzynaqepusej.supabase.co";
+const SUPA_KEY = "sb_publishable_28ikP-f55PK365ykcdtYrw_rBCR7zNA";
 
 // Categorías por defecto de gastos (puedes cambiarlas luego en el botón "Categorías")
 const CATS = [
