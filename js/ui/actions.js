@@ -399,7 +399,35 @@ A.theme = () => {
   const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
   document.documentElement.dataset.theme = next;
   localStorage.setItem("nucleo-theme", next);
+  render();
   toast(next === "dark" ? "Modo oscuro activado" : "Modo claro activado");
+};
+
+A.help = () => {
+  const f = $("f");
+  f.onsubmit = e => e.preventDefault();
+  f.onclick = null;
+  f.oninput = null;
+  f.innerHTML = `
+    <div class="b" style="font-size:20px">Centro de ayuda</div>
+    <p class="mu">Guía rápida para empezar a usar NÚCLEO Finanzas.</p>
+    <h3>1. Registra tus ingresos</h3>
+    <p>En <strong>+ Ingreso</strong>, indica la fecha, de dónde viene el dinero, si es ingreso propio o préstamo recibido y el valor. Si generar ese ingreso tuvo un costo, regístralo allí para que se contabilice una sola vez.</p>
+    <h3>2. Registra tus gastos</h3>
+    <p>En <strong>+ Gasto</strong>, elige gasto cotidiano o pago de deuda. Los gastos cotidianos llevan categoría. Si pagas una deuda, selecciona esa opción para separar capital, intereses y otros cargos.</p>
+    <h3>3. Organiza tus deudas</h3>
+    <p>En <strong>Deudas</strong>, agrega el capital que todavía debes al comenzar. No registres de nuevo pagos anteriores a ese saldo. Después registra cada abono desde <strong>Pagar</strong>; solo la parte de capital reduce el saldo pendiente.</p>
+    <h3>4. Consulta tus resultados</h3>
+    <p><strong>Resumen</strong> muestra ingresos, salidas y resultado del mes. <strong>Movimientos</strong> permite revisar y editar registros. <strong>Presupuesto</strong> permite definir límites por categoría.</p>
+    <h3>5. Cambia el mes</h3>
+    <p>Usa las flechas junto al mes para consultar periodos anteriores. Puedes cerrar un mes pasado para proteger sus movimientos y reabrirlo si necesitas corregir algo.</p>
+    <h3>6. Protege tus datos</h3>
+    <p>Tu cuenta es personal. La sesión puede permanecer abierta en este navegador. Si utilizas un dispositivo compartido, cierra sesión al terminar. En <strong>Ajustes</strong> puedes descargar una copia de seguridad; guárdala en un lugar seguro.</p>
+    <h3>7. Ten presente</h3>
+    <p>Los valores se expresan en pesos colombianos (COP). El resultado de NÚCLEO se calcula con los movimientos que registras: no es el saldo de tu cuenta bancaria ni sustituye tus extractos.</p>
+    <div class="form-actions"><button type="button" id="x">Cerrar guía</button></div>`;
+  $("m").classList.add("o");
+  $("x").onclick = closeForm;
 };
 
 A.refresh = async () => {
@@ -416,6 +444,7 @@ A.settings = () => {
       ["cats", "Categorías de gastos"],
       ["budget", "Presupuesto por categoría"],
       ["theme", document.documentElement.dataset.theme === "dark" ? "Cambiar a modo claro" : "Cambiar a modo oscuro"],
+      ["help", "Ayuda e instrucciones de uso"],
       ["bk", "Guardar copia de seguridad"],
       ["rs", "Restaurar copia"],
       ["notif", `Notificaciones: ${notifState()} (tocar para activar)`],
@@ -427,7 +456,7 @@ A.settings = () => {
   f.innerHTML = `<div class="b" style="font-size:17px">Configuración</div>
     <p class="mu">${esc(S.email || "")}</p>
     ${items.map(([a, t]) => `<button type="button" class="s" data-set="${a}" style="width:100%;text-align:left;margin-top:8px">${t}</button>`).join("")}
-    <p class="mu">El cierre de mes está en la sección de gastos.</p>
+    <p class="mu">El cierre de mes está en la sección de gastos. Consulta «Ayuda e instrucciones de uso» para aprender cada módulo.</p>
     <div style="margin-top:12px"><button type="button" id="x">Cerrar</button></div>`;
   $("m").classList.add("o");
   $("x").onclick = () => $("m").classList.remove("o");
