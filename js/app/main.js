@@ -4,6 +4,7 @@ let started = false;
 async function start() {
   if (started) return;
   started = true;
+  document.body.classList.remove("auth-open");
   $("landing").hidden = true;
   $("login").hidden = true;
   $("app").hidden = false;
@@ -29,7 +30,9 @@ addEventListener("DOMContentLoaded", async () => {
   } catch (error) {
     console.error("No se pudo comprobar la sesión:", error);
     $("loading").hidden = true;
-    $("login").hidden = false;
+    $("landing").hidden = false;
+    $("login").hidden = true;
+    document.body.classList.remove("auth-open");
     $("le").textContent = navigator.onLine
       ? "No pudimos validar tu sesión. Comprueba tus datos e inténtalo de nuevo."
       : "Estás sin conexión. Conéctate a internet para abrir tus finanzas.";
