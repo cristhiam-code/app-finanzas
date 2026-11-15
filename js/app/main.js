@@ -23,7 +23,7 @@ addEventListener("DOMContentLoaded", async () => {
     const { data, error } = await client.auth.getSession();
     if (error) throw error;
     if (data.session) await start();
-    else $("login").hidden = false;
+    else $("landing").hidden = false;
     $("loading").hidden = true;
   } catch (error) {
     console.error("No se pudo comprobar la sesión:", error);
