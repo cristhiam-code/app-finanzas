@@ -30,7 +30,7 @@ function form(title, fields, ok) {
   $("m").classList.add("o");
   $("x").onclick = closeForm;
   $("form-close").onclick = closeForm;
-  f.querySelector("input, select")?.focus();
+  // No forzar focus al abrir: evita que iOS despliegue el teclado y desplace el bottom sheet.
   f.onsubmit = async e => {
     e.preventDefault();
     if ($("save").disabled) return;
