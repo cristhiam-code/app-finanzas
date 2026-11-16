@@ -120,7 +120,7 @@ async function signUp() {
       ? "Ese correo ya está registrado. Inicia sesión o recupera tu contraseña."
       : /password/i.test(message)
         ? "La contraseña no cumple los requisitos de seguridad."
-        : /rate limit|email rate/i.test(message)
+         : /signup_disabled|signups not allowed/i.test(message)\n          ? "El registro de nuevas cuentas está desactivado en el proyecto. Estamos terminando la configuración de acceso."\n          : /rate limit|email rate/i.test(message)
           ? "Se alcanzó el límite temporal de correos. Espera unos minutos e inténtalo de nuevo."
           : "No se pudo crear la cuenta: " + message, true);
   } finally {
