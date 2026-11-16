@@ -13,6 +13,20 @@ function setBusy(button, busy, label) {
   button.disabled = busy;
   button.textContent = busy ? "Procesando…" : label;
 }
+const AUTH_EMAIL_KEY = "nucleo_last_login_email";
+
+function rememberedEmail() {
+  try { return localStorage.getItem(AUTH_EMAIL_KEY) || ""; }
+  catch { return ""; }
+}
+function rememberEmail(email) {
+  try {
+    if (validEmail(email)) localStorage.setItem(AUTH_EMAIL_KEY, email);
+  } catch (error) {
+    console.warn("No se pudo recordar el correo de acceso:", error);
+  }
+}
+
 function showAuthForm(mode = "login") {
   authMode = mode;
   $("landing").hidden = false;
@@ -37,6 +51,7 @@ function showAuthForm(mode = "login") {
   $("le").textContent = "";
   $("le").className = "auth-message";
   $("u").setAttribute("autocomplete", mode === "signup" ? "email" : "username");
+  if (mode === "login" && !$("u").value.trim()) $("u").value = rememberedEmail();
   $("toggle-password").textContent = "Mostrar";
   $("pw").type = "password";
   requestAnimationFrame(() => (mode === "signup" ? $("full-name") : $("u")).focus());
@@ -67,6 +82,7 @@ async function signIn() {
     const client = await supaClient();
     const { error } = await client.auth.signInWithPassword({ email, password });
     if (error) throw error;
+    rememberEmail(email);
     await start();
   } catch (error) {
     console.error("Error de acceso NÚCLEO:", error);
@@ -105,6 +121,7 @@ async function signUp() {
     if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
       throw Error("Ese correo ya tiene una cuenta. Inicia sesión o recupera tu contraseña.");
     }
+    rememberEmail(email);
     if (data.session) {
       await start();
     } else {
