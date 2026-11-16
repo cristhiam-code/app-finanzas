@@ -20,7 +20,7 @@
 <body>
   <main id="landing" class="landing" hidden>
     <header class="landing-header">
-      <a class="brand-mark" href="#" aria-label="NÚCLEO Finanzas, inicio"><span class="brand-symbol">N</span><span>NÚCLEO <small>FINANZAS</small></span></a>
+      <a class="brand-mark" href="#" aria-label="NÚCLEO Finanzas, inicio"><img class="brand-logo" src="icons/nucleo-logo.svg" alt=""><span>NÚCLEO <small>FINANZAS</small></span></a>
       <button type="button" class="landing-login" id="landing-login">Iniciar sesión</button>
     </header>
     <section class="landing-hero">
@@ -52,24 +52,29 @@
     </section>
     <footer class="landing-footer"><span>NÚCLEO FINANZAS</span><span>Tu dinero. Tu claridad. Tus decisiones.</span></footer>
   </main>
-  <div id="login" role="dialog" aria-modal="true" aria-labelledby="auth-title" hidden>
-    <span class="eyebrow">TU DINERO, EN CLARO</span>
-    <h1 id="auth-title">NÚCLEO</h1>
-    <p>Organiza tus ingresos, gastos y deudas en un solo lugar.</p>
-    <p class="mu">Inicia sesión o crea tu cuenta personal.</p>
-    <label for="u">Correo electrónico</label>
-    <input id="u" inputmode="numeric" autocomplete="username">
-    <label for="pw">Contraseña</label>
-    <div class="password-field" style="display:flex;gap:8px;align-items:center">
-      <input id="pw" type="password" autocomplete="current-password" style="flex:1;min-width:0">
-      <button id="toggle-password" type="button" aria-controls="pw" aria-pressed="false" style="min-width:82px">Mostrar</button>
-    </div>
-    <p id="le" class="bad" style="min-height:20px" role="alert"></p>
-    <button class="p" id="lb" style="width:100%">Entrar</button>
-    <button id="signup" type="button" style="width:100%;margin-top:8px">Crear cuenta</button>
-    <button id="forgot" type="button" style="width:100%;margin-top:8px">Olvidé mi contraseña</button>
+  <section id="login" class="auth-card" role="dialog" aria-modal="true" aria-labelledby="auth-title" hidden>
+    <a class="auth-brand" href="#" aria-label="NÚCLEO Finanzas"><img src="icons/nucleo-logo.svg" alt=""><span>NÚCLEO <small>FINANZAS</small></span></a>
+    <span class="eyebrow" id="auth-eyebrow">TU DINERO, EN CLARO</span>
+    <h1 id="auth-title">Bienvenido a NÚCLEO</h1>
+    <p id="auth-description">Tu espacio personal para organizar ingresos, gastos y deudas con claridad.</p>
+    <form id="auth-form" novalidate>
+      <div id="name-field" hidden><label for="full-name">¿Cómo te llamas?</label><input id="full-name" type="text" autocomplete="name" maxlength="80" placeholder="Tu nombre"></div>
+      <label for="u">Correo electrónico</label>
+      <input id="u" type="email" inputmode="email" autocomplete="username" placeholder="tu-correo@ejemplo.com" required>
+      <label for="pw">Contraseña</label>
+      <div class="password-field"><input id="pw" type="password" autocomplete="current-password" minlength="8" placeholder="Mínimo 8 caracteres" required><button id="toggle-password" type="button" aria-controls="pw" aria-pressed="false">Mostrar</button></div>
+      <div id="signup-consents" class="signup-consents" hidden>
+        <label class="check-row"><input id="age-confirm" type="checkbox"><span>Confirmo que tengo 18 años o más.</span></label>
+        <label class="check-row"><input id="privacy-confirm" type="checkbox"><span>He leído y acepto el tratamiento de mis datos para crear y administrar mi cuenta.</span></label>
+        <p class="auth-legal">NÚCLEO es una herramienta de organización financiera personal. Tus registros son privados y están asociados a tu cuenta.</p>
+      </div>
+      <p id="le" class="auth-message" role="alert" aria-live="polite"></p>
+      <button class="p auth-submit" id="lb" type="submit">Entrar a mi cuenta</button>
+    </form>
+    <button id="signup" type="button" class="auth-secondary">Crear cuenta gratis</button>
+    <button id="forgot" type="button" class="auth-link">Olvidé mi contraseña</button>
     <button id="back-to-landing" type="button" class="back-to-landing">← Volver a NÚCLEO</button>
-  </div>
+  </section>
   <p id="loading" role="status" class="loading-state">Cargando tus finanzas…</p>
   <main id="app" hidden></main>
   <div id="m" role="dialog" aria-modal="true" aria-label="Formulario"><form id="f"></form></div>
