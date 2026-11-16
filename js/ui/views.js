@@ -33,7 +33,7 @@ function render() {
     ${tab === 'movements' ? `<section class="panel-card"><div class="panel-heading"><div><span class="eyebrow">ENTRADAS Y SALIDAS</span><h2>Todos tus movimientos</h2><p>${month.rows.length} movimientos de ${esc(mLabel(key))}. Toca Editar para corregirlos.</p></div><button class="s" data-a="reporte">Ver reporte</button></div>${transactionsHTML(month.rows)}</section><p class="explanation">Los costos de generar ingresos aparecen como gastos vinculados. Al editar el ingreso se actualiza su costo; no necesitas registrarlo otra vez.</p>` : ''}
     ${tab === 'debts' ? debtsHTML(debts, balance, pending) : ''}
     ${tab === 'budget' ? moneyHTML() : ''}
-    <footer class="app-footer">Ingresos − gastos y pagos = resultado del mes <span>Valores en pesos colombianos (COP)</span></footer>
+    ${nucleoReleaseBanner()}<footer class="app-footer">Ingresos − gastos y pagos = resultado del mes <span>Valores en pesos colombianos (COP)</span><span class="app-version">${nucleoVersionLabel()}</span></footer>
   </div>`;
 }
 
