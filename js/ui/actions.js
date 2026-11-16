@@ -281,6 +281,22 @@ function expenseForm(existing = null, selectedDebt = false) {
   $("field-mode").onchange = preview;
   preview();
 }
+A.quickAdd = () => {
+  const f = $("f");
+  f.onsubmit = e => e.preventDefault();
+  f.onclick = null;
+  f.oninput = null;
+  f.innerHTML = '<div class="mobile-action-sheet"><div class="b" style="font-size:18px">¿Qué quieres registrar?</div><p class="mu">Elige el tipo de movimiento.</p><button type="button" class="mobile-choice income-choice" data-a="addInc"><span aria-hidden="true">＋</span><span><strong>Ingreso</strong><small>Dinero que recibiste</small></span></button><button type="button" class="mobile-choice expense-choice" data-a="addExp"><span aria-hidden="true">－</span><span><strong>Gasto</strong><small>Dinero que pagaste</small></span></button><div class="form-actions"><button type="button" id="x">Cancelar</button></div></div>';
+  $("m").classList.add("o");
+  $("x").onclick = closeForm;
+  f.onclick = e => {
+    const choice = e.target.closest("[data-a]");
+    if (!choice) return;
+    $("m").classList.remove("o");
+    if (choice.dataset.a === "addInc") A.addInc();
+    if (choice.dataset.a === "addExp") A.addExp();
+  };
+};
 A.addExp = () => expenseForm();
 A.editExp = id => expenseForm(S.expenses.find(e => e.id === id));
 A.delExp = async id => {
@@ -406,6 +422,11 @@ A.sim = () =>
     },
   );
 
+A.admin = () => {
+  if (!S.isAdmin) return;
+  $("m").classList.remove("o");
+  A.tab("admin");
+};
 A.theme = () => {
   const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
   document.documentElement.dataset.theme = next;
@@ -460,6 +481,7 @@ A.settings = () => {
       ["rs", "Restaurar copia"],
       ["notif", `Notificaciones: ${notifState()} (tocar para activar)`],
       ["refresh", "Actualizar datos"],
+      ...(S.isAdmin ? [["admin", "Administración"]] : []),
       ["out", "Cerrar sesión"],
     ];
   f.onsubmit = e => e.preventDefault();
