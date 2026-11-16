@@ -19,7 +19,11 @@ function showAuthForm(mode = "login") {
   $("login").hidden = false;
   $("app").hidden = true;
   document.body.classList.add("auth-open");
-  $("lb").hidden = false;\n  $("signup").hidden = mode === "signup";\n  $("signup").textContent = "Crear cuenta gratis";\n  $("signup").onclick = () => showAuthForm("signup");\n  $("auth-title").textContent = mode === "signup" ? "Crea tu espacio financiero" : "Bienvenido a NÚCLEO";
+  $("lb").hidden = false;
+  $("signup").hidden = mode === "signup";
+  $("signup").textContent = "Crear cuenta gratis";
+  $("signup").onclick = () => showAuthForm("signup");
+  $("auth-title").textContent = mode === "signup" ? "Crea tu espacio financiero" : "Bienvenido a NÚCLEO";
   $("auth-description").textContent = mode === "signup"
     ? "Una cuenta personal para tomar decisiones financieras con más claridad."
     : "Ingresa para continuar donde dejaste tus finanzas.";
@@ -120,7 +124,9 @@ async function signUp() {
       ? "Ese correo ya está registrado. Inicia sesión o recupera tu contraseña."
       : /password/i.test(message)
         ? "La contraseña no cumple los requisitos de seguridad."
-         : /signup_disabled|signups not allowed/i.test(message)\n          ? "El registro de nuevas cuentas está desactivado en el proyecto. Estamos terminando la configuración de acceso."\n          : /rate limit|email rate/i.test(message)
+      : /signup_disabled|signups not allowed/i.test(message)
+          ? "El registro de nuevas cuentas está desactivado en el proyecto. Estamos terminando la configuración de acceso."
+          : /rate limit|email rate/i.test(message)
           ? "Se alcanzó el límite temporal de correos. Espera unos minutos e inténtalo de nuevo."
           : "No se pudo crear la cuenta: " + message, true);
   } finally {
