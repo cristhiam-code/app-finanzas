@@ -13,8 +13,13 @@ function render() {
   $('app').innerHTML = `<div class="dashboard">
     <header class="dashboard-header">
       <div class="dashboard-brand">
-        <h1 class="brand-wordmark">FINANZAS</h1>
+        <h1 class="brand-wordmark">NÚCLEO</h1>
       </div>
+      <div class="mobile-period">
+        <div class="month-picker"><button data-a="mprev" aria-label="Mes anterior">‹</button><strong>${esc(mLabel(key))}</strong><button data-a="mnext" aria-label="Mes siguiente" ${key === mk() ? 'disabled' : ''}>›</button></div>
+        <div class="period-status">${closed ? '<span>Mes cerrado</span>' : key !== mk() ? '<span>Mes consultado</span>' : '<span class="live-status">Mes en curso</span>'}</div>
+      </div>
+      <button class="mobile-settings" data-a="settings" aria-label="Ajustes y administración" title="Ajustes y administración">⚙</button>
       <div class="header-actions">
         <button class="quick-action quick-income" data-a="addInc"><span aria-hidden="true">＋</span> Ingreso</button>
         <button class="quick-action quick-expense" data-a="addExp"><span aria-hidden="true">－</span> Gasto</button>
@@ -25,13 +30,19 @@ function render() {
     </header>
     <nav class="section-nav" aria-label="Secciones">
       ${tabs.map(([id, label]) => `<button data-a="tab" data-i="${id}" ${tab === id ? 'aria-current="page" class="active"' : ''}>${label}</button>`).join('')}
+    </nav>    <nav class="mobile-bottom-nav" aria-label="Navegación principal">
+      <button data-a="tab" data-i="summary" ${tab === 'summary' ? 'aria-current="page" class="active"' : ''}><span aria-hidden="true">⌂</span><small>Resumen</small></button>
+      <button data-a="tab" data-i="movements" ${tab === 'movements' ? 'aria-current="page" class="active"' : ''}><span aria-hidden="true">⇄</span><small>Movimientos</small></button>
+      <button class="mobile-add" data-a="quickAdd" aria-label="Registrar ingreso o gasto"><span aria-hidden="true">＋</span><small>Agregar</small></button>
+      <button data-a="tab" data-i="debts" ${tab === 'debts' ? 'aria-current="page" class="active"' : ''}><span aria-hidden="true">◷</span><small>Deudas</small></button>
+      <button data-a="tab" data-i="budget" ${tab === 'budget' ? 'aria-current="page" class="active"' : ''}><span aria-hidden="true">▤</span><small>Presupuesto</small></button>
     </nav>
-    <div class="period-toolbar"><div class="month-picker"><button data-a="mprev" aria-label="Mes anterior">‹</button><strong>${esc(mLabel(key))}</strong><button data-a="mnext" aria-label="Mes siguiente" ${key === mk() ? 'disabled' : ''}>›</button></div><div class="period-status">${closed ? `<span>Mes cerrado</span><button class="s" data-a="open">Reabrir mes</button>` : key !== mk() ? '<button class="s" data-a="close">Cerrar mes</button>' : '<span class="live-status">Mes en curso</span>'}</div></div>
+    <div class="period-toolbar desktop-period"><div class="month-picker"><button data-a="mprev" aria-label="Mes anterior">‹</button><strong>${esc(mLabel(key))}</strong><button data-a="mnext" aria-label="Mes siguiente" ${key === mk() ? 'disabled' : ''}>›</button></div><div class="period-status">${closed ? `<span>Mes cerrado</span><button class="s" data-a="open">Reabrir mes</button>` : key !== mk() ? '<button class="s" data-a="close">Cerrar mes</button>' : '<span class="live-status">Mes en curso</span>'}</div></div>
     ${S.warn ? `<p class="notice">${esc(S.warn)} <button class="s" data-a="refresh">Actualizar</button></p>` : ''}
     ${S.err ? `<p class="notice bad" role="alert">${esc(S.err)} <button class="s" onclick="location.reload()">Reintentar</button></p>` : ''}
     ${closed ? '<p class="notice">Los movimientos de este mes están protegidos. Reabre el mes para hacer cambios.</p>' : ''}
     ${tab === 'summary' ? `<section class="cash-overview" aria-label="Resumen del mes">
-      <article class="result-card"><span class="eyebrow">RESULTADO DEL MES</span><strong class="result-value">${cop(month.result)}</strong><p>Lo que entró menos todo lo que salió.</p><small>Según tus registros. No equivale a tu saldo bancario ni descuenta pagos pendientes.</small></article>
+      <article class="result-card"><span class="eyebrow">RESULTADO DEL MES</span><strong class="result-value">${cop(month.result)}</strong><p>Ingresos menos gastos y pagos.</p><small>Según tus registros. No equivale a tu saldo bancario ni descuenta pagos pendientes.</small></article>
       <div class="flow-cards"><article class="flow-card"><span class="flow-marker income">↗</span><div><span>Ingresos</span><strong>${cop(month.incoming)}</strong><small>${month.incomes.length} entradas de dinero${month.incomes.some(i => i.kind === 'loan') ? ' · incluye préstamos' : ''}</small></div></article><article class="flow-card"><span class="flow-marker expense">↘</span><div><span>Gastos y pagos</span><strong>${cop(month.outgoing)}</strong><small>Incluye ${cop(month.debtPaid)} en pagos de deudas</small></div></article></div>
     </section>
     ${!month.rows.length ? `<section class="welcome-card"><div><h2>Empieza con un movimiento</h2><p>Registra lo que recibes y lo que pagas. Si pagas una deuda, elige esa opción dentro de Gasto.</p></div><button class="p" data-a="addInc">Registrar ingreso</button><button data-a="addExp">Registrar gasto</button></section>` : ''}
