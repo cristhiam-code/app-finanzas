@@ -497,7 +497,6 @@ A.settings = () => {
   const groups = [
     { title: "PERSONALIZACIÓN", rows: [
       ["theme", dark ? "☀" : "◐", dark ? "Modo claro" : "Modo oscuro", dark ? "Cambiar a una apariencia clara" : "Reducir el brillo de la interfaz"],
-      ["goal", "◎", "Meta mensual de ingresos", "Define el objetivo que quieres alcanzar"],
     ]},
     { title: "ORGANIZACIÓN FINANCIERA", rows: [
       ["reporte", "▤", "Resumen de intereses y categorías", "Consulta el comportamiento de tus movimientos"],
@@ -511,9 +510,7 @@ A.settings = () => {
     ]},
     { title: "AYUDA Y CUENTA", rows: [
       ["help", "?", "Centro de ayuda", "Consulta cómo funciona cada módulo"],
-      ["notif", "♧", "Notificaciones", `Estado actual: ${notifState()}`],
       ...(S.isAdmin ? [["admin", "⌘", "Administración", "Herramientas de administración"]] : []),
-      ["out", "↪", "Cerrar sesión", "Salir de tu cuenta en este dispositivo"],
     ]},
   ];
   f.classList.add("settings-panel");
