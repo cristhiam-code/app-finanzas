@@ -12,7 +12,22 @@ Archivo: `js/shared/config.js`.
 - Después de publicar, verificar el entorno desde el navegador y confirmar que cada host apunta al proyecto Supabase esperado. No registrar claves en consola.
 - Dominio de producción verificado actualmente en Vercel: `app-finanzas-one-lilac.vercel.app`. Los aliases Preview no deben añadirse a esta lista.
 
-## 2. Política de respaldos en Supabase Free
+## 2. Configuración de URLs de Supabase Auth
+
+La aplicación envía los flujos de confirmación y recuperación a `window.location.origin`, por lo que cada entorno debe estar autorizado explícitamente en Supabase Auth.
+
+En el proyecto TEST y en producción, revisar Authentication > URL Configuration:
+
+- **Site URL de producción:** `https://app-finanzas-one-lilac.vercel.app`.
+- **Redirect URL de producción:** `https://app-finanzas-one-lilac.vercel.app/**`.
+- **Previews Vercel:** `https://*-drosalud.vercel.app/**` (solo en el proyecto TEST; no añadirlo al proyecto de producción salvo necesidad deliberada).
+- **Desarrollo local:** añadir únicamente el origen local que se use, por ejemplo `http://localhost:5500/**`, en TEST.
+
+La URL de retorno debe coincidir con la lista permitida. Verificar también que las plantillas de correo de confirmación y recuperación respeten el parámetro de redirección configurado. No habilitar comodines amplios como `https://**`.
+
+Referencia oficial: https://supabase.com/docs/guides/auth/redirect-urls
+
+## 3. Política de respaldos en Supabase Free
 
 Supabase Free no incluye backups automáticos diarios ni PITR. Supabase recomienda exportar regularmente con Supabase CLI y guardar copias fuera de la plataforma. Referencia: https://supabase.com/docs/guides/platform/backups
 
@@ -21,7 +36,7 @@ Frecuencia recomendada:
 - Semanalmente como mínimo, y después de jornadas con cambios financieros importantes.
 - Mantener al menos tres versiones fechadas en almacenamiento privado cifrado, fuera de Supabase y GitHub.
 
-## 3. Exportación lógica de PostgreSQL
+## 4. Exportación lógica de PostgreSQL
 
 Este procedimiento debe ejecutarse desde un equipo de confianza con Supabase CLI y Docker instalados. Los comandos de dump no modifican la base. Confirmar siempre el destino impreso por CLI antes de continuar.
 
@@ -55,11 +70,11 @@ Este procedimiento debe ejecutarse desde un equipo de confianza con Supabase CLI
 
 Un dump lógico de `public` no es un respaldo integral del proyecto. Un archivo SQL tampoco es un respaldo verificado hasta completar una restauración de prueba. Restaurar sobre producción es una operación separada, potencialmente destructiva, y requiere autorización explícita.
 
-## 4. Respaldo de datos financieros de la aplicación
+## 5. Respaldo de datos financieros de la aplicación
 
 La exportación JSON desde NÚCLEO es una copia adicional de las colecciones de la aplicación, no sustituye un dump PostgreSQL. Guardarla cifrada fuera del repositorio. Verificar fecha, propietario, colecciones y que una restauración en una cuenta de prueba no modifica datos de otra cuenta.
 
-## 5. Puerta de seguridad antes de producción
+## 6. Puerta de seguridad antes de producción
 
 No aplicar cambios en producción hasta completar todos estos puntos:
 
