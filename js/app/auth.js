@@ -176,7 +176,7 @@ function showPasswordReset() {
   document.body.classList.add("auth-open");
   $("app").hidden = true;
   $("login").innerHTML = `
-    <a class="auth-brand" href="#"><img src="icons/nucleo-logo.svg" alt=""><span>NÚCLEO <small>FINANZAS</small></span></a>
+    <a class="auth-brand" href="#"><img src="icons/apple-touch-icon.png" alt=""><span>NÚCLEO <small>FINANZAS</small></span></a>
     <span class="eyebrow">SEGURIDAD DE TU CUENTA</span>
     <h1>Actualiza tu contraseña</h1>
     <p>Elige una contraseña segura para proteger tu espacio financiero.</p>
