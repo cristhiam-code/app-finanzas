@@ -1120,3 +1120,9 @@ details.panel-card { padding:15px 18px; }
   .category-chart { flex-direction:column; }
   .category-legend { width:100%; }
 }
+
+/* Panel administrativo NÚCLEO */
+.admin-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+.admin-stats article{padding:16px;border:1px solid var(--bd);border-radius:12px;background:var(--bg)}
+.admin-stats small,.admin-stats strong{display:block}.admin-stats small{color:var(--mu);font-size:12px}.admin-stats strong{font-size:26px;margin-top:6px}
+@media(max-width:600px){.admin-stats{grid-template-columns:1fr}}
