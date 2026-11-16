@@ -10,7 +10,7 @@ Archivo: `js/shared/config.js`.
 - `NUCLEO_PRODUCTION_HOSTS` es una lista cerrada. No agregar dominios hasta verificarlos en Vercel > Project > Settings > Domains.
 - Antes de fusionar, comprobar que TODOS los dominios marcados como Production estén en la lista y que ninguna URL Preview lo esté.
 - Después de publicar, verificar el entorno desde el navegador y confirmar que cada host apunta al proyecto Supabase esperado. No registrar claves en consola.
-- La configuración actual tiene un solo host productivo provisional (`app-finanzas-drosalud.vercel.app`). No se considera validado hasta consultar Vercel.
+- Dominio de producción verificado actualmente en Vercel: `app-finanzas-one-lilac.vercel.app`. Los aliases Preview no deben añadirse a esta lista.
 
 ## 2. Política de respaldos en Supabase Free
 
