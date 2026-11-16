@@ -127,7 +127,5 @@ document.addEventListener("click", async event => {
 });
 document.addEventListener("input", event => { if (event.target.id === "admin-search") { ADMIN_PAGE = 1; renderAdminUsers(); } });
 document.addEventListener("change", event => { if (event.target.id === "admin-filter") { ADMIN_PAGE = 1; renderAdminUsers(); } });
-document.addEventListener("click", event => {
-  if (!event.target.closest('[data-a="tab"][data-i="admin"]') || !S.isAdmin) return;
-  setTimeout(() => loadAdminUsers().catch(error => { const node=document.getElementById("admin-feedback"); if (node) node.textContent=error.message||"No se pudo cargar el panel."; }), 0);
-});
+// La carga del directorio se inicia desde A.tab al entrar en Administración.
+
