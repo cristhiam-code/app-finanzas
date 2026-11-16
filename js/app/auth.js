@@ -1,7 +1,7 @@
 // ACCESO: registro libre, inicio de sesión y recuperación mediante Supabase Auth.
-const AUTH_REDIRECT = NUCLEO_ENV === "production"
-  ? "https://app-finanzas-drosalud.vercel.app/"
-  : "https://app-finanzas-git-multiusuario-registro-drosalud.vercel.app/";
+// Conserva el host actual para que confirmación y recuperación vuelvan
+// al mismo entorno (Production o Preview) desde el que inició el usuario.
+const AUTH_REDIRECT = new URL("/", window.location.origin).toString();
 
 
 $("login").querySelector("label").textContent = "Correo electrónico";
