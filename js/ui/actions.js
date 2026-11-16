@@ -490,6 +490,11 @@ A.refresh = async () => {
   render();
   alert("Datos actualizados");
 };
+A.out = async () => {
+  const client = await supaClient();
+  const { error } = await client.auth.signOut();
+  if (error) throw error;
+};
 // Panel de ajustes: opciones agrupadas, visuales y adaptables.
 A.settings = () => {
   const f = $("f");
@@ -511,6 +516,7 @@ A.settings = () => {
     { title: "AYUDA Y CUENTA", rows: [
       ["help", "?", "Centro de ayuda", "Consulta cómo funciona cada módulo"],
       ...(S.isAdmin ? [["admin", "⌘", "Administración", "Herramientas de administración"]] : []),
+      ["out", "↪", "Cerrar sesión", "Salir de tu cuenta en este dispositivo"],
     ]},
   ];
   f.classList.add("settings-panel");
