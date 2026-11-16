@@ -1800,3 +1800,41 @@ details.panel-card { padding:15px 18px; }
   }
   #m form:not(.settings-panel) label { margin-top:5px; }
 }
+
+
+/* NÚCLEO · ajuste fino del bottom sheet y filas compactas */
+@media (max-width:720px) {
+  #m { align-items:flex-end; justify-content:center; padding: max(8px, env(safe-area-inset-top, 0px)) 0 0; }
+  #m form:not(.settings-panel) {
+    width:100%; max-width:none; max-height:calc(100dvh - max(8px, env(safe-area-inset-top, 0px)));
+    min-height:0; margin:0; padding:10px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+    border-radius:22px 22px 0 0; overflow-x:hidden; overflow-y:auto;
+    overscroll-behavior:contain; -webkit-overflow-scrolling:touch; scroll-padding-block:58px 76px;
+  }
+  #m form:not(.settings-panel) .form-header {
+    top:0; margin:-10px -16px 10px; padding:8px 16px 9px; min-height:54px;
+  }
+  #m form:not(.settings-panel) .form-header h2 { font-size:18px; line-height:1.25; }
+  #m form:not(.settings-panel) label { margin:7px 0 3px; }
+  #m form:not(.settings-panel) input, #m form:not(.settings-panel) select { min-height:42px; padding:8px 10px; }
+  #m form:not(.settings-panel) .form-actions {
+    bottom:0; margin:12px -16px -12px; padding:9px 16px calc(9px + env(safe-area-inset-bottom,0px));
+  }
+  #app .transaction-row {
+    display:grid; grid-template-columns:28px minmax(0,1fr) auto auto; align-items:center;
+    gap:2px 8px; min-height:0; padding:7px 0;
+  }
+  #app .transaction-icon { grid-column:1; grid-row:1; width:28px; height:28px; min-width:28px; font-size:13px; }
+  #app .transaction-info { grid-column:2; grid-row:1; min-width:0; gap:1px; }
+  #app .transaction-info strong { font-size:12px; line-height:1.25; }
+  #app .transaction-info small { font-size:9px; line-height:1.2; }
+  #app .transaction-amount { grid-column:3; grid-row:1; align-self:center; font-size:11px; line-height:1.2; }
+  #app .movement-actions { grid-column:4; grid-row:1; display:flex; align-items:center; gap:3px; justify-content:flex-end; }
+  #app .movement-actions button { min-height:28px; padding:2px 6px; font-size:10px; }
+  #app .transaction-row>.tag { grid-column:4; grid-row:1; justify-self:end; }
+}
+@media (max-width:720px) and (max-height:650px) {
+  #m form:not(.settings-panel) { max-height:calc(100dvh - env(safe-area-inset-top,0px) - 4px); padding-top:7px; }
+  #m form:not(.settings-panel) .form-header { margin-top:-7px; min-height:48px; padding-top:5px; padding-bottom:6px; }
+  #m form:not(.settings-panel) label { margin-top:5px; }
+}
