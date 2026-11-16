@@ -16,6 +16,7 @@ $("f").addEventListener("input", () => { $("f").dataset.dirty = "1"; });
 $("f").addEventListener("change", () => { $("f").dataset.dirty = "1"; });
 function form(title, fields, ok) {
   const f = $("f");
+  f.classList.remove("settings-panel");
   f.onclick = null;
   f.oninput = null;
   f.dataset.dirty = "0";
@@ -489,38 +490,59 @@ A.refresh = async () => {
   render();
   alert("Datos actualizados");
 };
-// MENÚ DE CONFIGURACIÓN: junta en un solo lugar las acciones que ya existían.
+// Panel de ajustes: opciones agrupadas, visuales y adaptables.
 A.settings = () => {
-  const f = $("f"),
-    items = [
-      ["reporte", "Resumen: intereses y categorías"],
-      ["goal", "Meta mensual de ingresos"],
-      ["cats", "Categorías de gastos"],
-      ["budget", "Presupuesto por categoría"],
-      ["theme", document.documentElement.dataset.theme === "dark" ? "Cambiar a modo claro" : "Cambiar a modo oscuro"],
-      ["help", "Ayuda e instrucciones de uso"],
-      ["bk", "Guardar copia de seguridad"],
-      ["rs", "Restaurar copia"],
-      ["notif", `Notificaciones: ${notifState()} (tocar para activar)`],
-      ["refresh", "Actualizar datos"],
-      ...(S.isAdmin ? [["admin", "Administración"]] : []),
-      ["out", "Cerrar sesión"],
-    ];
+  const f = $("f");
+  const dark = document.documentElement.dataset.theme === "dark";
+  const groups = [
+    { title: "PERSONALIZACIÓN", rows: [
+      ["theme", dark ? "☀" : "◐", dark ? "Modo claro" : "Modo oscuro", dark ? "Cambiar a una apariencia clara" : "Reducir el brillo de la interfaz"],
+      ["goal", "◎", "Meta mensual de ingresos", "Define el objetivo que quieres alcanzar"],
+    ]},
+    { title: "ORGANIZACIÓN FINANCIERA", rows: [
+      ["reporte", "▤", "Resumen de intereses y categorías", "Consulta el comportamiento de tus movimientos"],
+      ["cats", "▦", "Categorías de gastos", "Organiza y personaliza tus categorías"],
+      ["budget", "◫", "Presupuesto por categoría", "Establece límites para tus gastos"],
+    ]},
+    { title: "DATOS Y RESPALDO", rows: [
+      ["bk", "↓", "Guardar copia de seguridad", "Descarga una copia de tus registros"],
+      ["rs", "↑", "Restaurar copia", "Recupera datos desde un archivo de respaldo"],
+      ["refresh", "↻", "Actualizar datos", "Sincroniza la información de tu cuenta"],
+    ]},
+    { title: "AYUDA Y CUENTA", rows: [
+      ["help", "?", "Centro de ayuda", "Consulta cómo funciona cada módulo"],
+      ["notif", "♧", "Notificaciones", `Estado actual: ${notifState()}`],
+      ...(S.isAdmin ? [["admin", "⌘", "Administración", "Herramientas de administración"]] : []),
+      ["out", "↪", "Cerrar sesión", "Salir de tu cuenta en este dispositivo"],
+    ]},
+  ];
+  f.classList.add("settings-panel");
+  f.dataset.dirty = "0";
   f.onsubmit = e => e.preventDefault();
   f.oninput = null;
-  f.innerHTML = `<div class="b" style="font-size:17px">Configuración</div>
-    <p class="mu">${esc(S.email || "")}</p>
-    ${items.map(([a, t]) => `<button type="button" class="s" data-set="${a}" style="width:100%;text-align:left;margin-top:8px">${t}</button>`).join("")}
-    <p class="mu">El cierre de mes está en la sección de gastos. Consulta «Ayuda e instrucciones de uso» para aprender cada módulo.</p>
-    <div style="margin-top:12px"><button type="button" id="x">Cerrar</button></div>`;
+  f.innerHTML = `
+    <header class="settings-head">
+      <div><span class="settings-kicker">NÚCLEO FINANZAS</span><h2>Configuración</h2><p>Personaliza tu espacio y administra tu cuenta.</p></div>
+      <button type="button" id="x" class="settings-close" aria-label="Cerrar configuración">×</button>
+    </header>
+    <div class="settings-account"><span class="settings-avatar" aria-hidden="true">◉</span><span><strong>Tu cuenta</strong><small>${esc(S.email || "Sesión activa")}</small></span><span class="settings-account-status">Activa</span></div>
+    ${groups.map(group => `<section class="settings-group"><h3>${group.title}</h3><div class="settings-options">${group.rows.map(([a, icon, title, desc]) => `<button type="button" class="settings-option ${a === "out" ? "settings-logout" : ""}" data-set="${a}"><span class="settings-option-icon" aria-hidden="true">${icon}</span><span class="settings-option-copy"><strong>${title}</strong><small>${desc}</small></span><span class="settings-chevron" aria-hidden="true">›</span></button>`).join("")}</div></section>`).join("")}
+    <footer class="settings-foot">Tus registros financieros permanecen asociados a tu cuenta.</footer>`;
   $("m").classList.add("o");
-  $("x").onclick = () => $("m").classList.remove("o");
+  $("x").onclick = () => closeForm(true);
   f.onclick = async (e) => {
     const b = e.target.closest("[data-set]");
     if (!b) return;
+    const action = b.dataset.set;
+    if (action === "theme") {
+      await A.theme();
+      A.settings();
+      return;
+    }
     $("m").classList.remove("o");
+    f.classList.remove("settings-panel");
     try {
-      await A[b.dataset.set]();
+      await A[action]();
     } catch (er) {
       alert(er.message || "No se pudo completar la acción");
     }
