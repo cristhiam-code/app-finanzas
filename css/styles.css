@@ -1148,3 +1148,35 @@ details.panel-card { padding:15px 18px; }
 .admin-pagination button:disabled{opacity:.4;cursor:not-allowed}.admin-footnote{margin:14px 0 0;color:var(--mu);font-size:10px;line-height:1.5}
 @media(max-width:680px){.admin-toolbar{align-items:stretch;flex-direction:column}.admin-filter{min-width:0}.admin-table-head{display:none}.admin-user-row{grid-template-columns:1fr 1fr;gap:9px}.admin-user-main{grid-column:1/-1}.admin-user-controls{grid-column:1/-1;flex-direction:row;align-items:center;flex-wrap:wrap}.admin-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:390px){.admin-user-row{grid-template-columns:1fr}.admin-user-main,.admin-user-activity,.admin-user-controls{grid-column:1}.admin-stats{grid-template-columns:1fr 1fr}}
+
+
+/* Ajustes de legibilidad del centro de control en móviles */
+@media (max-width: 680px) {
+  .admin-panel { padding: 16px; }
+  .admin-panel .panel-heading { align-items: stretch; flex-direction: column; gap: 10px; }
+  .admin-panel .panel-heading > button { width: 100%; }
+  .admin-panel .panel-heading h2 { font-size: 21px; line-height: 1.25; }
+  .admin-panel .panel-heading p { font-size: 12px; line-height: 1.5; }
+  .admin-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 14px 0; }
+  .admin-stats article { min-width: 0; padding: 12px; }
+  .admin-stats small { font-size: 11px; line-height: 1.35; }
+  .admin-stats strong { font-size: 23px; }
+  .admin-toolbar { gap: 8px; margin: 14px 0 10px; }
+  .admin-search, .admin-filter { width: 100%; min-width: 0; margin: 0; }
+  .admin-user-row { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 14px 0; }
+  .admin-user-main, .admin-user-activity, .admin-user-controls { grid-column: 1; width: 100%; }
+  .admin-user-main strong { font-size: 13px; overflow-wrap: anywhere; }
+  .admin-user-activity { display: grid; grid-template-columns: 1fr; gap: 3px; }
+  .admin-user-controls { flex-direction: row; align-items: center; flex-wrap: wrap; }
+  .admin-action { min-height: 40px; font-size: 12px; }
+  .admin-pagination { align-items: flex-start; flex-direction: column; }
+  .admin-pagination > div { width: 100%; }
+  .admin-pagination button { flex: 1; min-height: 40px; }
+  .admin-footnote { font-size: 11px; }
+}
+@media (max-width: 390px) {
+  .admin-panel { padding: 13px; }
+  .admin-stats article { padding: 10px; }
+  .admin-stats small { font-size: 10px; }
+  .admin-stats strong { font-size: 21px; }
+}
