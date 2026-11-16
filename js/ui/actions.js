@@ -291,23 +291,34 @@ function expenseForm(existing = null, selectedDebt = false) {
   preview();
 }
 A.quickAdd = () => {
-  const f = $("f");
-  f.onsubmit = e => e.preventDefault();
-  f.onclick = null;
-  f.oninput = null;
-  f.dataset.dirty = "0";
-  returnFocus = document.activeElement;
-  f.innerHTML = '<div class="mobile-action-sheet" role="group" aria-labelledby="quick-add-title"><div class="mobile-sheet-heading"><div><div class="b" id="quick-add-title" style="font-size:18px">Nuevo movimiento</div><p class="mu">Selecciona qué deseas registrar.</p></div><button type="button" id="x" class="mobile-sheet-close" aria-label="Cerrar ventana">×</button></div><button type="button" class="mobile-choice income-choice" data-a="addInc"><span aria-hidden="true">＋</span><span><strong>Ingreso</strong><small>Dinero que recibiste</small></span></button><button type="button" class="mobile-choice expense-choice" data-a="addExp"><span aria-hidden="true">－</span><span><strong>Gasto</strong><small>Dinero que pagaste</small></span></button><p class="mobile-sheet-hint">Puedes cerrar esta ventana tocando fuera o pulsando ×.</p></div>';
-  $("m").classList.add("o");
-  $("x").onclick = () => closeForm(true);
-  f.onclick = e => {
-    const choice = e.target.closest("[data-a]");
+  const existing = $("quick-actions");
+  if (existing) { existing.remove(); return; }
+  const menu = document.createElement("div");
+  menu.id = "quick-actions";
+  menu.className = "quick-action-menu";
+  menu.setAttribute("role", "group");
+  menu.setAttribute("aria-label", "Nuevo movimiento");
+  menu.innerHTML = '<button type="button" class="quick-action income-choice" data-quick="addInc"><span aria-hidden="true">＋</span><span><strong>Ingreso</strong><small>Dinero recibido</small></span></button><button type="button" class="quick-action expense-choice" data-quick="addExp"><span aria-hidden="true">－</span><span><strong>Gasto</strong><small>Dinero pagado</small></span></button>';
+  document.body.append(menu);
+  menu.addEventListener("click", e => {
+    const choice = e.target.closest("[data-quick]");
     if (!choice) return;
-    $("m").classList.remove("o");
-    if (choice.dataset.a === "addInc") A.addInc();
-    if (choice.dataset.a === "addExp") A.addExp();
-  };
+    const action = choice.dataset.quick;
+    menu.remove();
+    if (action === "addInc") A.addInc();
+    if (action === "addExp") A.addExp();
+  });
+  returnFocus = document.activeElement;
 };
+document.addEventListener("click", e => {
+  const menu = $("quick-actions");
+  if (menu && !menu.contains(e.target) && !e.target.closest('[data-a="quickAdd"]')) menu.remove();
+});
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  const menu = $("quick-actions");
+  if (menu) { menu.remove(); returnFocus?.focus(); }
+});
 A.addExp = () => expenseForm();
 A.editExp = id => expenseForm(S.expenses.find(e => e.id === id));
 A.delExp = async id => {
