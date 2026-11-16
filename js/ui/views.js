@@ -17,7 +17,7 @@ function render() {
       </div>
       <div class="mobile-period">
         <div class="month-picker"><button data-a="mprev" aria-label="Mes anterior">‹</button><strong>${esc(mLabel(key))}</strong><button data-a="mnext" aria-label="Mes siguiente" ${key === mk() ? 'disabled' : ''}>›</button></div>
-        <div class="period-status">${closed ? '<span>Mes cerrado</span>' : key !== mk() ? '<span>Mes consultado</span>' : '<span class="live-status">Mes en curso</span>'}</div>
+        <div class="period-status">${closed ? '<span>Mes cerrado</span><button class="s" data-a="open">Reabrir</button>' : key !== mk() ? '<button class="s" data-a="close">Cerrar mes</button>' : '<span class="live-status">Mes en curso</span>'}</div>
       </div>
       <button class="mobile-settings" data-a="settings" aria-label="Ajustes y administración" title="Ajustes y administración">⚙</button>
       <div class="header-actions">
@@ -30,7 +30,8 @@ function render() {
     </header>
     <nav class="section-nav" aria-label="Secciones">
       ${tabs.map(([id, label]) => `<button data-a="tab" data-i="${id}" ${tab === id ? 'aria-current="page" class="active"' : ''}>${label}</button>`).join('')}
-    </nav>    <nav class="mobile-bottom-nav" aria-label="Navegación principal">
+    </nav>
+    <nav class="mobile-bottom-nav" aria-label="Navegación principal">
       <button data-a="tab" data-i="summary" ${tab === 'summary' ? 'aria-current="page" class="active"' : ''}><span aria-hidden="true">⌂</span><small>Resumen</small></button>
       <button data-a="tab" data-i="movements" ${tab === 'movements' ? 'aria-current="page" class="active"' : ''}><span aria-hidden="true">⇄</span><small>Movimientos</small></button>
       <button class="mobile-add" data-a="quickAdd" aria-label="Registrar ingreso o gasto"><span aria-hidden="true">＋</span><small>Agregar</small></button>
