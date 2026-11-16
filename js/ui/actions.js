@@ -21,14 +21,15 @@ function form(title, fields, ok) {
   f.oninput = null;
   f.dataset.dirty = "0";
   returnFocus = document.activeElement;
-  f.innerHTML = `<h2 id="form-title">${esc(title)}</h2>` + fields.map(x =>
+  f.innerHTML = `<div class="form-header"><h2 id="form-title">${esc(title)}</h2><button type="button" id="form-close" class="form-close" aria-label="Cerrar formulario" title="Cerrar">×</button></div>` + fields.map(x =>
     `<label for="field-${x.k}">${esc(x.l)}</label>` + (x.opts
       ? `<select id="field-${x.k}" name="${x.k}">${x.opts.map(o => `<option value="${esc(o[0])}" ${o[0] == x.v ? "selected" : ""}>${esc(o[1])}</option>`).join("")}</select>`
       : `<input id="field-${x.k}" name="${x.k}" value="${esc(x.v ?? "")}" ${x.t ? `type="${x.t}"` : 'inputmode="numeric"'} ${x.t === "date" ? "required" : ""}>`) + (x.help ? `<small class="field-help">${esc(x.help)}</small>` : "")
-  ).join("") + `<p id="form-preview" class="form-preview" hidden></p><p id="form-error" class="bad" role="alert"></p><div class="form-actions"><button type="button" id="x">Cancelar</button><button class="p" id="save">Guardar</button></div>`;
+  ).join("") + `<p id="form-preview" class="form-preview" hidden></p><p id="form-error" class="bad" role="alert"></p><div class="form-actions"><button type="button" id="x">← Volver</button><button class="p" id="save">Guardar</button></div>`;
   returnFocus = document.activeElement;
   $("m").classList.add("o");
   $("x").onclick = closeForm;
+  $("form-close").onclick = closeForm;
   f.querySelector("input, select")?.focus();
   f.onsubmit = async e => {
     e.preventDefault();
@@ -37,6 +38,7 @@ function form(title, fields, ok) {
     $("save").disabled = true;
     $("save").textContent = "Guardando…";
     $("x").disabled = true;
+    $("form-close").disabled = true;
     $("form-error").textContent = "";
     try {
       await ok(values);
@@ -45,7 +47,7 @@ function form(title, fields, ok) {
     } catch (error) {
       $("form-error").textContent = error.message || "No se pudo guardar. Intenta de nuevo.";
     } finally {
-      if ($("save")) { $("save").disabled = false; $("save").textContent = "Guardar"; $("x").disabled = false; }
+      if ($("save")) { $("save").disabled = false; $("save").textContent = "Guardar"; $("x").disabled = false; $("form-close").disabled = false; }
     }
   };
 }
