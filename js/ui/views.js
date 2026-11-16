@@ -56,7 +56,7 @@ function expenseTrendHTML() {
 }
 function compactCop(value) { return new Intl.NumberFormat('es-CO', { notation: 'compact', maximumFractionDigits: 1 }).format(value || 0); }
 function expenseCategoriesHTML(expenses, total) {
-  const palette = ['#b96442', '#527969', '#c8a75c', '#73869a', '#997a7b', '#9eaa77', '#b79163', '#656b66'];
+  const palette = ['#2457C5', '#3286C8', '#55B8F2', '#6D8FB8', '#8AA6C8', '#A9C7DF', '#415D83', '#B8C9DA'];
   const groups = Object.entries(expenses.reduce((map, e) => { map[e.cat] = (map[e.cat] || 0) + e.amount; return map; }, {})).map(([name, amount]) => ({ name, amount })).sort((a, b) => b.amount - a.amount);
   let from = 0;
   const slices = groups.map((g, i) => { const start = from; from += total ? g.amount / total * 100 : 0; return `${palette[i % palette.length]} ${start}% ${from}%`; });
