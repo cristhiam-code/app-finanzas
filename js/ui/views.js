@@ -9,10 +9,10 @@ function render() {
   const balance = debts.reduce((sum, d) => sum + d.bal, 0);
   const pending = debts.reduce((sum, d) => sum + d.intDue + d.cuDue, 0);
   const closed = S.closed?.[key], tab = S.tab || 'summary';
-  const tabs = [['summary', 'Resumen'], ['movements', 'Movimientos'], ['debts', 'Deudas'], ['budget', 'Presupuesto']];
+  const tabs = [['summary', 'Resumen'], ['movements', 'Movimientos'], ['debts', 'Deudas'], ['budget', 'Presupuesto'], ...(S.isAdmin ? [['admin', 'Administración']] : [])];
   $('app').innerHTML = `<div class="dashboard">
     <header class="dashboard-header">
-      <div><span class="eyebrow">TU DINERO, EN CLARO</span><h1>Finanzas</h1></div>
+      <div class="dashboard-brand"><span class="eyebrow">TU DINERO, EN CLARO</span><h1>Finanzas</h1></div>
       <div class="header-actions"><button data-a="addInc">+ Ingreso</button><button class="p" data-a="addExp">+ Gasto</button><button data-a="theme" aria-label="Cambiar tema">${document.documentElement.dataset.theme === 'dark' ? '☀ Modo claro' : '◐ Modo oscuro'}</button><button data-a="settings" aria-label="Abrir configuración">Ajustes</button></div>
     </header>
     <nav class="section-nav" aria-label="Secciones">${tabs.map(([id, label]) => `<button data-a="tab" data-i="${id}" ${tab === id ? 'aria-current="page" class="active"' : ''}>${label}</button>`).join('')}</nav>
@@ -33,7 +33,8 @@ function render() {
     ${tab === 'movements' ? `<section class="panel-card"><div class="panel-heading"><div><span class="eyebrow">ENTRADAS Y SALIDAS</span><h2>Todos tus movimientos</h2><p>${month.rows.length} movimientos de ${esc(mLabel(key))}. Toca Editar para corregirlos.</p></div><button class="s" data-a="reporte">Ver reporte</button></div>${transactionsHTML(month.rows)}</section><p class="explanation">Los costos de generar ingresos aparecen como gastos vinculados. Al editar el ingreso se actualiza su costo; no necesitas registrarlo otra vez.</p>` : ''}
     ${tab === 'debts' ? debtsHTML(debts, balance, pending) : ''}
     ${tab === 'budget' ? moneyHTML() : ''}
-    <footer class="app-footer">Ingresos − gastos y pagos = resultado del mes <span>Valores en pesos colombianos (COP)</span></footer>
+    ${tab === 'admin' && S.isAdmin ? adminPanelHTML() : ''}
+    ${nucleoReleaseBanner()}<footer class="app-footer">Ingresos − gastos y pagos = resultado del mes <span>Valores en pesos colombianos (COP)</span><span class="app-version">${nucleoVersionLabel()}</span></footer>
   </div>`;
 }
 
@@ -56,7 +57,7 @@ function expenseTrendHTML() {
 }
 function compactCop(value) { return new Intl.NumberFormat('es-CO', { notation: 'compact', maximumFractionDigits: 1 }).format(value || 0); }
 function expenseCategoriesHTML(expenses, total) {
-  const palette = ['#b96442', '#527969', '#c8a75c', '#73869a', '#997a7b', '#9eaa77', '#b79163', '#656b66'];
+  const palette = ['#2457C5', '#3286C8', '#55B8F2', '#6D8FB8', '#8AA6C8', '#A9C7DF', '#415D83', '#B8C9DA'];
   const groups = Object.entries(expenses.reduce((map, e) => { map[e.cat] = (map[e.cat] || 0) + e.amount; return map; }, {})).map(([name, amount]) => ({ name, amount })).sort((a, b) => b.amount - a.amount);
   let from = 0;
   const slices = groups.map((g, i) => { const start = from; from += total ? g.amount / total * 100 : 0; return `${palette[i % palette.length]} ${start}% ${from}%`; });

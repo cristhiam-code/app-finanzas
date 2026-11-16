@@ -1,27 +1,45 @@
-// ACCESO: registro libre, inicio de sesión y recuperación mediante Supabase Auth.
-// Conserva el host actual para que confirmación y recuperación vuelvan
-// al mismo entorno (Production o Preview) desde el que inició el usuario.
+// ACCESO NÚCLEO: inicio de sesión, registro validado y recuperación.
 const AUTH_REDIRECT = new URL("/", window.location.origin).toString();
-
-
-$("login").querySelector("label").textContent = "Correo electrónico";
-$("u").type = "email";
-$("u").inputMode = "email";
-$("u").autocomplete = "username";
-$("u").placeholder = "tu-correo@ejemplo.com";
-$("pw").autocomplete = "current-password";
-
 let authMode = "login";
+
+function authMessage(message, isError = false) {
+  const node = $("le");
+  if (!node) return;
+  node.textContent = message;
+  node.classList.toggle("is-error", isError);
+  node.classList.toggle("is-success", !!message && !isError);
+}
+function setBusy(button, busy, label) {
+  button.disabled = busy;
+  button.textContent = busy ? "Procesando…" : label;
+}
 function showAuthForm(mode = "login") {
   authMode = mode;
   $("landing").hidden = false;
   $("login").hidden = false;
   $("app").hidden = true;
   document.body.classList.add("auth-open");
-  $("auth-title").textContent = mode === "signup" ? "Crea tu cuenta" : "Inicia sesión";
-  $("signup").textContent = mode === "signup" ? "Crear cuenta gratis" : "Crear cuenta";
+  $("lb").hidden = false;
+  $("signup").hidden = mode === "signup";
+  $("signup").textContent = "Crear cuenta gratis";
+  $("signup").onclick = () => showAuthForm("signup");
+  $("auth-title").textContent = mode === "signup" ? "Crea tu espacio financiero" : "Bienvenido a NÚCLEO";
+  $("auth-description").textContent = mode === "signup"
+    ? "Una cuenta personal para tomar decisiones financieras con más claridad."
+    : "Ingresa para continuar donde dejaste tus finanzas.";
+  $("name-field").hidden = mode !== "signup";
+  $("signup-consents").hidden = mode !== "signup";
+  $("forgot").hidden = mode !== "login";
+  $("signup").hidden = mode === "signup";
+  $("lb").textContent = mode === "signup" ? "Crear mi cuenta" : "Entrar a mi cuenta";
+  $("pw").autocomplete = mode === "signup" ? "new-password" : "current-password";
+  $("pw").value = "";
   $("le").textContent = "";
-  requestAnimationFrame(() => $("u").focus());
+  $("le").className = "auth-message";
+  $("u").setAttribute("autocomplete", mode === "signup" ? "email" : "username");
+  $("toggle-password").textContent = "Mostrar";
+  $("pw").type = "password";
+  requestAnimationFrame(() => (mode === "signup" ? $("full-name") : $("u")).focus());
 }
 function showLanding() {
   $("login").hidden = true;
@@ -32,97 +50,117 @@ function showLanding() {
 $("landing-signup").onclick = () => showAuthForm("signup");
 $("landing-login").onclick = () => showAuthForm("login");
 $("back-to-landing").onclick = showLanding;
+$("signup").onclick = () => showAuthForm("signup");
 
-function authMessage(message, isError = false) {
-  $("le").textContent = message;
-  $("le").classList.toggle("bad", isError);
-}
-function setBusy(button, busy, label) {
-  button.disabled = busy;
-  if (label) button.textContent = busy ? "Procesando…" : label;
-}
-function showPasswordReset() {
-  $("landing").hidden = false;
-  $("login").hidden = false;
-  document.body.classList.add("auth-open");
-  $("app").hidden = true;
-  $("login").innerHTML = `
-    <span class="eyebrow">SEGURIDAD DE TU CUENTA</span>
-    <h1>NÚCLEO</h1>
-    <p>Elige una contraseña nueva.</p>
-    <label for="new-password">Nueva contraseña</label>
-    <input id="new-password" type="password" autocomplete="new-password" minlength="8">
-    <p id="le" class="bad" role="alert"></p>
-    <button class="p" id="save-password" style="width:100%">Guardar contraseña</button>`;
-  $("save-password").onclick = async () => {
-    const button = $("save-password");
-    setBusy(button, true);
-    try {
-      const password = $("new-password").value;
-      if (password.length < 8) throw Error("Usa al menos 8 caracteres.");
-      const client = await supaClient();
-      const { error } = await client.auth.updateUser({ password });
-      if (error) throw error;
-      authMessage("Contraseña actualizada. Ya puedes entrar a NÚCLEO.");
-      setTimeout(() => location.reload(), 1200);
-    } catch (error) {
-      authMessage(error.message || "No se pudo actualizar la contraseña.", true);
-      setBusy(button, false, "Guardar contraseña");
-    }
-  };
+function validEmail(email) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 async function signIn() {
   const button = $("lb");
-  setBusy(button, true);
+  const email = $("u").value.trim().toLowerCase();
+  const password = $("pw").value;
   authMessage("");
+  if (!validEmail(email)) return authMessage("Escribe un correo electrónico válido.", true);
+  if (!password) return authMessage("Escribe tu contraseña.", true);
+  setBusy(button, true, "Entrar a mi cuenta");
   try {
     const client = await supaClient();
-    const { error } = await client.auth.signInWithPassword({ email: $("u").value.trim(), password: $("pw").value });
+    const { error } = await client.auth.signInWithPassword({ email, password });
     if (error) throw error;
     await start();
   } catch (error) {
-    console.error("No se pudo iniciar sesión:", error);
-    authMessage("No se pudo iniciar sesión. Verifica el correo y la contraseña.", true);
-  } finally { setBusy(button, false, "Entrar"); }
+    console.error("Error de acceso NÚCLEO:", error);
+    const message = error.message || "";
+    authMessage(/email not confirmed/i.test(message)
+      ? "Debes confirmar tu correo desde el enlace que enviamos antes de iniciar sesión."
+      : "No pudimos iniciar sesión. Revisa el correo y la contraseña.", true);
+  } finally {
+    if (!$("app").hidden) return;
+    setBusy(button, false, "Entrar a mi cuenta");
+  }
 }
 async function signUp() {
-  const email = $("u").value.trim(), password = $("pw").value, button = $("signup");
+  const button = $("lb");
+  const name = $("full-name").value.trim();
+  const email = $("u").value.trim().toLowerCase();
+  const password = $("pw").value;
   authMessage("");
-  if (!email) return authMessage("Escribe tu correo electrónico.", true);
-  if (password.length < 8) return authMessage("La contraseña debe tener al menos 8 caracteres.", true);
-  setBusy(button, true);
+  if (name.length < 2) return authMessage("Escribe tu nombre para personalizar tu espacio.", true);
+  if (!validEmail(email)) return authMessage("Escribe un correo electrónico válido.", true);
+  if (password.length < 10) return authMessage("Crea una contraseña de al menos 10 caracteres.", true);
+  if (!$("age-confirm").checked) return authMessage("Debes confirmar que tienes 18 años o más.", true);
+  if (!$("privacy-confirm").checked) return authMessage("Acepta el tratamiento de datos para continuar.", true);
+  setBusy(button, true, "Crear mi cuenta");
   try {
     const client = await supaClient();
-    const { data, error } = await client.auth.signUp({ email, password, options: { emailRedirectTo: AUTH_REDIRECT } });
+    const { data, error } = await client.auth.signUp({
+      email,
+      password,
+      options: {
+        emailRedirectTo: AUTH_REDIRECT,
+        data: { full_name: name, age_confirmed: true, age_confirmed_at: new Date().toISOString() }
+      }
+    });
     if (error) throw error;
-    if (data.session) await start();
-    else authMessage("Cuenta creada. Revisa tu correo y confirma la dirección antes de iniciar sesión.");
+    if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      throw Error("Ese correo ya tiene una cuenta. Inicia sesión o recupera tu contraseña.");
+    }
+    if (data.session) {
+      await start();
+    } else {
+      authMessage("¡Tu registro está casi listo! Revisa la bandeja de entrada y confirma tu correo para activar la cuenta.");
+      $("signup-consents").hidden = true;
+      $("name-field").hidden = true;
+      $("signup").hidden = false;
+      $("signup").textContent = "Volver a iniciar sesión";
+      $("signup").onclick = () => showAuthForm("login");
+      $("lb").hidden = true;
+      $("forgot").hidden = true;
+    }
   } catch (error) {
-    console.error("No se pudo crear la cuenta:", error);
-    authMessage("No se pudo crear la cuenta. Revisa el correo e inténtalo de nuevo.", true);
-  } finally { setBusy(button, false, "Crear cuenta"); }
+    console.error("Error de registro NÚCLEO:", error);
+    const message = error.message || "";
+    authMessage(/already registered|already exists|identities/i.test(message)
+      ? "Ese correo ya está registrado. Inicia sesión o recupera tu contraseña."
+      : /password/i.test(message)
+        ? "La contraseña no cumple los requisitos de seguridad."
+      : /signup_disabled|signups not allowed/i.test(message)
+          ? "El registro de nuevas cuentas está desactivado en el proyecto. Estamos terminando la configuración de acceso."
+          : /rate limit|email rate/i.test(message)
+          ? "Se alcanzó el límite temporal de correos. Espera unos minutos e inténtalo de nuevo."
+          : "No se pudo crear la cuenta: " + message, true);
+  } finally {
+    if (!$("app").hidden) return;
+    if (!$("lb").hidden) setBusy(button, false, "Crear mi cuenta");
+  }
 }
 async function recoverPassword() {
-  const email = $("u").value.trim(), button = $("forgot");
-  if (!email) return authMessage("Escribe tu correo para enviarte el enlace de recuperación.", true);
-  setBusy(button, true);
+  const email = $("u").value.trim().toLowerCase();
+  const button = $("forgot");
+  if (!validEmail(email)) return authMessage("Escribe un correo válido para enviarte el enlace.", true);
+  setBusy(button, true, "Olvidé mi contraseña");
   authMessage("");
   try {
     const client = await supaClient();
     const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: AUTH_REDIRECT });
     if (error) throw error;
-    authMessage("Si el correo está registrado, recibirás un enlace para cambiar tu contraseña.");
-  } catch (error) { authMessage("No pudimos enviar el enlace. Inténtalo más tarde.", true); }
-  finally { setBusy(button, false, "Olvidé mi contraseña"); }
+    authMessage("Si el correo está registrado, recibirás un enlace para restablecer tu contraseña.");
+  } catch (error) {
+    console.error("Error al recuperar contraseña:", error);
+    authMessage("No pudimos enviar el enlace en este momento. Inténtalo más tarde.", true);
+  } finally { setBusy(button, false, "Olvidé mi contraseña"); }
 }
-$("lb").onclick = signIn;
-$("signup").onclick = signUp;
-$("forgot").onclick = recoverPassword;
-$("pw").onkeydown = event => {
-  if (event.key !== "Enter") return;
+$("auth-form").onsubmit = event => {
   event.preventDefault();
   if (authMode === "signup") signUp();
   else signIn();
+};
+$("forgot").onclick = recoverPassword;
+$("pw").onkeydown = event => {
+  if (event.key === "Enter") {
+    event.preventDefault();
+    authMode === "signup" ? signUp() : signIn();
+  }
 };
 $("toggle-password").onclick = () => {
   const password = $("pw"), visible = password.type === "text";
@@ -131,6 +169,37 @@ $("toggle-password").onclick = () => {
   $("toggle-password").setAttribute("aria-pressed", String(!visible));
   password.focus();
 };
+
+function showPasswordReset() {
+  $("landing").hidden = false;
+  $("login").hidden = false;
+  document.body.classList.add("auth-open");
+  $("app").hidden = true;
+  $("login").innerHTML = `
+    <a class="auth-brand" href="#"><img src="icons/apple-touch-icon.png" alt=""><span>NÚCLEO <small>FINANZAS</small></span></a>
+    <span class="eyebrow">SEGURIDAD DE TU CUENTA</span>
+    <h1>Actualiza tu contraseña</h1>
+    <p>Elige una contraseña segura para proteger tu espacio financiero.</p>
+    <label for="new-password">Nueva contraseña</label>
+    <input id="new-password" type="password" autocomplete="new-password" minlength="10" placeholder="Mínimo 10 caracteres">
+    <p id="le" class="auth-message" role="alert"></p>
+    <button class="p auth-submit" id="save-password" type="button">Guardar contraseña</button>`;
+  $("save-password").onclick = async () => {
+    const button = $("save-password"), password = $("new-password").value;
+    if (password.length < 10) return authMessage("Usa al menos 10 caracteres.", true);
+    setBusy(button, true, "Guardar contraseña");
+    try {
+      const client = await supaClient();
+      const { error } = await client.auth.updateUser({ password });
+      if (error) throw error;
+      authMessage("Contraseña actualizada. Ya puedes iniciar sesión.");
+      setTimeout(() => location.reload(), 1400);
+    } catch (error) {
+      authMessage(error.message || "No se pudo actualizar la contraseña.", true);
+      setBusy(button, false, "Guardar contraseña");
+    }
+  };
+}
 (async () => {
   try {
     const client = await supaClient();
@@ -141,5 +210,7 @@ $("toggle-password").onclick = () => {
     window.addEventListener("pagehide", () => authListener.subscription.unsubscribe(), { once: true });
     const { data } = await client.auth.getSession();
     if (data.session) await start();
-  } catch (error) { console.error("No se pudo comprobar la sesión:", error); }
+  } catch (error) {
+    console.error("No se pudo comprobar la sesión:", error);
+  }
 })();
