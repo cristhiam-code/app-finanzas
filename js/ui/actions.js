@@ -2,14 +2,24 @@
 const initialTheme = localStorage.getItem("nucleo-theme");
 document.documentElement.dataset.theme = initialTheme === "dark" ? "dark" : "light";
 let returnFocus;
-function closeForm() {
+function closeForm(force = false) {
+  const f = $("f");
+  if (!force && f.dataset.dirty === "1" && !confirm("Hay cambios sin guardar. ¿Quieres descartarlos?")) return false;
   $("m").classList.remove("o");
+  f.dataset.dirty = "0";
   returnFocus?.focus();
 }
+$("m").addEventListener("click", e => {
+  if (e.target === $("m")) closeForm();
+});
+$("f").addEventListener("input", () => { $("f").dataset.dirty = "1"; });
+$("f").addEventListener("change", () => { $("f").dataset.dirty = "1"; });
 function form(title, fields, ok) {
   const f = $("f");
+  f.classList.remove("settings-panel");
   f.onclick = null;
   f.oninput = null;
+  f.dataset.dirty = "0";
   returnFocus = document.activeElement;
   f.innerHTML = `<h2 id="form-title">${esc(title)}</h2>` + fields.map(x =>
     `<label for="field-${x.k}">${esc(x.l)}</label>` + (x.opts
@@ -30,7 +40,7 @@ function form(title, fields, ok) {
     $("form-error").textContent = "";
     try {
       await ok(values);
-      closeForm();
+      closeForm(true);
       toast("Movimiento guardado");
     } catch (error) {
       $("form-error").textContent = error.message || "No se pudo guardar. Intenta de nuevo.";
@@ -281,6 +291,35 @@ function expenseForm(existing = null, selectedDebt = false) {
   $("field-mode").onchange = preview;
   preview();
 }
+A.quickAdd = () => {
+  const existing = $("quick-actions");
+  if (existing) { existing.remove(); return; }
+  const menu = document.createElement("div");
+  menu.id = "quick-actions";
+  menu.className = "quick-action-menu";
+  menu.setAttribute("role", "group");
+  menu.setAttribute("aria-label", "Nuevo movimiento");
+  menu.innerHTML = '<button type="button" class="quick-action income-choice" data-quick="addInc"><span aria-hidden="true">＋</span><span><strong>Ingreso</strong><small>Dinero recibido</small></span></button><button type="button" class="quick-action expense-choice" data-quick="addExp"><span aria-hidden="true">－</span><span><strong>Gasto</strong><small>Dinero pagado</small></span></button>';
+  document.body.append(menu);
+  menu.addEventListener("click", e => {
+    const choice = e.target.closest("[data-quick]");
+    if (!choice) return;
+    const action = choice.dataset.quick;
+    menu.remove();
+    if (action === "addInc") A.addInc();
+    if (action === "addExp") A.addExp();
+  });
+  returnFocus = document.activeElement;
+};
+document.addEventListener("click", e => {
+  const menu = $("quick-actions");
+  if (menu && !menu.contains(e.target) && !e.target.closest('[data-a="quickAdd"]')) menu.remove();
+});
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  const menu = $("quick-actions");
+  if (menu) { menu.remove(); returnFocus?.focus(); }
+});
 A.addExp = () => expenseForm();
 A.editExp = id => expenseForm(S.expenses.find(e => e.id === id));
 A.delExp = async id => {
@@ -406,6 +445,11 @@ A.sim = () =>
     },
   );
 
+A.admin = () => {
+  if (!S.isAdmin) return;
+  $("m").classList.remove("o");
+  A.tab("admin");
+};
 A.theme = () => {
   const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
   document.documentElement.dataset.theme = next;
@@ -446,37 +490,62 @@ A.refresh = async () => {
   render();
   alert("Datos actualizados");
 };
-// MENÚ DE CONFIGURACIÓN: junta en un solo lugar las acciones que ya existían.
+A.out = async () => {
+  const client = await supaClient();
+  const { error } = await client.auth.signOut();
+  if (error) throw error;
+};
+// Panel de ajustes: opciones agrupadas, visuales y adaptables.
 A.settings = () => {
-  const f = $("f"),
-    items = [
-      ["reporte", "Resumen: intereses y categorías"],
-      ["goal", "Meta mensual de ingresos"],
-      ["cats", "Categorías de gastos"],
-      ["budget", "Presupuesto por categoría"],
-      ["theme", document.documentElement.dataset.theme === "dark" ? "Cambiar a modo claro" : "Cambiar a modo oscuro"],
-      ["help", "Ayuda e instrucciones de uso"],
-      ["bk", "Guardar copia de seguridad"],
-      ["rs", "Restaurar copia"],
-      ["notif", `Notificaciones: ${notifState()} (tocar para activar)`],
-      ["refresh", "Actualizar datos"],
-      ["out", "Cerrar sesión"],
-    ];
+  const f = $("f");
+  const dark = document.documentElement.dataset.theme === "dark";
+  const groups = [
+    { title: "PERSONALIZACIÓN", rows: [
+      ["theme", dark ? "☀" : "◐", dark ? "Modo claro" : "Modo oscuro", dark ? "Cambiar a una apariencia clara" : "Reducir el brillo de la interfaz"],
+    ]},
+    { title: "ORGANIZACIÓN FINANCIERA", rows: [
+      ["reporte", "▤", "Resumen de intereses y categorías", "Consulta el comportamiento de tus movimientos"],
+      ["cats", "▦", "Categorías de gastos", "Organiza y personaliza tus categorías"],
+      ["budget", "◫", "Presupuesto por categoría", "Establece límites para tus gastos"],
+    ]},
+    { title: "DATOS Y RESPALDO", rows: [
+      ["bk", "↓", "Guardar copia de seguridad", "Descarga una copia de tus registros"],
+      ["rs", "↑", "Restaurar copia", "Recupera datos desde un archivo de respaldo"],
+      ["refresh", "↻", "Actualizar datos", "Sincroniza la información de tu cuenta"],
+    ]},
+    { title: "AYUDA Y CUENTA", rows: [
+      ["help", "?", "Centro de ayuda", "Consulta cómo funciona cada módulo"],
+      ...(S.isAdmin ? [["admin", "⌘", "Administración", "Herramientas de administración"]] : []),
+      ["out", "↪", "Cerrar sesión", "Salir de tu cuenta en este dispositivo"],
+    ]},
+  ];
+  f.classList.add("settings-panel");
+  f.dataset.dirty = "0";
   f.onsubmit = e => e.preventDefault();
   f.oninput = null;
-  f.innerHTML = `<div class="b" style="font-size:17px">Configuración</div>
-    <p class="mu">${esc(S.email || "")}</p>
-    ${items.map(([a, t]) => `<button type="button" class="s" data-set="${a}" style="width:100%;text-align:left;margin-top:8px">${t}</button>`).join("")}
-    <p class="mu">El cierre de mes está en la sección de gastos. Consulta «Ayuda e instrucciones de uso» para aprender cada módulo.</p>
-    <div style="margin-top:12px"><button type="button" id="x">Cerrar</button></div>`;
+  f.innerHTML = `
+    <header class="settings-head">
+      <div><span class="settings-kicker">NÚCLEO FINANZAS</span><h2>Configuración</h2><p>Personaliza tu espacio y administra tu cuenta.</p></div>
+      <button type="button" id="x" class="settings-close" aria-label="Cerrar configuración">×</button>
+    </header>
+    <div class="settings-account"><span class="settings-avatar" aria-hidden="true">◉</span><span><strong>Tu cuenta</strong><small>${esc(S.email || "Sesión activa")}</small></span><span class="settings-account-status">Activa</span></div>
+    ${groups.map(group => `<section class="settings-group"><h3>${group.title}</h3><div class="settings-options">${group.rows.map(([a, icon, title, desc]) => `<button type="button" class="settings-option ${a === "out" ? "settings-logout" : ""}" data-set="${a}"><span class="settings-option-icon" aria-hidden="true">${icon}</span><span class="settings-option-copy"><strong>${title}</strong><small>${desc}</small></span><span class="settings-chevron" aria-hidden="true">›</span></button>`).join("")}</div></section>`).join("")}
+    <footer class="settings-foot">Tus registros financieros permanecen asociados a tu cuenta.</footer>`;
   $("m").classList.add("o");
-  $("x").onclick = () => $("m").classList.remove("o");
+  $("x").onclick = () => closeForm(true);
   f.onclick = async (e) => {
     const b = e.target.closest("[data-set]");
     if (!b) return;
+    const action = b.dataset.set;
+    if (action === "theme") {
+      await A.theme();
+      A.settings();
+      return;
+    }
     $("m").classList.remove("o");
+    f.classList.remove("settings-panel");
     try {
-      await A[b.dataset.set]();
+      await A[action]();
     } catch (er) {
       alert(er.message || "No se pudo completar la acción");
     }
