@@ -39,8 +39,7 @@ begin
   end if;
 
   foreach v_collection in array v_allowed loop
-    if p_snapshot ? v_collection
-       and jsonb_typeof(p_snapshot -> v_collection) <> 'object' then
+    if jsonb_typeof(p_snapshot -> v_collection) is distinct from 'object' then
       raise exception 'La colección % no tiene un formato válido.', v_collection;
     end if;
 
