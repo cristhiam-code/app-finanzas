@@ -12,12 +12,13 @@ function closeForm(force = false) {
 $("m").addEventListener("click", e => {
   if (e.target === $("m")) closeForm();
 });
+$("f").addEventListener("input", () => { $("f").dataset.dirty = "1"; });
+$("f").addEventListener("change", () => { $("f").dataset.dirty = "1"; });
 function form(title, fields, ok) {
   const f = $("f");
   f.onclick = null;
   f.oninput = null;
   f.dataset.dirty = "0";
-  f.oninput = f.onchange = () => { f.dataset.dirty = "1"; };
   returnFocus = document.activeElement;
   f.innerHTML = `<h2 id="form-title">${esc(title)}</h2>` + fields.map(x =>
     `<label for="field-${x.k}">${esc(x.l)}</label>` + (x.opts
