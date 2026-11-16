@@ -8,6 +8,7 @@ async function start() {
   $("landing").hidden = true;
   $("login").hidden = true;
   $("app").hidden = false;
+  await initAdminAccess();
   await init();
   $("loading").hidden = true;
   render();
