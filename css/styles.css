@@ -1434,3 +1434,15 @@ details.panel-card { padding:15px 18px; }
   #app .mobile-bottom-nav { padding-inline:5px; }
   #app .mobile-bottom-nav button small { font-size:8px; }
 }
+
+/* Consistencia cromática: azul reservado al resultado y a la navegación */
+.result-card { background:#2457c5; color:#fff; }
+.result-card .eyebrow { color:#dce8ff; }
+.result-card small { color:#e4ecff; }
+.flow-marker.income { color:#16834b; background:#e8f7ed; }
+.flow-marker.expense { color:#c62828; background:#fff0f0; }
+@media (max-width:720px) {
+  #app .mobile-period .month-picker button { min-height:44px; min-width:32px; }
+  #app .mobile-settings { min-width:44px; min-height:44px; }
+  #app .mobile-bottom-nav { min-height:calc(64px + env(safe-area-inset-bottom,0px)); }
+}
