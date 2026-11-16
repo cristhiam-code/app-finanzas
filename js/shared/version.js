@@ -42,8 +42,8 @@ async function loadNucleoRelease() {
     const response = await fetch("./version.json", { cache: "no-store" });
     if (!response.ok) throw Error("No se pudo consultar la versión publicada.");
     const release = await response.json();
-    if (!release || !/^\\d+\\.\\d+\\.\\d+(?:-[a-zA-Z0-9.-]+)?$/.test(release.version)
-      || !/^\\d{4}-\\d{2}-\\d{2}$/.test(release.updatedAt)) {
+    if (!release || !/^\d+\\.\d+\\.\d+(?:-[a-zA-Z0-9.-]+)?$/.test(release.version)
+      || !/^\d{4}-\d{2}-\d{2}$/.test(release.updatedAt)) {
       throw Error("El archivo de versión no tiene un formato válido.");
     }
 
@@ -56,7 +56,13 @@ async function loadNucleoRelease() {
     let seen = "";
     try { seen = localStorage.getItem(NUCLEO_RELEASE_KEY) || ""; }
     catch (error) { console.warn("No se pudo leer la versión anterior:", error); }
-    NUCLEO_RELEASE_NOTICE = !!seen && seen !== NUCLEO_RELEASE.version;
+    if (!seen) {
+      try { localStorage.setItem(NUCLEO_RELEASE_KEY, NUCLEO_RELEASE.version); }
+      catch (error) { console.warn("No se pudo guardar la versión inicial:", error); }
+      NUCLEO_RELEASE_NOTICE = false;
+    } else {
+      NUCLEO_RELEASE_NOTICE = seen !== NUCLEO_RELEASE.version;
+    }
 
     const label = document.getElementById("landing-version");
     if (label) label.textContent = nucleoVersionLabel();
