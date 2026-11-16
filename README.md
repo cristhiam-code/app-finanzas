@@ -33,6 +33,6 @@ La restauración de una copia de seguridad puede eliminar filas del usuario que 
 2. Mantener la compatibilidad de las funciones globales existentes.
 3. Ejecutar comprobaciones de sintaxis después de modificar JavaScript.
 4. Probar autenticación y operaciones de lectura/escritura con datos de prueba identificables.
-5. Mantener Netlify como alternativa hasta validar la versión de Vercel.
+5. Vercel es el destino de despliegue activo. Mantener cualquier plataforma alternativa documentada por separado y no cambiar el proveedor de producción sin una decisión explícita.
 
 Consulta `docs/architecture.md` para conocer las responsabilidades y dependencias.
