@@ -1376,3 +1376,79 @@ details.panel-card { padding:15px 18px; }
   #app .utility-label { font-size: 8px; }
   #app .section-nav button { padding-inline: 8px; }
 }
+
+
+/* NÚCLEO · formularios con salida siempre visible y acciones accesibles */
+#m form:not(.settings-panel) {
+  max-height: min(88dvh, 820px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px 18px calc(20px + env(safe-area-inset-bottom, 0px));
+}
+#m form:not(.settings-panel) .form-header {
+  position: sticky;
+  top: -1px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: -16px -18px 14px;
+  padding: 14px 18px 10px;
+  border-bottom: 1px solid var(--bd);
+  background: var(--card);
+}
+#m form:not(.settings-panel) .form-header h2 {
+  min-width: 0;
+  margin: 0;
+  font-size: 20px;
+}
+#m form:not(.settings-panel) .form-close {
+  display: grid;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--bd);
+  border-radius: 13px;
+  background: var(--bg);
+  color: var(--tx);
+  font-size: 25px;
+  line-height: 1;
+}
+#m form:not(.settings-panel) .form-actions {
+  position: sticky;
+  bottom: -20px;
+  z-index: 2;
+  margin: 16px -18px -20px;
+  padding: 12px 18px calc(12px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--bd);
+  background: var(--card);
+}
+#m form:not(.settings-panel) .form-actions button { min-height: 44px; }
+@media (min-width: 721px) {
+  #m form:not(.settings-panel) { border-radius: 20px; }
+}
+
+/* Movimientos: jerarquía compacta, sin mensajes repetidos */
+.transaction-detail { color: var(--mu); }
+@media (max-width: 720px) {
+  #app .transaction-row {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 5px 9px;
+    padding: 12px 0;
+  }
+  #app .transaction-icon { grid-column: 1; grid-row: 1 / span 2; }
+  #app .transaction-info { grid-column: 2; grid-row: 1; min-width: 0; gap: 2px; }
+  #app .transaction-info strong { font-size: 13px; }
+  #app .transaction-info small { font-size: 10px; line-height: 1.3; }
+  #app .transaction-amount { grid-column: 3; grid-row: 1; align-self: start; font-size: 12px; }
+  #app .movement-actions { grid-column: 2 / -1; grid-row: 2; justify-content: flex-start; gap: 8px; }
+  #app .movement-actions button { min-height: 30px; padding: 3px 8px; font-size: 11px; }
+  #app .transaction-row > .tag { grid-column: 2 / -1; grid-row: 2; justify-self: start; }
+  #app .transaction-list { max-height: none; }
+}
