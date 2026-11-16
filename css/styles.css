@@ -1446,3 +1446,23 @@ details.panel-card { padding:15px 18px; }
   #app .mobile-settings { min-width:44px; min-height:44px; }
   #app .mobile-bottom-nav { min-height:calc(64px + env(safe-area-inset-bottom,0px)); }
 }
+
+
+/* Cierre y comportamiento del selector rápido de movimientos */
+#f .mobile-action-sheet { padding: 4px 0 2px; }
+#f .mobile-sheet-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:16px; }
+#f .mobile-sheet-heading p { margin:4px 0 0; }
+#f .mobile-sheet-close { flex:0 0 44px; width:44px; height:44px; min-height:44px; padding:0; border-radius:50%; font-size:27px; line-height:1; display:grid; place-items:center; color:var(--mu); }
+#f .mobile-choice { width:100%; min-height:68px; display:flex; align-items:center; gap:14px; text-align:left; padding:12px 16px; margin-top:10px; border-radius:14px; }
+#f .mobile-choice > span:first-child { width:40px; height:40px; display:grid; place-items:center; border-radius:12px; font-size:24px; font-weight:700; }
+#f .mobile-choice strong, #f .mobile-choice small { display:block; }
+#f .mobile-choice small { margin-top:2px; color:var(--mu); font-size:12px; font-weight:400; }
+#f .income-choice { border-color:#16a34a55; }
+#f .income-choice > span:first-child { color:#15803d; background:#16a34a18; }
+#f .expense-choice { border-color:#dc262655; }
+#f .expense-choice > span:first-child { color:#dc2626; background:#dc262618; }
+#f .mobile-sheet-hint { margin:14px 0 0; color:var(--mu); font-size:11px; text-align:center; }
+@media (max-width:720px) {
+  #m { align-items:flex-end; }
+  #m form { max-height:min(86dvh,720px); overscroll-behavior:contain; }
+}
