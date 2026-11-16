@@ -113,9 +113,13 @@ async function supaDb() {
         throw Error("El archivo de respaldo no tiene un formato válido.");
       const unexpected = Object.keys(incoming).filter(key => !SUPA_COLLECTIONS.includes(key));
       if (unexpected.length) throw Error("El respaldo contiene secciones no reconocidas: " + unexpected.join(", "));
+      const missing = SUPA_COLLECTIONS.filter(collection =>
+        !Object.prototype.hasOwnProperty.call(incoming, collection)
+      );
+      if (missing.length) throw Error("El respaldo está incompleto. Faltan: " + missing.join(", "));
 
       for (const collection of SUPA_COLLECTIONS) {
-        const records = incoming[collection] ?? {};
+        const records = incoming[collection];
         if (!records || typeof records !== "object" || Array.isArray(records))
           throw Error("El respaldo contiene una colección inválida.");
         for (const [id, value] of Object.entries(records)) {
