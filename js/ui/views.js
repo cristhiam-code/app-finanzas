@@ -13,9 +13,7 @@ function render() {
   $('app').innerHTML = `<div class="dashboard">
     <header class="dashboard-header">
       <div class="dashboard-brand">
-        <span class="eyebrow">TU DINERO, EN CLARO</span>
-        <h1>Finanzas</h1>
-        <span class="brand-caption">Tu centro de control financiero</span>
+        <h1 class="brand-wordmark">FINANZAS</h1>
       </div>
       <div class="header-actions">
         <button class="quick-action quick-income" data-a="addInc"><span aria-hidden="true">＋</span> Ingreso</button>
