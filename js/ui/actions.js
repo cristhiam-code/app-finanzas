@@ -2,14 +2,22 @@
 const initialTheme = localStorage.getItem("nucleo-theme");
 document.documentElement.dataset.theme = initialTheme === "dark" ? "dark" : "light";
 let returnFocus;
-function closeForm() {
+function closeForm(force = false) {
+  const f = $("f");
+  if (!force && f.dataset.dirty === "1" && !confirm("Hay cambios sin guardar. ¿Quieres descartarlos?")) return false;
   $("m").classList.remove("o");
+  f.dataset.dirty = "0";
   returnFocus?.focus();
 }
+$("m").addEventListener("click", e => {
+  if (e.target === $("m")) closeForm();
+});
 function form(title, fields, ok) {
   const f = $("f");
   f.onclick = null;
   f.oninput = null;
+  f.dataset.dirty = "0";
+  f.oninput = f.onchange = () => { f.dataset.dirty = "1"; };
   returnFocus = document.activeElement;
   f.innerHTML = `<h2 id="form-title">${esc(title)}</h2>` + fields.map(x =>
     `<label for="field-${x.k}">${esc(x.l)}</label>` + (x.opts
@@ -30,7 +38,7 @@ function form(title, fields, ok) {
     $("form-error").textContent = "";
     try {
       await ok(values);
-      closeForm();
+      closeForm(true);
       toast("Movimiento guardado");
     } catch (error) {
       $("form-error").textContent = error.message || "No se pudo guardar. Intenta de nuevo.";
@@ -286,9 +294,11 @@ A.quickAdd = () => {
   f.onsubmit = e => e.preventDefault();
   f.onclick = null;
   f.oninput = null;
-  f.innerHTML = '<div class="mobile-action-sheet"><div class="b" style="font-size:18px">¿Qué quieres registrar?</div><p class="mu">Elige el tipo de movimiento.</p><button type="button" class="mobile-choice income-choice" data-a="addInc"><span aria-hidden="true">＋</span><span><strong>Ingreso</strong><small>Dinero que recibiste</small></span></button><button type="button" class="mobile-choice expense-choice" data-a="addExp"><span aria-hidden="true">－</span><span><strong>Gasto</strong><small>Dinero que pagaste</small></span></button><div class="form-actions"><button type="button" id="x">Cancelar</button></div></div>';
+  f.dataset.dirty = "0";
+  returnFocus = document.activeElement;
+  f.innerHTML = '<div class="mobile-action-sheet" role="group" aria-labelledby="quick-add-title"><div class="mobile-sheet-heading"><div><div class="b" id="quick-add-title" style="font-size:18px">Nuevo movimiento</div><p class="mu">Selecciona qué deseas registrar.</p></div><button type="button" id="x" class="mobile-sheet-close" aria-label="Cerrar ventana">×</button></div><button type="button" class="mobile-choice income-choice" data-a="addInc"><span aria-hidden="true">＋</span><span><strong>Ingreso</strong><small>Dinero que recibiste</small></span></button><button type="button" class="mobile-choice expense-choice" data-a="addExp"><span aria-hidden="true">－</span><span><strong>Gasto</strong><small>Dinero que pagaste</small></span></button><p class="mobile-sheet-hint">Puedes cerrar esta ventana tocando fuera o pulsando ×.</p></div>';
   $("m").classList.add("o");
-  $("x").onclick = closeForm;
+  $("x").onclick = () => closeForm(true);
   f.onclick = e => {
     const choice = e.target.closest("[data-a]");
     if (!choice) return;
