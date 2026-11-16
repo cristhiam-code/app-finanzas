@@ -12,7 +12,7 @@ function render() {
   const tabs = [['summary', 'Resumen'], ['movements', 'Movimientos'], ['debts', 'Deudas'], ['budget', 'Presupuesto']];
   $('app').innerHTML = `<div class="dashboard">
     <header class="dashboard-header">
-      <div><span class="eyebrow">TU DINERO, EN CLARO</span><h1>Finanzas</h1></div>
+      <div class="dashboard-brand"><span class="eyebrow">TU DINERO, EN CLARO</span><h1>Finanzas</h1></div>
       <div class="header-actions"><button data-a="addInc">+ Ingreso</button><button class="p" data-a="addExp">+ Gasto</button><button data-a="theme" aria-label="Cambiar tema">${document.documentElement.dataset.theme === 'dark' ? '☀ Modo claro' : '◐ Modo oscuro'}</button><button data-a="settings" aria-label="Abrir configuración">Ajustes</button></div>
     </header>
     <nav class="section-nav" aria-label="Secciones">${tabs.map(([id, label]) => `<button data-a="tab" data-i="${id}" ${tab === id ? 'aria-current="page" class="active"' : ''}>${label}</button>`).join('')}</nav>
