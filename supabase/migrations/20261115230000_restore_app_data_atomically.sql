@@ -28,6 +28,16 @@ begin
     raise exception 'El respaldo contiene secciones no reconocidas.';
   end if;
 
+  -- La restauración reemplaza el snapshot completo del usuario.
+  -- Exigir las cinco colecciones evita borrar datos por un JSON parcial.
+  if exists (
+    select 1
+    from unnest(v_allowed) as required(collection)
+    where not (p_snapshot ? required.collection)
+  ) then
+    raise exception 'El respaldo está incompleto: debe incluir las cinco colecciones.';
+  end if;
+
   foreach v_collection in array v_allowed loop
     if p_snapshot ? v_collection
        and jsonb_typeof(p_snapshot -> v_collection) <> 'object' then
