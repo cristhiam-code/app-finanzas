@@ -12,10 +12,22 @@ function render() {
   const tabs = [['summary', 'Resumen'], ['movements', 'Movimientos'], ['debts', 'Deudas'], ['budget', 'Presupuesto'], ...(S.isAdmin ? [['admin', 'Administración']] : [])];
   $('app').innerHTML = `<div class="dashboard">
     <header class="dashboard-header">
-      <div class="dashboard-brand"><span class="eyebrow">TU DINERO, EN CLARO</span><h1>Finanzas</h1></div>
-      <div class="header-actions"><button data-a="addInc">+ Ingreso</button><button class="p" data-a="addExp">+ Gasto</button><button data-a="theme" aria-label="Cambiar tema">${document.documentElement.dataset.theme === 'dark' ? '☀ Modo claro' : '◐ Modo oscuro'}</button><button data-a="settings" aria-label="Abrir configuración">Ajustes</button></div>
+      <div class="dashboard-brand">
+        <span class="eyebrow">TU DINERO, EN CLARO</span>
+        <h1>Finanzas</h1>
+        <span class="brand-caption">Tu centro de control financiero</span>
+      </div>
+      <div class="header-actions">
+        <button class="quick-action quick-income" data-a="addInc"><span aria-hidden="true">＋</span> Ingreso</button>
+        <button class="quick-action quick-expense" data-a="addExp"><span aria-hidden="true">－</span> Gasto</button>
+        <span class="header-divider" aria-hidden="true"></span>
+        <button class="utility-action" data-a="theme" aria-label="Cambiar tema"><span aria-hidden="true">${document.documentElement.dataset.theme === 'dark' ? '☀' : '◐'}</span><span class="utility-label">${document.documentElement.dataset.theme === 'dark' ? 'Claro' : 'Oscuro'}</span></button>
+        <button class="utility-action" data-a="settings"><span aria-hidden="true">⚙</span><span class="utility-label">Ajustes</span></button>
+      </div>
     </header>
-    <nav class="section-nav" aria-label="Secciones">${tabs.map(([id, label]) => `<button data-a="tab" data-i="${id}" ${tab === id ? 'aria-current="page" class="active"' : ''}>${label}</button>`).join('')}</nav>
+    <nav class="section-nav" aria-label="Secciones">
+      ${tabs.map(([id, label]) => `<button data-a="tab" data-i="${id}" ${tab === id ? 'aria-current="page" class="active"' : ''}>${label}</button>`).join('')}
+    </nav>
     <div class="period-toolbar"><div class="month-picker"><button data-a="mprev" aria-label="Mes anterior">‹</button><strong>${esc(mLabel(key))}</strong><button data-a="mnext" aria-label="Mes siguiente" ${key === mk() ? 'disabled' : ''}>›</button></div><div class="period-status">${closed ? `<span>Mes cerrado</span><button class="s" data-a="open">Reabrir mes</button>` : key !== mk() ? '<button class="s" data-a="close">Cerrar mes</button>' : '<span class="live-status">Mes en curso</span>'}</div></div>
     ${S.warn ? `<p class="notice">${esc(S.warn)} <button class="s" data-a="refresh">Actualizar</button></p>` : ''}
     ${S.err ? `<p class="notice bad" role="alert">${esc(S.err)} <button class="s" onclick="location.reload()">Reintentar</button></p>` : ''}
