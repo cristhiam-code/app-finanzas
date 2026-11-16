@@ -288,7 +288,18 @@ A.delExp = async id => {
   checkOpen(expense.date);
   if (confirm("¿Eliminar este gasto?")) await S.db.doc("expenses/" + id).delete();
 };
-A.tab = tab => { S.tab = tab; render(); };
+A.tab = tab => {
+  S.tab = tab;
+  render();
+  if (tab === "admin" && S.isAdmin) {
+    // Primero muestra los datos en memoria y después actualiza el directorio.
+    renderAdminUsers();
+    loadAdminUsers().catch(error => {
+      const node = $("admin-feedback");
+      if (node) node.textContent = error.message || "No se pudo cargar el panel.";
+    });
+  }
+};
 A.mprev = () => {
   const [y, m] = (S.viewM || mk()).split("-").map(Number);
   S.viewM = m === 1 ? y - 1 + "-12" : y + "-" + String(m - 1).padStart(2, "0");
