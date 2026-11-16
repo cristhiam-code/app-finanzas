@@ -32,7 +32,7 @@ function adminPanelHTML() {
     <div class="admin-table-head"><span>Cuenta</span><span>Actividad</span><span>Estado y acciones</span></div>
     <div id="admin-users" class="admin-users"></div>
     <div class="admin-pagination"><span id="admin-page-label">—</span><div><button type="button" data-admin-page="-1" disabled>Anterior</button><button type="button" data-admin-page="1" disabled>Siguiente</button></div></div>
-    <p class="admin-footnote">Las acciones de suspensión y reactivación quedan protegidas en el servidor. No puedes suspender tu propia cuenta ni otras cuentas administradoras desde este panel.</p>
+    <p class="admin-footnote">Las acciones de suspensión y reactivación quedan protegidas en el servidor. La suspensión bloquea nuevos inicios de sesión, pero no revoca automáticamente sesiones ya abiertas. No puedes suspender tu propia cuenta ni otras cuentas administradoras.</p>
   </section>`;
 }
 function adminDate(value) {
@@ -98,7 +98,7 @@ async function loadAdminUsers() {
 }
 async function runAdminAction(action, userId, email) {
   const suspend = action === "ban";
-  const prompt = suspend ? `¿Suspender la cuenta de ${email || "este usuario"}? No podrá iniciar sesión hasta que un administrador la reactive.` : `¿Reactivar la cuenta de ${email || "este usuario"}?`;
+  const prompt = suspend ? `¿Suspender la cuenta de ${email || "este usuario"}? Bloquea nuevos inicios de sesión; las sesiones que ya estén abiertas podrían seguir activas hasta expirar.` : `¿Reactivar la cuenta de ${email || "este usuario"}?`;
   if (!window.confirm(prompt)) return;
   const feedback = document.getElementById("admin-feedback");
   if (feedback) feedback.textContent = suspend ? "Suspendiendo cuenta…" : "Reactivando cuenta…";
