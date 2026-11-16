@@ -19,7 +19,7 @@ function showAuthForm(mode = "login") {
   $("login").hidden = false;
   $("app").hidden = true;
   document.body.classList.add("auth-open");
-  $("auth-title").textContent = mode === "signup" ? "Crea tu espacio financiero" : "Bienvenido a NÚCLEO";
+  $("lb").hidden = false;\n  $("signup").hidden = mode === "signup";\n  $("signup").textContent = "Crear cuenta gratis";\n  $("signup").onclick = () => showAuthForm("signup");\n  $("auth-title").textContent = mode === "signup" ? "Crea tu espacio financiero" : "Bienvenido a NÚCLEO";
   $("auth-description").textContent = mode === "signup"
     ? "Una cuenta personal para tomar decisiones financieras con más claridad."
     : "Ingresa para continuar donde dejaste tus finanzas.";
