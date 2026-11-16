@@ -42,8 +42,8 @@ async function loadNucleoRelease() {
     const response = await fetch("./version.json", { cache: "no-store" });
     if (!response.ok) throw Error("No se pudo consultar la versión publicada.");
     const release = await response.json();
-    if (!release || !/^\d+\\.\d+\\.\d+(?:-[a-zA-Z0-9.-]+)?$/.test(release.version)
-      || !/^\d{4}-\d{2}-\d{2}$/.test(release.updatedAt)) {
+    if (!release || !/^[0-9]+[.][0-9]+[.][0-9]+(?:-[a-zA-Z0-9.-]+)?$/.test(release.version)
+      || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(release.updatedAt)) {
       throw Error("El archivo de versión no tiene un formato válido.");
     }
 
