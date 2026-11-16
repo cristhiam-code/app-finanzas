@@ -1052,7 +1052,7 @@ button.p:hover:not(:disabled) { background:color-mix(in srgb,var(--ac) 86%,#071b
 .dashboard-header > div:first-child { display:flex; align-items:center; gap:12px; }
 .dashboard-header > div:first-child::before {
   content:""; display:block; width:38px; height:38px; flex:0 0 38px;
-  background:url("../icons/nucleo-logo.svg") center/contain no-repeat;
+  background:url("../icons/apple-touch-icon.png") center/contain no-repeat;
 }
 .dashboard-header .eyebrow { font-size:10px; }
 .dashboard-header h1 { font-size:28px; font-weight:650; }
