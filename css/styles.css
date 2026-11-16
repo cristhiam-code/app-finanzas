@@ -1280,3 +1280,99 @@ details.panel-card { padding:15px 18px; }
 @media(max-width:380px) {
   .dashboard-brand .brand-wordmark { font-size:25px; letter-spacing:.1em; }
 }
+
+/* NÚCLEO · cabecera móvil compacta (solo dashboard) */
+@media (max-width: 720px) {
+  #app { padding: 0; }
+  #app .dashboard { gap: 9px; }
+  #app .dashboard-header {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 8px 10px;
+    padding: 8px 10px;
+    border-radius: 12px;
+  }
+  #app .dashboard-brand { min-height: 28px; }
+  #app .dashboard-brand .brand-wordmark { font-size: 19px; letter-spacing: .09em; }
+  #app .header-actions {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    gap: 4px;
+    min-width: 0;
+  }
+  #app .header-actions button {
+    width: auto;
+    min-width: 0;
+    min-height: 31px;
+    padding: 4px 7px;
+    border-radius: 8px;
+    font-size: 10px;
+    white-space: nowrap;
+  }
+  #app .header-actions .quick-action { gap: 3px; }
+  #app .header-actions .quick-action > span { font-size: 13px; }
+  #app .header-actions .utility-action { gap: 3px; }
+  #app .utility-action > span:first-child { font-size: 12px; }
+  #app .utility-label { font-size: 9px; }
+  #app .header-divider { display: none; }
+
+  #app .section-nav {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 3px;
+    padding: 3px 0 6px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    border-bottom: 1px solid var(--bd);
+  }
+  #app .section-nav::-webkit-scrollbar { display: none; }
+  #app .section-nav button {
+    flex: 0 0 auto;
+    min-width: 0;
+    min-height: 30px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 10px;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+
+  #app .period-toolbar { gap: 5px 8px; }
+  #app .month-picker { gap: 4px; }
+  #app .month-picker strong { min-width: 108px; font-size: 13px; }
+  #app .month-picker button { min-width: 30px; min-height: 30px; padding: 1px 6px; font-size: 18px; }
+  #app .period-status { gap: 5px; font-size: 10px; }
+  #app .cash-overview { gap: 8px; }
+  #app .result-card { padding: 17px 16px; border-radius: 15px; }
+  #app .result-value { margin: 9px 0 2px; font-size: clamp(27px, 8vw, 38px); }
+  #app .result-card p { margin: 4px 0 9px; font-size: 12px; }
+  #app .result-card small { font-size: 10px; line-height: 1.4; }
+  #app .flow-cards { gap: 7px; }
+  #app .flow-card { padding: 11px 10px; gap: 5px; }
+  #app .flow-card strong { font-size: 19px; }
+  #app .flow-card small { font-size: 10px; line-height: 1.35; }
+  #app .flow-marker { width: 27px; height: 27px; flex-basis: 27px; font-size: 16px; }
+}
+@media (max-width: 430px) {
+  #app .dashboard-header {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+    padding: 8px 9px;
+  }
+  #app .dashboard-brand { min-height: 24px; }
+  #app .dashboard-brand .brand-wordmark { font-size: 18px; }
+  #app .header-actions { justify-content: flex-start; }
+  #app .header-actions button { min-height: 29px; padding: 4px 7px; }
+  #app .section-nav button { min-height: 29px; padding: 5px 9px; font-size: 10px; }
+  #app .result-card { padding: 15px 14px; }
+}
+@media (max-width: 360px) {
+  #app .header-actions { gap: 3px; }
+  #app .header-actions button { padding-inline: 5px; font-size: 9px; }
+  #app .utility-label { font-size: 8px; }
+  #app .section-nav button { padding-inline: 8px; }
+}
