@@ -9,7 +9,7 @@ function render() {
   const balance = debts.reduce((sum, d) => sum + d.bal, 0);
   const pending = debts.reduce((sum, d) => sum + d.intDue + d.cuDue, 0);
   const closed = S.closed?.[key], tab = S.tab || 'summary';
-  const tabs = [['summary', 'Resumen'], ['movements', 'Movimientos'], ['debts', 'Deudas'], ['budget', 'Presupuesto']];
+  const tabs = [['summary', 'Resumen'], ['movements', 'Movimientos'], ['debts', 'Deudas'], ['budget', 'Presupuesto'], ...(S.isAdmin ? [['admin', 'Administración']] : [])];
   $('app').innerHTML = `<div class="dashboard">
     <header class="dashboard-header">
       <div class="dashboard-brand"><span class="eyebrow">TU DINERO, EN CLARO</span><h1>Finanzas</h1></div>
@@ -33,6 +33,7 @@ function render() {
     ${tab === 'movements' ? `<section class="panel-card"><div class="panel-heading"><div><span class="eyebrow">ENTRADAS Y SALIDAS</span><h2>Todos tus movimientos</h2><p>${month.rows.length} movimientos de ${esc(mLabel(key))}. Toca Editar para corregirlos.</p></div><button class="s" data-a="reporte">Ver reporte</button></div>${transactionsHTML(month.rows)}</section><p class="explanation">Los costos de generar ingresos aparecen como gastos vinculados. Al editar el ingreso se actualiza su costo; no necesitas registrarlo otra vez.</p>` : ''}
     ${tab === 'debts' ? debtsHTML(debts, balance, pending) : ''}
     ${tab === 'budget' ? moneyHTML() : ''}
+    ${tab === 'admin' && S.isAdmin ? adminPanelHTML() : ''}
     ${nucleoReleaseBanner()}<footer class="app-footer">Ingresos − gastos y pagos = resultado del mes <span>Valores en pesos colombianos (COP)</span><span class="app-version">${nucleoVersionLabel()}</span></footer>
   </div>`;
 }
