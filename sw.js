@@ -1,5 +1,5 @@
 // SERVICE WORKER: almacena solo la estructura estática de la app, nunca datos financieros.
-const CACHE_NAME = "nucleo-shell-v6";
+const CACHE_NAME = "nucleo-shell-v7";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -7,6 +7,7 @@ const APP_SHELL = [
   "./css/styles.css",
   "./js/shared/config.js",
   "./js/shared/utils.js",
+  "./js/shared/version.js",
   "./js/core/state.js",
   "./js/core/finance.js",
   "./js/core/calculations.js",
@@ -19,6 +20,7 @@ const APP_SHELL = [
   "./js/ui/actions.js",
   "./js/ui/notifications.js",
   "./js/ui/views.js",
+  "./js/app/admin.js",
   "./js/app/auth.js",
   "./js/app/main.js",
   "./icons/apple-touch-icon.png",
@@ -48,7 +50,7 @@ self.addEventListener("fetch", event => {
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
 
   // Nunca interceptar Auth, REST, Storage ni respuestas que puedan contener datos privados.
-  if (/\/(auth|rest|storage|realtime)\/v1\//.test(url.pathname)) return;
+  if (/\\/(auth|rest|storage|realtime)\\/v1\\//.test(url.pathname)) return;
 
   const isShellAsset = APP_SHELL.some(path => new URL(path, self.location.href).pathname === url.pathname);
   if (!isShellAsset) return;
