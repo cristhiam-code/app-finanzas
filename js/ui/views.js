@@ -24,7 +24,6 @@ function render() {
         <button class="quick-action quick-income" data-a="addInc"><span aria-hidden="true">＋</span> Ingreso</button>
         <button class="quick-action quick-expense" data-a="addExp"><span aria-hidden="true">－</span> Gasto</button>
         <span class="header-divider" aria-hidden="true"></span>
-        <button class="utility-action" data-a="theme" aria-label="Cambiar tema"><span aria-hidden="true">${document.documentElement.dataset.theme === 'dark' ? '☀' : '◐'}</span><span class="utility-label">${document.documentElement.dataset.theme === 'dark' ? 'Claro' : 'Oscuro'}</span></button>
         <button class="utility-action" data-a="settings"><span aria-hidden="true">⚙</span><span class="utility-label">Ajustes</span></button>
       </div>
     </header>
@@ -88,10 +87,14 @@ function expenseCategoriesHTML(expenses, total) {
 function moneyHTML() {
   const month = Finance.month(S, S.viewM || mk());
   const categories = [...new Set([...(S.cats || CATS), 'Pagos de deudas', 'Costos de ingresos', ...month.expenses.map(e => e.cat), ...Object.keys(S.budget || {})])];
-  return `<section class="panel-card"><div class="panel-heading"><div><span class="eyebrow">PLANIFICA TUS SALIDAS</span><h2>Presupuesto mensual</h2><p>Incluye tus gastos cotidianos, pagos de deudas y costos.</p></div><button class="p" data-a="budget">Definir límites</button></div><p class="explanation">Los límites se repiten cada mes. Un pago de deuda consume su presupuesto una sola vez.</p><div class="budget-list">${categories.map(c => {
+  const rows = categories.map(c => {
     const spent = Finance.sum(month.expenses.filter(e => e.cat === c)), limit = S.budget?.[c] || 0;
-    return `<article class="budget-row"><div class="row"><strong>${esc(c)}</strong><span>${cop(spent)}${limit ? ` <small>de ${cop(limit)}</small>` : ''}</span></div>${limit ? `<div class="bar"><i style="width:${Math.min(100, spent / limit * 100)}%;${spent > limit ? 'background:var(--rd)' : ''}"></i></div><small class="${spent > limit ? 'bad' : 'mu'}">${spent > limit ? `Excedido en ${cop(spent - limit)}` : `Quedan ${cop(limit - spent)}`}</small>` : '<small class="mu">Sin límite definido</small>'}</article>`;
-  }).join('')}</div><div class="panel-note">Salidas del mes: <strong>${cop(month.outgoing)}</strong></div><button class="s" data-a="cats">Administrar categorías cotidianas</button></section>`;
+    return { active: !!limit || spent > 0, html: `<article class="budget-row"><div class="row"><strong>${esc(c)}</strong><span>${cop(spent)}${limit ? ` <small>de ${cop(limit)}</small>` : ''}</span></div>${limit ? `<div class="bar"><i style="width:${Math.min(100, spent / limit * 100)}%;${spent > limit ? 'background:var(--rd)' : ''}"></i></div><small class="${spent > limit ? 'bad' : 'mu'}">${spent > limit ? `Excedido en ${cop(spent - limit)}` : `Quedan ${cop(limit - spent)}`}</small>` : ''}</article>` };
+  });
+  const activeRows = rows.filter(row => row.active).map(row => row.html).join('');
+  const inactiveRows = rows.filter(row => !row.active).map(row => row.html).join('');
+  const inactiveCount = rows.length - rows.filter(row => row.active).length;
+  return `<section class="panel-card"><div class="panel-heading"><div><span class="eyebrow">PRESUPUESTO</span><h2>Presupuesto mensual</h2><p>Los limites se repiten cada mes.</p></div><button class="p" data-a="budget">Definir límites</button></div><div class="budget-list">${activeRows}</div>${inactiveCount ? `<details class="budget-more"><summary>Sin limite ni gastos (${inactiveCount})</summary><div class="budget-list">${inactiveRows}</div></details>` : ''}<div class="panel-note">Salidas del mes: <strong>${cop(month.outgoing)}</strong></div><button class="s" data-a="cats">Administrar categorías cotidianas</button></section>`;
 }
 function goalHTML(month) {
   const percent = S.goal ? Math.max(0, Math.min(100, month.netIncome / S.goal * 100)) : 0;
