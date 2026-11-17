@@ -4,10 +4,9 @@ document.documentElement.dataset.theme = initialTheme === "dark" ? "dark" : "lig
 let returnFocus;
 let modalScrollY = 0;
 let modalBodyLocked = false;
-function syncModalScrollLock() {
+function openModal() {
   const modal = $("m");
-  if (!modal) return;
-  if (modal.classList.contains("o") && !modalBodyLocked) {
+  if (!modalBodyLocked) {
     modalScrollY = window.scrollY || window.pageYOffset || 0;
     document.body.style.position = "fixed";
     document.body.style.top = `-${modalScrollY}px`;
@@ -15,24 +14,28 @@ function syncModalScrollLock() {
     document.body.style.right = "0";
     document.body.style.width = "100%";
     document.body.style.overflow = "hidden";
+    document.documentElement.classList.add("modal-open");
     modalBodyLocked = true;
-  } else if (!modal.classList.contains("o") && modalBodyLocked) {
-    document.body.style.position = "";
-    document.body.style.top = "";
-    document.body.style.left = "";
-    document.body.style.right = "";
-    document.body.style.width = "";
-    document.body.style.overflow = "";
-    modalBodyLocked = false;
-    window.scrollTo(0, modalScrollY);
   }
+  modal.classList.add("o");
 }
-const modalObserver = new MutationObserver(syncModalScrollLock);
-modalObserver.observe($("m"), { attributes: true, attributeFilter: ["class"] });
+function closeModal() {
+  $("m").classList.remove("o");
+  if (!modalBodyLocked) return;
+  document.body.style.position = "";
+  document.body.style.top = "";
+  document.body.style.left = "";
+  document.body.style.right = "";
+  document.body.style.width = "";
+  document.body.style.overflow = "";
+  document.documentElement.classList.remove("modal-open");
+  modalBodyLocked = false;
+  window.scrollTo(0, modalScrollY);
+}
 function closeForm(force = false) {
   const f = $("f");
   if (!force && f.dataset.dirty === "1" && !confirm("Hay cambios sin guardar. ¿Quieres descartarlos?")) return false;
-  $("m").classList.remove("o");
+  closeModal();
   f.dataset.dirty = "0";
   returnFocus?.focus();
 }
@@ -54,7 +57,7 @@ function form(title, fields, ok) {
       : `<input id="field-${x.k}" name="${x.k}" value="${esc(x.v ?? "")}" ${x.t ? `type="${x.t}"` : 'inputmode="numeric"'} ${x.t === "date" ? "required" : ""}>`) + (x.help ? `<small class="field-help">${esc(x.help)}</small>` : "")
   ).join("") + `<p id="form-preview" class="form-preview" hidden></p><p id="form-error" class="bad" role="alert"></p><div class="form-actions"><button type="button" id="x">← Volver</button><button class="p" id="save">Guardar</button></div>`;
   returnFocus = document.activeElement;
-  $("m").classList.add("o");
+  openModal();
   $("x").onclick = closeForm;
   $("form-close").onclick = closeForm;
   // No forzar focus al abrir: evita que iOS despliegue el teclado y desplace el bottom sheet.
@@ -467,7 +470,7 @@ A.sim = () =>
 
 A.admin = () => {
   if (!S.isAdmin) return;
-  $("m").classList.remove("o");
+  closeModal();
   A.tab("admin");
 };
 A.theme = () => {
@@ -565,8 +568,9 @@ A.settings = () => {
       A.settings();
       return;
     }
-    $("m").classList.remove("o");
     f.classList.remove("settings-panel");
+    const keepsModalOpen = ["reporte", "cats", "budget", "help", "admin"].includes(action);
+    if (!keepsModalOpen) closeModal();
     try {
       await A[action]();
     } catch (er) {
