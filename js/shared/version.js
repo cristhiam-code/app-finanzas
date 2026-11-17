@@ -1,7 +1,7 @@
 // Metadatos públicos de versión. No contiene secretos ni datos de usuarios.
 const NUCLEO_RELEASE_KEY = "nucleo_seen_release";
 const NUCLEO_RELEASE_FALLBACK = Object.freeze({
-  version: "0.9.0",
+  version: "0.10.1",
   updatedAt: "2026-11-16",
   channel: "preview"
 });
