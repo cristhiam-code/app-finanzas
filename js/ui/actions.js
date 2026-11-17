@@ -16,7 +16,7 @@ $("f").addEventListener("input", () => { $("f").dataset.dirty = "1"; });
 $("f").addEventListener("change", () => { $("f").dataset.dirty = "1"; });
 function form(title, fields, ok) {
   const f = $("f");
-  f.classList.remove("settings-panel");
+  f.classList.remove("settings-panel", "help-panel", "category-panel");
   f.onclick = null;
   f.oninput = null;
   f.dataset.dirty = "0";
@@ -493,6 +493,7 @@ A.out = async () => {
 // Panel de ajustes: opciones agrupadas, visuales y adaptables.
 A.settings = () => {
   const f = $("f");
+  f.classList.remove("help-panel", "category-panel");
   const dark = document.documentElement.dataset.theme === "dark";
   const groups = [
     { title: "PERSONALIZACIÓN", rows: [
