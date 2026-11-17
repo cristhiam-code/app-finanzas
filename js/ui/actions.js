@@ -430,7 +430,7 @@ A.cats = () => {
  <div class="category-items">${list.map((c, i) => `<div class="c row" style="margin-bottom:6px"><span class="b">${esc(c)}</span><button type="button" class="s" data-del="${i}" aria-label="Eliminar categoría ${esc(c)}">Eliminar</button></div>`).join("") || '<p class="mu">Aún no tienes categorías personalizadas.</p>'}</div>
  <label for="nc">Nueva categoría</label><input id="nc" type="text" placeholder="Ej: Mascotas">
  <div class="category-actions"><button type="button" class="p" id="addc">Agregar categoría</button><button type="button" id="save-cats">Guardar cambios</button></div>`;
-    $("m").classList.add("o");
+    openModal();
     $("x").onclick = closeForm;
     f.querySelectorAll("[data-del]").forEach(
       (b) => (b.onclick = () => { list.splice(+b.dataset.del, 1); draw(); }),
@@ -506,7 +506,7 @@ A.help = () => {
     <h3>7. Ten presente</h3>
     <p>Los valores se expresan en pesos colombianos (COP). El resultado de NÚCLEO se calcula con los movimientos que registras: no es el saldo de tu cuenta bancaria ni sustituye tus extractos.</p>
     </div>`;
-  $("m").classList.add("o");
+  openModal();
   $("x").onclick = closeForm;
 };
 
@@ -557,7 +557,7 @@ A.settings = () => {
     <div class="settings-account"><span class="settings-avatar" aria-hidden="true">◉</span><span><strong>Tu cuenta</strong><small>${esc(S.email || "Sesión activa")}</small></span><span class="settings-account-status">Activa</span></div>
     ${groups.map(group => `<section class="settings-group"><h3>${group.title}</h3><div class="settings-options">${group.rows.map(([a, icon, title, desc]) => `<button type="button" class="settings-option ${a === "out" ? "settings-logout" : ""}" data-set="${a}"><span class="settings-option-icon" aria-hidden="true">${icon}</span><span class="settings-option-copy"><strong>${title}</strong><small>${desc}</small></span><span class="settings-chevron" aria-hidden="true">›</span></button>`).join("")}</div></section>`).join("")}
     <footer class="settings-foot">Tus registros financieros permanecen asociados a tu cuenta.</footer>`;
-  $("m").classList.add("o");
+  openModal();
   $("x").onclick = () => closeForm(true);
   f.onclick = async (e) => {
     const b = e.target.closest("[data-set]");
