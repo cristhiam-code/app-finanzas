@@ -2053,3 +2053,49 @@ body.modal-open {
   #m > form#f .form-header { min-height: 48px; padding-top: 5px; padding-bottom: 6px; }
   #m > form#f label { margin-top: 5px; }
 }
+
+
+/* Ajustes móviles: espacio inferior, fecha iOS, panel animado y presupuesto compacto. */
+@media (max-width:720px){
+  main#app{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px));}
+  #app .app-footer{display:none;}
+}
+#m > form#f input[type="date"]{
+  -webkit-appearance:none; appearance:none;
+  display:block; width:100%; min-width:0; max-width:100%;
+  text-align:left; line-height:1.2;
+}
+#m > form#f input[type="date"]::-webkit-date-and-time-value{text-align:left;min-width:0;}
+
+@keyframes sheet-up{from{transform:translateY(28px);opacity:.7}to{transform:none;opacity:1}}
+@keyframes backdrop-in{from{opacity:0}to{opacity:1}}
+#m.o{animation:backdrop-in .18s ease-out;}
+#m.o > form#f{animation:sheet-up .26s cubic-bezier(.2,.8,.2,1);}
+#m.closing{opacity:0;transition:opacity .2s ease-in;}
+#m > form#f.closing{transform:translateY(100%);transition:transform .2s ease-in;}
+#m > form#f.dragging{transition:none;}
+@media (max-width:720px){
+  #m > form#f .form-header, #m > form#f .settings-head, #m > form#f .help-head,
+  #m > form#f .category-head, #m > form#f .report-head{padding-top:18px;}
+  #m > form#f .form-header::before, #m > form#f .settings-head::before,
+  #m > form#f .help-head::before, #m > form#f .category-head::before,
+  #m > form#f .report-head::before{
+    content:""; position:absolute; top:6px; left:50%; width:40px; height:4px;
+    margin-left:-20px; border-radius:2px; background:var(--bd);
+  }
+}
+@media (max-width:720px){
+  #app .budget-list{display:block;margin:10px 0 0;border-top:1px solid var(--bd);}
+  #app .budget-row{border:0;border-bottom:1px solid var(--bd);border-radius:0;padding:10px 2px;background:transparent;}
+  #app .budget-row .row{flex-wrap:nowrap;align-items:center;gap:8px;}
+  #app .budget-row .row > strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;}
+  #app .budget-row .row > span{white-space:nowrap;font-size:14px;font-weight:650;}
+  #app .budget-row > small{display:block;margin-top:2px;font-size:11px;}
+  #app .budget-row .bar{margin:6px 0 4px;}
+  #app .panel-heading > div{flex:1 1 170px;}
+  #app .panel-heading > button.p{flex:0 0 auto;}
+  .budget-more > summary{padding:10px 2px;color:var(--mu);font-size:12px;}
+}
+.theme-choices{display:flex;gap:8px;flex-wrap:wrap;}
+.theme-choices button{flex:1 1 0;min-width:0;}
+.theme-choices button[aria-pressed="true"]{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 12%,var(--card));color:var(--ac);}
