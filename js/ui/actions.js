@@ -1,37 +1,52 @@
 // ACCIONES: formularios y botones (agregar, editar, borrar, copia de seguridad)
-const initialTheme = localStorage.getItem("nucleo-theme");
-document.documentElement.dataset.theme = initialTheme === "dark" ? "dark" : "light";
+const THEME_KEY = "nucleo-theme"; // "auto" | "light" | "dark"
+const systemDark = matchMedia("(prefers-color-scheme: dark)");
+function applyTheme() {
+  const pref = localStorage.getItem(THEME_KEY) || "auto";
+  document.documentElement.dataset.theme = pref === "auto" ? (systemDark.matches ? "dark" : "light") : pref;
+}
+applyTheme();
+systemDark.addEventListener("change", () => {
+  if ((localStorage.getItem(THEME_KEY) || "auto") === "auto") { applyTheme(); render(); }
+});
 let returnFocus;
 let modalScrollY = 0;
 let modalBodyLocked = false;
+let closeTimer = null;
 function openModal() {
-  const modal = $("m");
+  clearTimeout(closeTimer); closeTimer = null;
+  const modal = $("m"), sheet = $("f");
+  modal.classList.remove("closing"); sheet.classList.remove("closing"); sheet.style.transform = "";
   if (!modalBodyLocked) {
     modalScrollY = window.scrollY || window.pageYOffset || 0;
     document.body.style.position = "fixed";
     document.body.style.top = `-${modalScrollY}px`;
-    document.body.style.left = "0";
-    document.body.style.right = "0";
-    document.body.style.width = "100%";
-    document.body.style.overflow = "hidden";
+    document.body.style.left = "0"; document.body.style.right = "0";
+    document.body.style.width = "100%"; document.body.style.overflow = "hidden";
     document.documentElement.classList.add("modal-open");
     modalBodyLocked = true;
   }
   modal.classList.add("o");
 }
-function closeModal() {
-  $("m").classList.remove("o");
-  $("f").classList.remove("settings-panel", "help-panel", "category-panel", "report-panel");
-  if (!modalBodyLocked) return;
-  document.body.style.position = "";
-  document.body.style.top = "";
-  document.body.style.left = "";
-  document.body.style.right = "";
-  document.body.style.width = "";
-  document.body.style.overflow = "";
-  document.documentElement.classList.remove("modal-open");
-  modalBodyLocked = false;
-  window.scrollTo(0, modalScrollY);
+function closeModal(immediate = false) {
+  const modal = $("m"), sheet = $("f");
+  const done = () => {
+    closeTimer = null;
+    modal.classList.remove("o", "closing");
+    sheet.classList.remove("closing", "dragging", "settings-panel", "help-panel", "category-panel", "report-panel");
+    sheet.style.transform = "";
+    if (!modalBodyLocked) return;
+    document.body.style.position = ""; document.body.style.top = "";
+    document.body.style.left = ""; document.body.style.right = "";
+    document.body.style.width = ""; document.body.style.overflow = "";
+    document.documentElement.classList.remove("modal-open");
+    modalBodyLocked = false;
+    window.scrollTo(0, modalScrollY);
+  };
+  clearTimeout(closeTimer);
+  if (immediate || !modal.classList.contains("o") || matchMedia("(prefers-reduced-motion: reduce)").matches) return done();
+  modal.classList.add("closing"); sheet.classList.add("closing");
+  closeTimer = setTimeout(done, 200);
 }
 function closeForm(force = false) {
   const f = $("f");
@@ -56,7 +71,7 @@ function form(title, fields, ok) {
     `<label for="field-${x.k}">${esc(x.l)}</label>` + (x.opts
       ? `<select id="field-${x.k}" name="${x.k}">${x.opts.map(o => `<option value="${esc(o[0])}" ${o[0] == x.v ? "selected" : ""}>${esc(o[1])}</option>`).join("")}</select>`
       : `<input id="field-${x.k}" name="${x.k}" value="${esc(x.v ?? "")}" ${x.t ? `type="${x.t}"` : 'inputmode="numeric"'} ${x.t === "date" ? "required" : ""}>`) + (x.help ? `<small class="field-help">${esc(x.help)}</small>` : "")
-  ).join("") + `<p id="form-preview" class="form-preview" hidden></p><p id="form-error" class="bad" role="alert"></p><div class="form-actions"><button type="button" id="x">← Volver</button><button class="p" id="save">Guardar</button></div>`;
+  ).join("") + `<p id="form-preview" class="form-preview" hidden></p><p id="form-error" class="bad" role="alert"></p><div class="form-actions"><button type="button" id="x">Cancelar</button><button class="p" id="save">Guardar</button></div>`;
   returnFocus = document.activeElement;
   openModal();
   $("x").onclick = closeForm;
@@ -474,14 +489,6 @@ A.admin = () => {
   closeModal();
   A.tab("admin");
 };
-A.theme = () => {
-  const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-  document.documentElement.dataset.theme = next;
-  localStorage.setItem("nucleo-theme", next);
-  render();
-  toast(next === "dark" ? "Modo oscuro activado" : "Modo claro activado");
-};
-
 A.help = () => {
   const f = $("f");
   f.classList.remove("settings-panel", "category-panel", "report-panel");
@@ -525,11 +532,7 @@ A.out = async () => {
 A.settings = () => {
   const f = $("f");
   f.classList.remove("help-panel", "category-panel", "report-panel");
-  const dark = document.documentElement.dataset.theme === "dark";
   const groups = [
-    { title: "PERSONALIZACIÓN", rows: [
-      ["theme", dark ? "☀" : "◐", dark ? "Modo claro" : "Modo oscuro", dark ? "Cambiar a una apariencia clara" : "Reducir el brillo de la interfaz"],
-    ]},
     { title: "ORGANIZACIÓN FINANCIERA", rows: [
       ["reporte", "▤", "Resumen de intereses y categorías", "Consulta el comportamiento de tus movimientos"],
       ["cats", "▦", "Categorías de gastos", "Organiza y personaliza tus categorías"],
@@ -556,20 +559,27 @@ A.settings = () => {
       <button type="button" id="x" class="settings-close" aria-label="Cerrar configuración">×</button>
     </header>
     <div class="settings-account"><span class="settings-avatar" aria-hidden="true">◉</span><span><strong>Tu cuenta</strong><small>${esc(S.email || "Sesión activa")}</small></span><span class="settings-account-status">Activa</span></div>
+    <section class="settings-group"><h3>PERSONALIZACIÓN</h3><div class="theme-choices" role="group" aria-label="Apariencia">
+      <button type="button" data-theme-choice="auto" aria-pressed="${(localStorage.getItem(THEME_KEY) || "auto") === "auto"}">Automático</button>
+      <button type="button" data-theme-choice="light" aria-pressed="${localStorage.getItem(THEME_KEY) === "light"}">Claro</button>
+      <button type="button" data-theme-choice="dark" aria-pressed="${localStorage.getItem(THEME_KEY) === "dark"}">Oscuro</button>
+    </div></section>
     ${groups.map(group => `<section class="settings-group"><h3>${group.title}</h3><div class="settings-options">${group.rows.map(([a, icon, title, desc]) => `<button type="button" class="settings-option ${a === "out" ? "settings-logout" : ""}" data-set="${a}"><span class="settings-option-icon" aria-hidden="true">${icon}</span><span class="settings-option-copy"><strong>${title}</strong><small>${desc}</small></span><span class="settings-chevron" aria-hidden="true">›</span></button>`).join("")}</div></section>`).join("")}
-    <footer class="settings-foot">Tus registros financieros permanecen asociados a tu cuenta.</footer>`;
+    <footer class="settings-foot">Valores en pesos colombianos (COP) · ${nucleoVersionLabel()}</footer>`;
   openModal();
   $("x").onclick = () => closeForm(true);
   f.onclick = async (e) => {
-    const b = e.target.closest("[data-set]");
-    if (!b) return;
-    const action = b.dataset.set;
-    if (action === "theme") {
-      await A.theme();
+    const themeButton = e.target.closest("[data-theme-choice]");
+    if (themeButton) {
+      localStorage.setItem(THEME_KEY, themeButton.dataset.themeChoice);
+      applyTheme();
+      render();
       A.settings();
       return;
     }
-    f.classList.remove("settings-panel");
+    const b = e.target.closest("[data-set]");
+    if (!b) return;
+    const action = b.dataset.set;
     const keepsModalOpen = ["reporte", "cats", "budget", "help", "admin"].includes(action);
     if (!keepsModalOpen) closeModal();
     try {
@@ -579,3 +589,35 @@ A.settings = () => {
     }
   };
 };
+
+
+(function enableSheetSwipe() {
+  const modal = $("m"), sheet = $("f");
+  let startY = 0, dy = 0, tracking = false;
+  const HEAD = ".form-header, .settings-head, .help-head, .category-head, .report-head";
+  sheet.addEventListener("touchstart", e => {
+    if (!modal.classList.contains("o") || e.touches.length !== 1) return;
+    const onHead = !!e.target.closest(HEAD);
+    if (!onHead && sheet.scrollTop > 0) return;
+    if (!onHead && e.target.closest("input, select, textarea, button")) return;
+    startY = e.touches[0].clientY; dy = 0; tracking = true;
+  }, { passive: true });
+  sheet.addEventListener("touchmove", e => {
+    if (!tracking) return;
+    dy = e.touches[0].clientY - startY;
+    if (dy <= 0) { sheet.style.transform = ""; return; }
+    sheet.classList.add("dragging");
+    sheet.style.transform = `translateY(${dy}px)`;
+  }, { passive: true });
+  const end = () => {
+    if (!tracking) return;
+    tracking = false;
+    sheet.classList.remove("dragging");
+    const close = dy > 110;
+    sheet.style.transform = "";
+    dy = 0;
+    if (close) closeForm();
+  };
+  sheet.addEventListener("touchend", end);
+  sheet.addEventListener("touchcancel", end);
+})();
