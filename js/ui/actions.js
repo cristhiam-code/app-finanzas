@@ -21,6 +21,7 @@ function openModal() {
 }
 function closeModal() {
   $("m").classList.remove("o");
+  $("f").classList.remove("settings-panel", "help-panel", "category-panel", "report-panel");
   if (!modalBodyLocked) return;
   document.body.style.position = "";
   document.body.style.top = "";
@@ -37,7 +38,7 @@ function closeForm(force = false) {
   if (!force && f.dataset.dirty === "1" && !confirm("Hay cambios sin guardar. ¿Quieres descartarlos?")) return false;
   closeModal();
   f.dataset.dirty = "0";
-  returnFocus?.focus();
+  returnFocus?.focus({ preventScroll: true });
 }
 $("m").addEventListener("click", e => {
   if (e.target === $("m")) closeForm();
@@ -419,7 +420,7 @@ A.budget = () =>
 A.cats = () => {
   const list = [...(S.cats || CATS)];
   const f = $("f");
-  f.classList.remove("settings-panel", "help-panel");
+  f.classList.remove("settings-panel", "help-panel", "report-panel");
   f.classList.add("category-panel");
   f.onclick = null;
   f.oninput = null;
@@ -483,7 +484,7 @@ A.theme = () => {
 
 A.help = () => {
   const f = $("f");
-  f.classList.remove("settings-panel", "category-panel");
+  f.classList.remove("settings-panel", "category-panel", "report-panel");
   f.classList.add("help-panel");
   f.onsubmit = e => e.preventDefault();
   f.onclick = null;
@@ -523,7 +524,7 @@ A.out = async () => {
 // Panel de ajustes: opciones agrupadas, visuales y adaptables.
 A.settings = () => {
   const f = $("f");
-  f.classList.remove("help-panel", "category-panel");
+  f.classList.remove("help-panel", "category-panel", "report-panel");
   const dark = document.documentElement.dataset.theme === "dark";
   const groups = [
     { title: "PERSONALIZACIÓN", rows: [
