@@ -12,5 +12,5 @@ A.reporte = () => {
   f.classList.add("report-panel");
   f.innerHTML = `<header class="report-head"><h2>Reporte de ${esc(mLabel(key))}</h2><button type="button" id="x" class="settings-close" aria-label="Cerrar reporte">×</button></header>${row('Ingresos de dinero', month.incoming)}${row('Gastos y pagos', month.outgoing)}${row('Resultado del mes', month.result)}<h3>Salidas por categoría</h3>${Object.entries(categories).sort((a, b) => b[1] - a[1]).map(([c, v]) => row(c, v)).join('') || '<p>Sin salidas registradas.</p>'}<h3>Detalle de pagos de deudas</h3>${row('Capital que redujo tus deudas', capital)}${row('Intereses pagados', interest)}${row('Otros cargos', fees)}<p class="field-help">Este desglose ya está incluido en Gastos y pagos. No se suma otra vez. Los pagos antiguos sin desglose conservan su clasificación original.</p>`;
 
-  $('m').classList.add('o'); $('x').onclick = () => closeForm(true);
+  openModal(); $('x').onclick = () => closeForm(true);
 };
