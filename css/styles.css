@@ -1840,159 +1840,216 @@ details.panel-card { padding:15px 18px; }
 }
 
 
-/* NÚCLEO · navegación y desplazamiento del centro de ayuda y categorías */
-#m form.help-panel,
-#m form.category-panel {
-  width:min(100%,560px);
-  max-height:min(88dvh,820px);
-  min-height:0;
-  overflow-x:hidden;
-  overflow-y:auto;
-  overscroll-behavior:contain;
-  -webkit-overflow-scrolling:touch;
-  padding:20px;
-  border-radius:22px 22px 0 0;
+/* Modal system v2: one scroll container, stable header, no page scroll chaining. */
+html.modal-open,
+html.modal-open body {
+  overscroll-behavior: none;
 }
-.help-head,
-.category-head {
-  position:sticky;
-  top:-20px;
-  z-index:4;
-  display:flex;
-  align-items:flex-start;
-  justify-content:space-between;
-  gap:12px;
-  margin:-20px -20px 14px;
-  padding:16px 20px 12px;
-  border-bottom:1px solid var(--bd);
-  background:var(--card);
+body.modal-open {
+  overflow: hidden !important;
 }
-.help-head h2,
-.category-head h2 { margin:3px 0; font-size:21px; }
-.help-head p,
-.category-head p { margin:0; font-size:12px; }
-.help-content { min-width:0; }
-.help-content h3 { margin:16px 0 4px; font-size:14px; }
-.help-content p { margin:0; color:var(--mu); font-size:13px; line-height:1.5; }
-.category-items { min-width:0; }
-.category-items .c { gap:10px; }
-.category-items .c > span { min-width:0; overflow-wrap:anywhere; }
-.category-actions {
-  position:sticky;
-  bottom:-20px;
-  z-index:3;
-  display:flex;
-  gap:8px;
-  margin:14px -20px -20px;
-  padding:12px 20px calc(12px + env(safe-area-inset-bottom,0px));
-  border-top:1px solid var(--bd);
-  background:var(--card);
-}
-.category-actions button { flex:1; min-width:0; }
-@media(min-width:721px) {
-  #m form.help-panel,
-  #m form.category-panel { border-radius:22px; }
-  .help-head,
-  .category-head { top:-20px; }
-}
-@media(max-width:720px) {
-  #m form.help-panel,
-  #m form.category-panel {
-    width:100%;
-    max-width:none;
-    max-height:calc(100dvh - max(8px,env(safe-area-inset-top,0px)));
-    padding:16px 16px calc(14px + env(safe-area-inset-bottom,0px));
-    border-radius:22px 22px 0 0;
-  }
-  .help-head,
-  .category-head {
-    top:-16px;
-    margin:-16px -16px 12px;
-    padding:12px 16px 10px;
-  }
-  .category-actions {
-    bottom:calc(-1 * env(safe-area-inset-bottom,0px));
-    margin:12px -16px calc(-14px - env(safe-area-inset-bottom,0px));
-    padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));
-  }
-}
-
-
-/* Modal móvil: un solo contenedor desplaza; el documento de fondo queda inmóvil. */
 #m {
-  overflow:hidden;
-  overscroll-behavior:none;
-  touch-action:pan-y;
-  padding:0;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+  padding: max(8px, env(safe-area-inset-top, 0px)) 0 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: rgb(0 0 0 / 52%);
 }
-#m form {
-  flex:0 1 auto;
-  min-height:0;
-  max-height:calc(100dvh - env(safe-area-inset-top,0px) - 8px);
-  overflow-x:hidden;
-  overflow-y:auto;
-  overscroll-behavior-y:contain;
-  -webkit-overflow-scrolling:touch;
-  touch-action:pan-y;
-  scrollbar-gutter:stable;
+#m.o { display: flex; }
+#m > form#f {
+  display: block;
+  flex: 0 1 auto;
+  width: min(100%, 560px);
+  min-width: 0;
+  min-height: 0;
+  max-height: calc(100vh - env(safe-area-inset-top, 0px) - 8px);
+  margin: 0;
+  padding: 16px 18px calc(16px + env(safe-area-inset-bottom, 0px));
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  background: var(--card);
+  color: var(--tx);
+  border: 1px solid var(--bd);
+  border-bottom: 0;
+  border-radius: 22px 22px 0 0;
+  box-shadow: 0 -12px 40px rgb(0 0 0 / 12%);
 }
-#m form:not(.settings-panel) {
-  max-height:calc(100dvh - env(safe-area-inset-top,0px) - 8px);
-}
-#m form .form-header,
-#m form .help-head,
-#m form .category-head,
-#m form .report-head,
-#m form.settings-panel .settings-head {
-  position:sticky;
-  top:-1px;
-  z-index:10;
-  background:var(--card);
-}
-#m form .form-close,
-#m form .settings-close {
-  flex-shrink:0;
-}
-#m form .form-actions,
-#m form.category-panel .category-actions {
-  position:sticky;
-  bottom:calc(-1 * env(safe-area-inset-bottom,0px));
-  z-index:9;
-  background:var(--card);
-}
-#m form.report-panel {
-  padding:16px 18px calc(18px + env(safe-area-inset-bottom,0px));
-}
-#m form.report-panel .report-head {
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:12px;
-  margin:-16px -18px 14px;
-  padding:12px 18px;
-  border-bottom:1px solid var(--bd);
-}
-#m form.report-panel .report-head h2 {
-  min-width:0;
-  margin:0;
-  font-size:20px;
-}
-#m form.report-panel .report-row { min-width:0; }
-@media(max-width:720px) {
-  #m form,
-  #m form:not(.settings-panel),
-  #m form.settings-panel,
-  #m form.help-panel,
-  #m form.category-panel,
-  #m form.report-panel {
-    width:100%;
-    max-width:none;
-    max-height:calc(100dvh - env(safe-area-inset-top,0px) - 4px);
-    min-height:0;
-    border-radius:22px 22px 0 0;
-    overflow-x:hidden;
-    overflow-y:auto;
-    overscroll-behavior-y:contain;
-    -webkit-overflow-scrolling:touch;
+@supports (height: 100dvh) {
+  #m > form#f {
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 8px);
   }
+}
+#m > form#f .form-header,
+#m > form#f .settings-head,
+#m > form#f .help-head,
+#m > form#f .category-head,
+#m > form#f .report-head {
+  position: sticky;
+  top: -1px;
+  z-index: 20;
+  background: var(--card);
+  touch-action: pan-y;
+}
+#m > form#f .form-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: -16px -18px 14px;
+  padding: 12px 18px 10px;
+  border-bottom: 1px solid var(--bd);
+}
+#m > form#f .form-header h2 {
+  min-width: 0;
+  margin: 0;
+  font-size: 20px;
+}
+#m > form#f .form-close,
+#m > form#f .settings-close {
+  display: grid;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--bd);
+  border-radius: 13px;
+  background: var(--bg);
+  color: var(--tx);
+  font-size: 25px;
+  line-height: 1;
+}
+#m > form#f .form-actions,
+#m > form#f .category-actions {
+  position: sticky;
+  bottom: calc(-1 * env(safe-area-inset-bottom, 0px));
+  z-index: 15;
+  display: flex;
+  gap: 10px;
+  margin: 14px -18px calc(-16px - env(safe-area-inset-bottom, 0px));
+  padding: 11px 18px calc(11px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--bd);
+  background: var(--card);
+}
+#m > form#f .form-actions button,
+#m > form#f .category-actions button { min-height: 44px; }
+#m > form#f.help-panel,
+#m > form#f.category-panel,
+#m > form#f.report-panel,
+#m > form#f.settings-panel {
+  padding: 18px;
+}
+#m > form#f .help-head,
+#m > form#f .category-head,
+#m > form#f .report-head,
+#m > form#f .settings-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin: -18px -18px 14px;
+  padding: 14px 18px 12px;
+  border-bottom: 1px solid var(--bd);
+}
+#m > form#f .help-head h2,
+#m > form#f .category-head h2,
+#m > form#f .report-head h2,
+#m > form#f .settings-head h2 {
+  min-width: 0;
+  margin: 2px 0 4px;
+  font-size: 21px;
+}
+#m > form#f .help-head p,
+#m > form#f .category-head p,
+#m > form#f .settings-head p { margin: 0; }
+#m > form#f .help-content h3 { margin: 15px 0 4px; font-size: 14px; }
+#m > form#f .help-content p { margin: 0; font-size: 13px; line-height: 1.5; }
+#m > form#f .category-actions {
+  margin: 14px -18px -18px;
+  padding: 11px 18px calc(11px + env(safe-area-inset-bottom, 0px));
+}
+#m > form#f .category-actions button { flex: 1 1 0; min-width: 0; }
+#m > form#f .report-head { align-items: center; }
+#m > form#f .report-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--bd);
+}
+#m > form#f .report-row > * { min-width: 0; overflow-wrap: anywhere; }
+#m > form#f .report-row strong { text-align: right; }
+#m > form#f .settings-head { align-items: flex-start; }
+#m > form#f .settings-options { overflow: visible; }
+@media (min-width: 721px) {
+  #m { align-items: center; padding: 20px; }
+  #m > form#f {
+    width: min(100%, 560px);
+    max-height: min(88vh, 820px);
+    border: 1px solid var(--bd);
+    border-radius: 22px;
+  }
+  @supports (height: 100dvh) {
+    #m > form#f { max-height: min(88dvh, 820px); }
+  }
+}
+@media (max-width: 720px) {
+  #m { padding: max(8px, env(safe-area-inset-top, 0px)) 0 0; }
+  #m > form#f {
+    width: 100%;
+    max-width: none;
+    max-height: calc(100vh - env(safe-area-inset-top, 0px) - 4px);
+    padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+    border-radius: 22px 22px 0 0;
+  }
+  @supports (height: 100dvh) {
+    #m > form#f {
+      max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 4px);
+    }
+  }
+  #m > form#f .form-header {
+    margin: -12px -16px 10px;
+    padding: 8px 16px 9px;
+    min-height: 54px;
+  }
+  #m > form#f .form-header h2 { font-size: 18px; line-height: 1.25; }
+  #m > form#f label { margin: 7px 0 3px; }
+  #m > form#f input,
+  #m > form#f select { min-height: 42px; padding: 8px 10px; }
+  #m > form#f .form-actions {
+    margin: 12px -16px calc(-14px - env(safe-area-inset-bottom, 0px));
+    padding: 9px 16px calc(9px + env(safe-area-inset-bottom, 0px));
+  }
+  #m > form#f.help-panel,
+  #m > form#f.category-panel,
+  #m > form#f.report-panel,
+  #m > form#f.settings-panel {
+    padding: 14px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+  #m > form#f .help-head,
+  #m > form#f .category-head,
+  #m > form#f .report-head,
+  #m > form#f .settings-head {
+    margin: -14px -16px 12px;
+    padding: 10px 16px 10px;
+  }
+  #m > form#f .category-actions {
+    margin: 12px -16px calc(-14px - env(safe-area-inset-bottom, 0px));
+    padding: 9px 16px calc(9px + env(safe-area-inset-bottom, 0px));
+  }
+}
+@media (max-width: 720px) and (max-height: 650px) {
+  #m > form#f { padding-top: 8px; }
+  #m > form#f .form-header { min-height: 48px; padding-top: 5px; padding-bottom: 6px; }
+  #m > form#f label { margin-top: 5px; }
 }
