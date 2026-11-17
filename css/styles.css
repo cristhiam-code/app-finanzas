@@ -1916,3 +1916,83 @@ details.panel-card { padding:15px 18px; }
     padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));
   }
 }
+
+
+/* Modal móvil: un solo contenedor desplaza; el documento de fondo queda inmóvil. */
+#m {
+  overflow:hidden;
+  overscroll-behavior:none;
+  touch-action:pan-y;
+  padding:0;
+}
+#m form {
+  flex:0 1 auto;
+  min-height:0;
+  max-height:calc(100dvh - env(safe-area-inset-top,0px) - 8px);
+  overflow-x:hidden;
+  overflow-y:auto;
+  overscroll-behavior-y:contain;
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-y;
+  scrollbar-gutter:stable;
+}
+#m form:not(.settings-panel) {
+  max-height:calc(100dvh - env(safe-area-inset-top,0px) - 8px);
+}
+#m form .form-header,
+#m form .help-head,
+#m form .category-head,
+#m form .report-head,
+#m form.settings-panel .settings-head {
+  position:sticky;
+  top:-1px;
+  z-index:10;
+  background:var(--card);
+}
+#m form .form-close,
+#m form .settings-close {
+  flex-shrink:0;
+}
+#m form .form-actions,
+#m form.category-panel .category-actions {
+  position:sticky;
+  bottom:calc(-1 * env(safe-area-inset-bottom,0px));
+  z-index:9;
+  background:var(--card);
+}
+#m form.report-panel {
+  padding:16px 18px calc(18px + env(safe-area-inset-bottom,0px));
+}
+#m form.report-panel .report-head {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  margin:-16px -18px 14px;
+  padding:12px 18px;
+  border-bottom:1px solid var(--bd);
+}
+#m form.report-panel .report-head h2 {
+  min-width:0;
+  margin:0;
+  font-size:20px;
+}
+#m form.report-panel .report-row { min-width:0; }
+@media(max-width:720px) {
+  #m form,
+  #m form:not(.settings-panel),
+  #m form.settings-panel,
+  #m form.help-panel,
+  #m form.category-panel,
+  #m form.report-panel {
+    width:100%;
+    max-width:none;
+    max-height:calc(100dvh - env(safe-area-inset-top,0px) - 4px);
+    min-height:0;
+    border-radius:22px 22px 0 0;
+    overflow-x:hidden;
+    overflow-y:auto;
+    overscroll-behavior-y:contain;
+    -webkit-overflow-scrolling:touch;
+  }
+}
