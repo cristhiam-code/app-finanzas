@@ -2,6 +2,33 @@
 const initialTheme = localStorage.getItem("nucleo-theme");
 document.documentElement.dataset.theme = initialTheme === "dark" ? "dark" : "light";
 let returnFocus;
+let modalScrollY = 0;
+let modalBodyLocked = false;
+function syncModalScrollLock() {
+  const modal = $("m");
+  if (!modal) return;
+  if (modal.classList.contains("o") && !modalBodyLocked) {
+    modalScrollY = window.scrollY || window.pageYOffset || 0;
+    document.body.style.position = "fixed";
+    document.body.style.top = `-${modalScrollY}px`;
+    document.body.style.left = "0";
+    document.body.style.right = "0";
+    document.body.style.width = "100%";
+    document.body.style.overflow = "hidden";
+    modalBodyLocked = true;
+  } else if (!modal.classList.contains("o") && modalBodyLocked) {
+    document.body.style.position = "";
+    document.body.style.top = "";
+    document.body.style.left = "";
+    document.body.style.right = "";
+    document.body.style.width = "";
+    document.body.style.overflow = "";
+    modalBodyLocked = false;
+    window.scrollTo(0, modalScrollY);
+  }
+}
+const modalObserver = new MutationObserver(syncModalScrollLock);
+modalObserver.observe($("m"), { attributes: true, attributeFilter: ["class"] });
 function closeForm(force = false) {
   const f = $("f");
   if (!force && f.dataset.dirty === "1" && !confirm("Hay cambios sin guardar. ¿Quieres descartarlos?")) return false;
@@ -16,7 +43,7 @@ $("f").addEventListener("input", () => { $("f").dataset.dirty = "1"; });
 $("f").addEventListener("change", () => { $("f").dataset.dirty = "1"; });
 function form(title, fields, ok) {
   const f = $("f");
-  f.classList.remove("settings-panel", "help-panel", "category-panel");
+  f.classList.remove("settings-panel", "help-panel", "category-panel", "report-panel");
   f.onclick = null;
   f.oninput = null;
   f.dataset.dirty = "0";
