@@ -16,6 +16,7 @@ const NUCLEO_ENVIRONMENTS = {
 // Único dominio verificado actualmente como Production en Vercel.
 // Los aliases de Preview y dominios antiguos deben permanecer en TEST.
 const NUCLEO_PRODUCTION_HOSTS = new Set([
+  "app-finanzas-drosalud.vercel.app",
   "app-finanzas-one-lilac.vercel.app",
 ]);
 
