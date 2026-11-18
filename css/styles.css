@@ -584,6 +584,12 @@ select {
   }
 }
 @media (max-width: 560px) {
+  /* Evita el desplazamiento anidado en pantallas táctiles. */
+  .debt-list,
+  .transaction-list {
+    max-height: none;
+    overflow: visible;
+  }
   main {
     padding: 14px 12px 36px;
   }
