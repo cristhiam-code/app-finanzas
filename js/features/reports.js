@@ -34,6 +34,17 @@ async function exportarExtractoPDF() {
   const JsPDF = await loadPdfLibraries();
   // Releer el estado después de cargar la librería para incluir los datos más recientes.
   const month = Finance.month(S, key);
+  let holderName = "";
+  try {
+    const client = await supaClient();
+    const { data, error } = await client.auth.getUser();
+    if (error) throw error;
+    holderName = String(data.user?.user_metadata?.full_name || "").trim();
+  } catch (error) {
+    console.warn("No se pudo consultar el nombre del titular para el extracto:", error);
+  }
+  holderName = holderName || S.email || "Usuario de NÚCLEO";
+  const holderEmail = S.email || "";
   const doc = new JsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
@@ -160,9 +171,13 @@ async function exportarExtractoPDF() {
   drawBrand();
   // Bloque de titular separado de la cabecera para facilitar la lectura.
   const holderY = 65;
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  const holderLines = doc.splitTextToSize(holderName, pageWidth - 58).slice(0, 2);
+  const holderHeight = 14 + holderLines.length * 4.5;
   doc.setFillColor(...paper);
   doc.setDrawColor(...line);
-  doc.roundedRect(15, holderY, pageWidth - 30, 19, 2, 2, "FD");
+  doc.roundedRect(15, holderY, pageWidth - 30, holderHeight, 2, 2, "FD");
   doc.setFont("helvetica", "bold");
   doc.setFontSize(7);
   doc.setTextColor(...muted);
@@ -170,12 +185,16 @@ async function exportarExtractoPDF() {
   doc.setFont("helvetica", "normal");
   doc.setFontSize(9);
   doc.setTextColor(...ink);
-  const holderLines = doc.splitTextToSize(S.email || "Usuario de NÚCLEO", pageWidth - 38);
-  doc.text(holderLines.slice(0, 2), 19, holderY + 12);
+  doc.text(holderLines, 19, holderY + 11);
+  if (holderEmail) {
+    doc.setFontSize(7);
+    doc.setTextColor(...muted);
+    doc.text(holderEmail, 19, holderY + 11 + holderLines.length * 4.5);
+  }
   doc.setFontSize(7);
   doc.setTextColor(...muted);
-  doc.text("Generado: " + issued, pageWidth - 19, holderY + 12, { align: "right" });
-  const periodY = holderY + 19;
+  doc.text("Generado: " + issued, pageWidth - 19, holderY + 6, { align: "right" });
+  const periodY = holderY + holderHeight;
 
   // Tres bloques de resumen, usando los mismos cálculos de la aplicación.
   const cardY = periodY + 9, cardH = 27, gap = 4, cardW = (pageWidth - 30 - gap * 2) / 3;
