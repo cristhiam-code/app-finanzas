@@ -38,10 +38,10 @@ async function exportarExtractoPDF() {
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
   const blue = [30, 58, 138];
-  const ink = [38, 61, 52];
-  const muted = [99, 115, 104];
-  const line = [220, 222, 209];
-  const paper = [255, 252, 246];
+  const ink = [30, 41, 59];
+  const muted = [100, 116, 139];
+  const line = [219, 226, 239];
+  const paper = [248, 250, 255];
   const money = value => new Intl.NumberFormat("es-CO", {
     style: "currency", currency: "COP", maximumFractionDigits: 0
   }).format(Number(value) || 0);
@@ -165,7 +165,7 @@ async function exportarExtractoPDF() {
       textColor: ink, lineColor: line, lineWidth: 0.15,
       overflow: "linebreak", valign: "middle"
     },
-    headStyles: { fillColor: blue, textColor: [255, 252, 246], fontStyle: "bold" },
+    headStyles: { fillColor: blue, textColor: [255, 255, 255], fontStyle: "bold" },
     alternateRowStyles: { fillColor: [239, 244, 255] },
     columnStyles: {
       0: { cellWidth: 22 },
