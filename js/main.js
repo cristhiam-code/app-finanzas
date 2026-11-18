@@ -9,7 +9,7 @@ function queueRender() {
   renderQueued = true;
   requestAnimationFrame(() => {
     renderQueued = false;
-    render();
+    queueRender();
   });
 }
 async function start() {
@@ -65,19 +65,19 @@ async function init() {
   sub("expenses", "expenses");
   c.doc("settings/budget").onSnapshot((s) => {
     S.budget = s.exists ? s.data() : {};
-    render();
+    queueRender();
   });
   c.doc("settings/goal").onSnapshot((s) => {
     S.goal = s.exists ? s.data().value : 0;
-    render();
+    queueRender();
   });
   c.doc("settings/cats").onSnapshot((s) => {
     S.cats = s.exists && s.data().list ? s.data().list : null;
-    render();
+    queueRender();
   });
   c.doc("settings/closed").onSnapshot((s) => {
     S.closed = s.exists ? s.data() : {};
-    render();
+    queueRender();
   });
 }
 $("app").onclick = async (e) => {
@@ -104,6 +104,6 @@ setInterval(() => {
     if (S.warn) { S.warn = ""; render(); }
   }).catch(() => {
     S.warn = "No pudimos actualizar los últimos cambios. Revisa tu conexión antes de registrar movimientos.";
-    render();
+    queueRender();
   });
 }, 30000);
