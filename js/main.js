@@ -7,9 +7,12 @@ let renderQueued = false;
 function queueRender() {
   if (renderQueued) return;
   renderQueued = true;
+  const scrollY = window.scrollY;
   requestAnimationFrame(() => {
     renderQueued = false;
     render();
+    // Una actualización remota no debe devolver al usuario al inicio de la página.
+    if (Math.abs(window.scrollY - scrollY) > 2) window.scrollTo(0, scrollY);
   });
 }
 async function start() {
