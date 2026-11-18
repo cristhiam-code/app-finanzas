@@ -46,12 +46,11 @@ async function exportarExtractoPDF() {
   const money = value => "$ " + new Intl.NumberFormat("es-CO", {
     maximumFractionDigits: 0, useGrouping: true
   }).format(Math.round(Number(value) || 0));
+  // Formato numérico compacto: evita que la fecha se corte en la columna.
   const dateLabel = value => {
     if (!value) return "—";
     const [y, m, d] = String(value).slice(0, 10).split("-").map(Number);
-    return new Date(y, m - 1, d).toLocaleDateString("es-CO", {
-      day: "2-digit", month: "short", year: "numeric"
-    }).replace(/\./g, "");
+    return [String(d).padStart(2, "0"), String(m).padStart(2, "0"), String(y)].join("/");
   };
   const monthLabel = mLabel(key);
   const issued = new Date().toLocaleString("es-CO", {
@@ -74,13 +73,11 @@ async function exportarExtractoPDF() {
         ? item.note.trim() + " · Deuda: " + item.title
         : "Abono a deuda: " + item.title;
     } else if (item.source === "incomeCost") {
-      description = "Costo asociado a: " + String(item.title || "").replace(/^Costo · /, "");
+      description = "Costo de: " + String(item.title || "").replace(/^Costo · /, "");
     } else if (item.source === "incomes") {
-      description = "Ingreso de: " + item.title;
+      description = "Ingreso: " + item.title;
     } else {
-      description = item.note?.trim()
-        ? item.note.trim()
-        : "Gasto registrado en " + (item.cat || "categoría sin especificar");
+      description = item.note?.trim() || "Sin descripción";
     }
     return [
       dateLabel(item.date),
@@ -141,7 +138,7 @@ async function exportarExtractoPDF() {
   doc.text("Período: " + key, 15, periodY);
 
   // Tres bloques de resumen, usando los mismos cálculos de la aplicación.
-  const cardY = periodY + 9, cardH = 25, gap = 4, cardW = (pageWidth - 30 - gap * 2) / 3;
+  const cardY = periodY + 9, cardH = 27, gap = 4, cardW = (pageWidth - 30 - gap * 2) / 3;
   const cards = [
     { label: "INGRESOS", value: money(month.incoming), color: [53, 96, 77] },
     { label: "GASTOS Y PAGOS", value: money(month.outgoing), color: [170, 78, 53] },
@@ -149,17 +146,18 @@ async function exportarExtractoPDF() {
   ];
   cards.forEach((card, i) => {
     const x = 15 + i * (cardW + gap);
-    doc.setFillColor(...paper);
-    doc.setDrawColor(...line);
+    const isNet = i === 2;
+    doc.setFillColor(...(isNet ? blue : paper));
+    doc.setDrawColor(...(isNet ? blue : line));
     doc.roundedRect(x, cardY, cardW, cardH, 2, 2, "FD");
     doc.setFont("helvetica", "normal");
     doc.setFontSize(7);
-    doc.setTextColor(...muted);
+    doc.setTextColor(...(isNet ? [225, 233, 255] : muted));
     doc.text(card.label, x + 3, cardY + 7);
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(10);
-    doc.setTextColor(...card.color);
-    doc.text(card.value, x + 3, cardY + 17, { maxWidth: cardW - 6 });
+    doc.setFontSize(isNet ? 12 : 10);
+    doc.setTextColor(...(isNet ? [255, 255, 255] : card.color));
+    doc.text(card.value, x + 3, cardY + 18, { maxWidth: cardW - 6 });
   });
 
   doc.setFont("helvetica", "normal");
@@ -182,18 +180,18 @@ async function exportarExtractoPDF() {
     rowPageBreak: "avoid",
     margin: { top: 39, right: 15, bottom: 19, left: 15 },
     styles: {
-      font: "helvetica", fontSize: 7.5, cellPadding: 2.5,
+      font: "helvetica", fontSize: 8, cellPadding: 3,
       textColor: ink, lineColor: line, lineWidth: 0.15,
       overflow: "linebreak", valign: "middle"
     },
     headStyles: { fillColor: blue, textColor: [255, 255, 255], fontStyle: "bold" },
     alternateRowStyles: { fillColor: [239, 244, 255] },
     columnStyles: {
-      0: { cellWidth: 26, halign: "center", overflow: "ellipsize" },
-      1: { cellWidth: 34, overflow: "linebreak" },
-      2: { cellWidth: 54, overflow: "linebreak" },
+      0: { cellWidth: 25, halign: "center", overflow: "ellipsize" },
+      1: { cellWidth: 32, overflow: "linebreak" },
+      2: { cellWidth: 59, overflow: "linebreak" },
       3: { cellWidth: 34, overflow: "linebreak" },
-      4: { cellWidth: 32, halign: "right", overflow: "ellipsize" }
+      4: { cellWidth: 30, halign: "right", overflow: "ellipsize" }
     },
     didParseCell(data) {
       if (data.column.index === 4) { data.cell.styles.halign = "right"; data.cell.styles.cellPadding = { top: 2.5, right: 2, bottom: 2.5, left: 1 }; }
@@ -207,7 +205,7 @@ async function exportarExtractoPDF() {
       if (data.section === "body" && data.column.index === 4) {
         data.cell.styles.halign = "right";
         if (String(data.cell.raw).startsWith("+")) data.cell.styles.textColor = [53, 120, 78];
-        if (String(data.cell.raw).startsWith("−")) data.cell.styles.textColor = [170, 78, 53];
+        if (String(data.cell.raw).startsWith("-")) data.cell.styles.textColor = [170, 78, 53];
       }
     },
     didDrawPage(data) {
