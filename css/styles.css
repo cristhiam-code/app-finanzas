@@ -2105,3 +2105,10 @@ body.modal-open {
 #app .movement-heading-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex:0 1 auto;flex-wrap:wrap;}
 #app .movement-heading-actions .s{white-space:nowrap;}
 @media(max-width:720px){#app .movement-heading-actions{gap:6px;}#app .movement-heading-actions .s{padding:5px 8px;font-size:11px;}}
+
+/* Acciones de la sección Deudas: permiten usar el informe y agregar registros en móvil. */
+.debt-heading-actions { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:8px; }
+@media (max-width:560px) {
+  .debt-heading-actions { width:100%; justify-content:flex-start; }
+  .debt-heading-actions button { flex:1 1 auto; }
+}
