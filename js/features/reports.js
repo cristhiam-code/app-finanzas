@@ -88,22 +88,58 @@ async function exportarExtractoPDF() {
     ];
   });
 
-  // Membrete con el icono de marca que ya utiliza la aplicación.
+  // Cabecera institucional premium; las páginas siguientes usan un membrete compacto.
   const drawBrand = (compact = false) => {
+    if (!compact) {
+      doc.setFillColor(...blue);
+      doc.rect(0, 0, pageWidth, 59, "F");
+      try {
+        const logo = doc.__nucleoLogo;
+        if (logo?.complete && logo.naturalWidth) doc.addImage(logo, "PNG", 15, 10, 15, 15);
+      } catch (_) {}
+      doc.setTextColor(255, 255, 255);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(20);
+      doc.text("NÚCLEO", 34, 20);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(7);
+      doc.setTextColor(220, 231, 255);
+      doc.text("FINANZAS PERSONALES", 34, 26);
+      doc.setDrawColor(100, 125, 184);
+      doc.setLineWidth(0.35);
+      doc.line(15, 32, pageWidth - 15, 32);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(7);
+      doc.setTextColor(220, 231, 255);
+      doc.text("TU ACTIVIDAD FINANCIERA", 15, 40);
+      doc.setFontSize(21);
+      doc.setTextColor(255, 255, 255);
+      doc.text(monthLabel.charAt(0).toUpperCase() + monthLabel.slice(1), 15, 50);
+      const [year, monthNumber] = key.split("-").map(Number);
+      const lastDay = new Date(year, monthNumber, 0).getDate();
+      const range = "01 – " + String(lastDay).padStart(2, "0") + " " +
+        new Date(year, monthNumber - 1, 1).toLocaleDateString("es-CO", { month: "long" }) + " " + year;
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8);
+      doc.setTextColor(220, 231, 255);
+      doc.text(range, pageWidth - 15, 50, { align: "right" });
+      doc.setFontSize(7);
+      doc.setFont("helvetica", "bold");
+      doc.text("EXTRACTO MENSUAL", pageWidth - 15, 17, { align: "right" });
+      return;
+    }
     try {
       const logo = doc.__nucleoLogo;
-      if (logo?.complete && logo.naturalWidth) {
-        doc.addImage(logo, "PNG", 15, 12, 15, 15);
-      }
+      if (logo?.complete && logo.naturalWidth) doc.addImage(logo, "PNG", 15, 12, 12, 12);
     } catch (_) {}
     doc.setTextColor(...blue);
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(compact ? 16 : 20);
-    doc.text("NÚCLEO", 34, compact ? 21 : 22);
+    doc.setFontSize(16);
+    doc.text("NÚCLEO", 31, 21);
     doc.setFont("helvetica", "normal");
     doc.setFontSize(7);
     doc.setTextColor(...muted);
-    doc.text("FINANZAS PERSONALES", 34, compact ? 26 : 28);
+    doc.text("FINANZAS PERSONALES", 31, 26);
     doc.setDrawColor(...blue);
     doc.setLineWidth(0.7);
     doc.line(15, 34, pageWidth - 15, 34);
@@ -122,20 +158,24 @@ async function exportarExtractoPDF() {
   } catch (_) {}
 
   drawBrand();
-  doc.setTextColor(...ink);
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(8);
-  doc.text("EXTRACTO DE MOVIMIENTOS", 15, 43);
+  // Bloque de titular separado de la cabecera para facilitar la lectura.
+  const holderY = 65;
+  doc.setFillColor(...paper);
+  doc.setDrawColor(...line);
+  doc.roundedRect(15, holderY, pageWidth - 30, 19, 2, 2, "FD");
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(21);
-  doc.text(monthLabel.charAt(0).toUpperCase() + monthLabel.slice(1), 15, 55);
+  doc.setFontSize(7);
+  doc.setTextColor(...muted);
+  doc.text("TITULAR DEL EXTRACTO", 19, holderY + 6);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(9);
+  doc.setTextColor(...ink);
+  const holderLines = doc.splitTextToSize(S.email || "Usuario de NÚCLEO", pageWidth - 38);
+  doc.text(holderLines.slice(0, 2), 19, holderY + 12);
+  doc.setFontSize(7);
   doc.setTextColor(...muted);
-  const holderLines = doc.splitTextToSize("Titular: " + (S.email || "Usuario de NÚCLEO"), pageWidth - 30);
-  doc.text(holderLines, 15, 64);
-  const periodY = 64 + holderLines.length * 4.5 + 1;
-  doc.text("Período: " + key, 15, periodY);
+  doc.text("Generado: " + issued, pageWidth - 19, holderY + 12, { align: "right" });
+  const periodY = holderY + 19;
 
   // Tres bloques de resumen, usando los mismos cálculos de la aplicación.
   const cardY = periodY + 9, cardH = 27, gap = 4, cardW = (pageWidth - 30 - gap * 2) / 3;
