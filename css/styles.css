@@ -2099,3 +2099,13 @@ body.modal-open {
 .theme-choices{display:flex;gap:8px;flex-wrap:wrap;}
 .theme-choices button{flex:1 1 0;min-width:0;}
 .theme-choices button[aria-pressed="true"]{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 12%,var(--card));color:var(--ac);}
+
+
+/* En pantallas pequeñas, las listas usan el desplazamiento normal de la página. */
+@media (max-width: 560px) {
+  .debt-list,
+  .transaction-list {
+    max-height: none;
+    overflow: visible;
+  }
+}
