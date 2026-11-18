@@ -74,9 +74,9 @@ async function exportarExtractoPDF() {
         ? item.note.trim() + " · Deuda: " + item.title
         : "Abono a deuda: " + item.title;
     } else if (item.source === "incomeCost") {
-      description = "Costo asociado a: " + item.source;
+      description = "Costo asociado a: " + String(item.title || "").replace(/^Costo · /, "");
     } else if (item.source === "incomes") {
-      description = "Ingreso de: " + item.source;
+      description = "Ingreso de: " + item.title;
     } else {
       description = item.note?.trim()
         ? item.note.trim()
