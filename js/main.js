@@ -1,5 +1,17 @@
 // ARRANQUE: valida la sesión en Supabase, conecta la base y atiende los toques
 let started = false;
+let renderQueued = false;
+
+// Agrupa las notificaciones que llegan en el mismo frame.
+// Las ocho suscripciones pueden actualizar S antes de pintar la interfaz.
+function queueRender() {
+  if (renderQueued) return;
+  renderQueued = true;
+  requestAnimationFrame(() => {
+    renderQueued = false;
+    render();
+  });
+}
 async function start() {
   if (started) return;
   started = true;
@@ -7,7 +19,7 @@ async function start() {
   $("app").hidden = false;
   await init();
   $("loading").hidden = true;
-  render();
+  queueRender();
 }
 addEventListener("DOMContentLoaded", async () => {
   localStorage.removeItem("cd_ok");
@@ -45,7 +57,7 @@ async function init() {
   const sub = (n, k) =>
     c.collection(n).onSnapshot((s) => {
       S[k] = s.docs.map((d) => ({ id: d.id, ...d.data() }));
-      render();
+      queueRender();
     });
   sub("debts", "debts");
   sub("payments", "payments");
