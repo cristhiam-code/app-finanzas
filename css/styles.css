@@ -765,6 +765,8 @@ input, select { min-height:46px; }
 }
 :root[data-theme="dark"] { --bg:#17231e; --card:#202e26; --tx:#e5e9dd; --mu:#b1bdad; --bd:#3c4c3f; --ac:#a3c19c; --rd:#e6a183; }
 @media (max-width:720px) {
+  /* En móvil, las listas crecen con la página y evitan el doble desplazamiento. */
+  .debt-list, .transaction-list { max-height:none; overflow:visible; }
   main { padding:22px 16px 36px; }
   .cash-overview { grid-template-columns:1fr; }
   .flow-cards { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
