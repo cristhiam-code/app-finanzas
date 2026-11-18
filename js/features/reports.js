@@ -51,7 +51,7 @@ async function exportarExtractoPDF() {
     const [y, m, d] = String(value).slice(0, 10).split("-").map(Number);
     return new Date(y, m - 1, d).toLocaleDateString("es-CO", {
       day: "2-digit", month: "short", year: "numeric"
-    }).replace(/\\./g, "");
+    }).replace(/\./g, "");
   };
   const monthLabel = mLabel(key);
   const issued = new Date().toLocaleString("es-CO", {
