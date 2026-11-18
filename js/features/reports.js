@@ -1,3 +1,221 @@
+// REPORTES: resumen en pantalla y extracto bancario PDF de NÚCLEO.
+let pdfLibrariesPromise;
+
+function loadPdfLibraries() {
+  if (window.jspdf?.jsPDF && window.jspdf.jsPDF.API.autoTable) {
+    return Promise.resolve(window.jspdf.jsPDF);
+  }
+  if (pdfLibrariesPromise) return pdfLibrariesPromise;
+
+  const loadScript = (src) => new Promise((resolve, reject) => {
+    const existing = [...document.scripts].find(s => s.src === src);
+    if (existing?.dataset.loaded === "true") return resolve();
+    const script = existing || document.createElement("script");
+    script.src = src;
+    script.onload = () => { script.dataset.loaded = "true"; resolve(); };
+    script.onerror = () => reject(Error("No se pudo cargar el generador PDF. Revisa tu conexión."));
+    if (!existing) document.head.appendChild(script);
+  });
+
+  pdfLibrariesPromise = (async () => {
+    await loadScript("https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js");
+    await loadScript("https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js");
+    if (!window.jspdf?.jsPDF?.API?.autoTable) throw Error("El generador de tablas PDF no está disponible.");
+    return window.jspdf.jsPDF;
+  })().catch(error => {
+    pdfLibrariesPromise = null;
+    throw error;
+  });
+  return pdfLibrariesPromise;
+}
+
+async function exportarExtractoPDF() {
+  const key = S.viewM || mk();
+  const JsPDF = await loadPdfLibraries();
+  // Releer el estado después de cargar la librería para incluir los datos más recientes.
+  const month = Finance.month(S, key);
+  const doc = new JsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const green = [41, 77, 61];
+  const ink = [38, 61, 52];
+  const muted = [99, 115, 104];
+  const line = [220, 222, 209];
+  const paper = [255, 252, 246];
+  const money = value => new Intl.NumberFormat("es-CO", {
+    style: "currency", currency: "COP", maximumFractionDigits: 0
+  }).format(Number(value) || 0);
+  const dateLabel = value => {
+    if (!value) return "—";
+    const [y, m, d] = String(value).slice(0, 10).split("-").map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString("es-CO", {
+      day: "2-digit", month: "short", year: "numeric"
+    });
+  };
+  const monthLabel = mLabel(key);
+  const issued = new Date().toLocaleString("es-CO", {
+    day: "2-digit", month: "long", year: "numeric",
+    hour: "2-digit", minute: "2-digit"
+  });
+  const movementType = item => {
+    if (item.source === "payments") return "Pago de deuda";
+    if (item.source === "incomeCost") return "Costo asociado";
+    if (item.source === "incomes") return item.kind === "loan" ? "Préstamo recibido" : "Ingreso propio";
+    return "Gasto";
+  };
+  const rows = month.rows.map(item => [
+    dateLabel(item.date),
+    item.cat || "Sin categoría",
+    item.note || item.title || "—",
+    movementType(item),
+    (item.direction === "income" ? "+ " : "− ") + money(item.amount)
+  ]);
+
+  // Membrete con el icono de marca que ya utiliza la aplicación.
+  const drawBrand = (compact = false) => {
+    try {
+      const logo = doc.__nucleoLogo;
+      if (logo?.complete && logo.naturalWidth) {
+        doc.addImage(logo, "PNG", 15, 12, 15, 15);
+      }
+    } catch (_) {}
+    doc.setTextColor(...green);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(compact ? 16 : 20);
+    doc.text("NÚCLEO", 34, compact ? 21 : 22);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7);
+    doc.setTextColor(...muted);
+    doc.text("FINANZAS PERSONALES", 34, compact ? 26 : 28);
+    doc.setDrawColor(...green);
+    doc.setLineWidth(0.7);
+    doc.line(15, 34, pageWidth - 15, 34);
+  };
+
+  // Cargar el icono original sin impedir la descarga si no está disponible.
+  try {
+    const logo = new Image();
+    logo.src = new URL("icons/apple-touch-icon.png", document.baseURI).href;
+    await new Promise(resolve => {
+      if (logo.complete) return resolve();
+      logo.onload = resolve;
+      logo.onerror = resolve;
+    });
+    if (logo.complete && logo.naturalWidth) doc.__nucleoLogo = logo;
+  } catch (_) {}
+
+  drawBrand();
+  doc.setTextColor(...ink);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8);
+  doc.text("EXTRACTO DE MOVIMIENTOS", 15, 43);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(21);
+  doc.text(monthLabel.charAt(0).toUpperCase() + monthLabel.slice(1), 15, 53);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.setTextColor(...muted);
+  const holderLines = doc.splitTextToSize("Titular: " + (S.email || "Usuario de NÚCLEO"), pageWidth - 30);
+  doc.text(holderLines, 15, 61);
+  const periodY = 61 + holderLines.length * 4.5 + 1;
+  doc.text("Período: " + key, 15, periodY);
+
+  // Tres bloques de resumen, usando los mismos cálculos de la aplicación.
+  const cardY = periodY + 9, cardH = 25, gap = 4, cardW = (pageWidth - 30 - gap * 2) / 3;
+  const cards = [
+    { label: "INGRESOS", value: money(month.incoming), color: [53, 96, 77] },
+    { label: "GASTOS Y PAGOS", value: money(month.outgoing), color: [170, 78, 53] },
+    { label: "RESULTADO NETO", value: money(month.result), color: green }
+  ];
+  cards.forEach((card, i) => {
+    const x = 15 + i * (cardW + gap);
+    doc.setFillColor(...paper);
+    doc.setDrawColor(...line);
+    doc.roundedRect(x, cardY, cardW, cardH, 2, 2, "FD");
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7);
+    doc.setTextColor(...muted);
+    doc.text(card.label, x + 3, cardY + 7);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10);
+    doc.setTextColor(...card.color);
+    doc.text(card.value, x + 3, cardY + 17, { maxWidth: cardW - 6 });
+  });
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8);
+  doc.setTextColor(...muted);
+  const countY = cardY + cardH + 7;
+  doc.text("Movimientos incluidos: " + month.rows.length, 15, countY);
+  doc.text("Valores expresados en pesos colombianos (COP)", pageWidth - 15, countY, { align: "right" });
+  if (month.incomes.some(item => item.kind === "loan")) {
+    doc.setFontSize(7);
+    doc.text("* Los ingresos incluyen préstamos recibidos, según el resumen de NÚCLEO.", 15, countY + 4.5);
+  }
+
+  const tableStartY = countY + (month.incomes.some(item => item.kind === "loan") ? 10 : 5);
+  doc.autoTable({
+    startY: tableStartY,
+    head: [["Fecha", "Categoría", "Descripción", "Tipo", "Monto"]],
+    body: rows.length ? rows : [["—", "—", "No hay movimientos registrados en este período", "—", "—"]],
+    theme: "grid",
+    margin: { top: 39, right: 15, bottom: 19, left: 15 },
+    styles: {
+      font: "helvetica", fontSize: 8, cellPadding: 3,
+      textColor: ink, lineColor: line, lineWidth: 0.15,
+      overflow: "linebreak", valign: "middle"
+    },
+    headStyles: { fillColor: green, textColor: [255, 252, 246], fontStyle: "bold" },
+    alternateRowStyles: { fillColor: [248, 247, 240] },
+    columnStyles: {
+      0: { cellWidth: 25 },
+      1: { cellWidth: 34 },
+      2: { cellWidth: "auto" },
+      3: { cellWidth: 22 },
+      4: { cellWidth: 35, halign: "right" }
+    },
+    didParseCell(data) {
+      if (data.section === "body" && data.column.index === 3) {
+        const type = String(data.cell.raw);
+        data.cell.styles.textColor = ["Ingreso propio", "Préstamo recibido"].includes(type)
+          ? [53, 120, 78]
+          : type === "Pago de deuda" ? [82, 101, 155] : [170, 78, 53];
+        data.cell.styles.fontStyle = "bold";
+      }
+      if (data.section === "body" && data.column.index === 4) {
+        data.cell.styles.halign = "right";
+        if (String(data.cell.raw).startsWith("+")) data.cell.styles.textColor = [53, 120, 78];
+        if (String(data.cell.raw).startsWith("−")) data.cell.styles.textColor = [170, 78, 53];
+      }
+    },
+    didDrawPage(data) {
+      if (data.pageNumber > 1) drawBrand(true);
+      doc.setDrawColor(...line);
+      doc.line(15, pageHeight - 15, pageWidth - 15, pageHeight - 15);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(7);
+      doc.setTextColor(...muted);
+      doc.text("NÚCLEO Finanzas · Emitido: " + issued, 15, pageHeight - 9);
+      doc.text("Página " + data.pageNumber, pageWidth - 15, pageHeight - 9, { align: "right" });
+    }
+  });
+
+  doc.save("Nucleo_Extracto_" + key + ".pdf");
+}
+
+A.exportPdf = async () => {
+  const button = document.querySelector('[data-a="exportPdf"]');
+  if (button) { button.disabled = true; button.textContent = "Preparando PDF…"; }
+  try {
+    await exportarExtractoPDF();
+    toast("Extracto PDF generado");
+  } catch (error) {
+    toast(error.message || "No se pudo generar el PDF", "err");
+  } finally {
+    if (button) { button.disabled = false; button.textContent = "Descargar extracto PDF"; }
+  }
+};
+
 A.reporte = () => {
   const key = S.viewM || mk(), month = Finance.month(S, key);
   const categories = month.expenses.reduce((map, e) => { map[e.cat] = (map[e.cat] || 0) + e.amount; return map; }, {});
