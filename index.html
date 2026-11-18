@@ -106,5 +106,46 @@
   <script src="js/features/reports.js"></script>
   <script src="js/app/auth.js"></script>
   <script src="js/app/main.js"></script>
+
+  <!-- Actualización controlada de la PWA: no modifica sesión ni datos financieros. -->
+  <script>
+    (() => {
+      if (!("serviceWorker" in navigator)) return;
+
+      let registration;
+      let reloading = false;
+
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (reloading) return;
+        reloading = true;
+        window.location.reload();
+      });
+
+      async function checkForAppUpdate() {
+        if (!registration || !navigator.onLine) return;
+        try { await registration.update(); }
+        catch (error) { console.warn("No se pudo comprobar una actualización de NÚCLEO:", error); }
+      }
+
+      window.addEventListener("load", async () => {
+        try {
+          registration = await navigator.serviceWorker.register("./sw.js", {
+            scope: "./",
+            updateViaCache: "none"
+          });
+          await checkForAppUpdate();
+        } catch (error) {
+          console.error("No se pudo activar la actualización automática de NÚCLEO:", error);
+        }
+      });
+
+      window.addEventListener("focus", checkForAppUpdate);
+      window.addEventListener("online", checkForAppUpdate);
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) checkForAppUpdate();
+      });
+      window.setInterval(checkForAppUpdate, 10 * 60 * 1000);
+    })();
+  </script>
 </body>
 </html>
