@@ -42,15 +42,16 @@ async function exportarExtractoPDF() {
   const muted = [100, 116, 139];
   const line = [219, 226, 239];
   const paper = [248, 250, 255];
-  const money = value => new Intl.NumberFormat("es-CO", {
-    style: "currency", currency: "COP", maximumFractionDigits: 0
-  }).format(Number(value) || 0);
+  // Evita espacios no separables/símbolos Unicode que Helvetica puede dibujar mal en PDF.
+  const money = value => "$ " + new Intl.NumberFormat("es-CO", {
+    maximumFractionDigits: 0, useGrouping: true
+  }).format(Math.round(Number(value) || 0));
   const dateLabel = value => {
     if (!value) return "—";
     const [y, m, d] = String(value).slice(0, 10).split("-").map(Number);
     return new Date(y, m - 1, d).toLocaleDateString("es-CO", {
       day: "2-digit", month: "short", year: "numeric"
-    });
+    }).replace(/\\./g, "");
   };
   const monthLabel = mLabel(key);
   const issued = new Date().toLocaleString("es-CO", {
@@ -63,13 +64,32 @@ async function exportarExtractoPDF() {
     if (item.source === "incomes") return item.kind === "loan" ? "Préstamo recibido" : "Ingreso propio";
     return "Gasto";
   };
-  const rows = month.rows.map(item => [
-    dateLabel(item.date),
-    item.cat || "Sin categoría",
-    item.note || item.title || "—",
-    movementType(item),
-    (item.direction === "income" ? "+ " : "− ") + money(item.amount)
-  ]);
+  const rows = month.rows.map(item => {
+    const category = item.source === "incomes"
+      ? (item.kind === "loan" ? "Préstamo recibido" : "Ingreso propio")
+      : item.cat || "Sin categoría";
+    let description;
+    if (item.source === "payments") {
+      description = item.note?.trim()
+        ? item.note.trim() + " · Deuda: " + item.title
+        : "Abono a deuda: " + item.title;
+    } else if (item.source === "incomeCost") {
+      description = "Costo asociado a: " + item.source;
+    } else if (item.source === "incomes") {
+      description = "Ingreso de: " + item.source;
+    } else {
+      description = item.note?.trim()
+        ? item.note.trim()
+        : "Gasto registrado en " + (item.cat || "categoría sin especificar");
+    }
+    return [
+      dateLabel(item.date),
+      category,
+      description,
+      movementType(item),
+      (item.direction === "income" ? "+ " : "- ") + money(item.amount)
+    ];
+  });
 
   // Membrete con el icono de marca que ya utiliza la aplicación.
   const drawBrand = (compact = false) => {
@@ -159,23 +179,24 @@ async function exportarExtractoPDF() {
     head: [["Fecha", "Categoría", "Descripción", "Tipo", "Monto"]],
     body: rows.length ? rows : [["—", "—", "No hay movimientos registrados en este período", "—", "—"]],
     theme: "grid",
+    rowPageBreak: "avoid",
     margin: { top: 39, right: 15, bottom: 19, left: 15 },
     styles: {
-      font: "helvetica", fontSize: 8, cellPadding: 3,
+      font: "helvetica", fontSize: 7.5, cellPadding: 2.5,
       textColor: ink, lineColor: line, lineWidth: 0.15,
       overflow: "linebreak", valign: "middle"
     },
     headStyles: { fillColor: blue, textColor: [255, 255, 255], fontStyle: "bold" },
     alternateRowStyles: { fillColor: [239, 244, 255] },
     columnStyles: {
-      0: { cellWidth: 22 },
-      1: { cellWidth: 35 },
-      2: { cellWidth: 59 },
-      3: { cellWidth: 31 },
-      4: { cellWidth: 33, halign: "right" }
+      0: { cellWidth: 26, halign: "center", overflow: "ellipsize" },
+      1: { cellWidth: 34, overflow: "linebreak" },
+      2: { cellWidth: 54, overflow: "linebreak" },
+      3: { cellWidth: 34, overflow: "linebreak" },
+      4: { cellWidth: 32, halign: "right", overflow: "ellipsize" }
     },
     didParseCell(data) {
-      if (data.column.index === 4) data.cell.styles.halign = "right";
+      if (data.column.index === 4) { data.cell.styles.halign = "right"; data.cell.styles.cellPadding = { top: 2.5, right: 2, bottom: 2.5, left: 1 }; }
       if (data.section === "body" && data.column.index === 3) {
         const type = String(data.cell.raw);
         data.cell.styles.textColor = ["Ingreso propio", "Préstamo recibido"].includes(type)
