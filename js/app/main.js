@@ -1,5 +1,17 @@
 // ARRANQUE: recupera la sesión y mantiene sincronizados los datos.
 let started = false;
+let renderQueued = false;
+
+// Agrupa las notificaciones de datos para evitar reconstruir la pantalla varias veces
+// dentro del mismo ciclo del navegador.
+function queueRender() {
+  if (renderQueued) return;
+  renderQueued = true;
+  requestAnimationFrame(() => {
+    renderQueued = false;
+    queueRender();
+  });
+}
 
 async function start() {
   if (started) return;
@@ -11,7 +23,7 @@ async function start() {
   await initAdminAccess();
   await init();
   $("loading").hidden = true;
-  render();
+  queueRender();
 }
 
 addEventListener("DOMContentLoaded", async () => {
@@ -97,7 +109,7 @@ async function refreshData() {
     await S.db.refresh();
     if (S.warn) {
       S.warn = "";
-      render();
+      queueRender();
     }
   } catch (error) {
     console.error("No se pudieron sincronizar los datos:", error);
