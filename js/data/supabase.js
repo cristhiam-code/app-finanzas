@@ -77,9 +77,11 @@ async function supaDb() {
         next[row.collection][row.id] = row.data;
       }
     }
+    // No volver a dibujar la interfaz si la consulta devuelve los mismos datos.
+    const changed = JSON.stringify(snapshot) !== JSON.stringify(next);
     snapshot = next;
     S.err = "";
-    emit();
+    if (changed) emit();
     return snapshot;
   }
 
