@@ -311,3 +311,109 @@ A.reporte = () => {
 
   openModal(); $('x').onclick = () => closeForm(true);
 };
+
+
+// INFORME DE DEUDAS: saldo actual y trazabilidad de todos los pagos registrados.
+A.exportDebtPdf = async () => {
+  const button = document.querySelector('[data-a="exportDebtPdf"]');
+  if (button) { button.disabled = true; button.textContent = "Preparando informe…"; }
+  try {
+    const JsPDF = await loadPdfLibraries();
+    const debts = calc();
+    const payments = [...S.payments].sort((a, b) =>
+      a.date.localeCompare(b.date) || String(a.id).localeCompare(String(b.id))
+    );
+    const doc = new JsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+    const width = doc.internal.pageSize.getWidth();
+    const ink = [30, 41, 59], blue = [30, 58, 138], muted = [100, 116, 139];
+    const money = value => "$ " + new Intl.NumberFormat("es-CO", { maximumFractionDigits: 0 }).format(Math.round(Number(value) || 0));
+    const generated = new Date().toLocaleString("es-CO", { dateStyle: "long", timeStyle: "short" });
+    const debtName = id => S.debts.find(d => d.id === id)?.name || "Deuda archivada";
+
+    doc.setTextColor(...blue);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(20);
+    doc.text("NUCLEO FINANZAS", 14, 17);
+    doc.setFontSize(13);
+    doc.text("Informe general de deudas", 14, 26);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
+    doc.setTextColor(...muted);
+    doc.text("Generado: " + generated, width - 14, 17, { align: "right" });
+
+    const totalInitial = debts.reduce((sum, debt) => sum + Number(debt.initialAmount || 0), 0);
+    const totalCapitalPaid = debts.reduce((sum, debt) => sum + debt.cap, 0);
+    const totalBalance = debts.reduce((sum, debt) => sum + debt.bal, 0);
+    const totalInterest = payments.reduce((sum, payment) => sum + Finance.parts(payment).interest, 0);
+    const totalFees = payments.reduce((sum, payment) => sum + Finance.parts(payment).fees, 0);
+    const summary = [
+      ["Capital inicial", money(totalInitial)],
+      ["Capital abonado", money(totalCapitalPaid)],
+      ["Saldo pendiente", money(totalBalance)],
+      ["Intereses pagados", money(totalInterest)],
+      ["Otros cargos", money(totalFees)]
+    ];
+    let x = 14;
+    const cardWidth = (width - 28 - 16) / summary.length;
+    summary.forEach(([label, value]) => {
+      doc.setFillColor(246, 248, 252);
+      doc.setDrawColor(220, 226, 239);
+      doc.roundedRect(x, 33, cardWidth, 17, 2, 2, "FD");
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(7);
+      doc.setTextColor(...muted);
+      doc.text(label.toUpperCase(), x + 3, 39);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(10);
+      doc.setTextColor(...ink);
+      doc.text(value, x + 3, 46);
+      x += cardWidth + 4;
+    });
+
+    doc.autoTable({
+      startY: 56,
+      head: [["Deuda", "Capital inicial", "Capital abonado", "Saldo actual", "Interés mensual", "Pagos"]],
+      body: debts.map(debt => [
+        debt.name, money(debt.initialAmount), money(debt.cap), money(debt.bal),
+        money(debt.monthlyInterest), String(payments.filter(payment => payment.debtId === debt.id).length)
+      ]),
+      theme: "grid",
+      styles: { font: "helvetica", fontSize: 8, textColor: ink, cellPadding: 3, overflow: "linebreak" },
+      headStyles: { fillColor: blue, textColor: [255, 255, 255] },
+      columnStyles: { 0: { cellWidth: 68 }, 1: { halign: "right" }, 2: { halign: "right" }, 3: { halign: "right" }, 4: { halign: "right" }, 5: { halign: "center" } }
+    });
+
+    let nextY = doc.lastAutoTable.finalY + 10;
+    if (nextY > 175) { doc.addPage(); nextY = 18; }
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(12);
+    doc.setTextColor(...blue);
+    doc.text("Historial de pagos", 14, nextY);
+    doc.autoTable({
+      startY: nextY + 4,
+      head: [["Fecha", "Deuda", "Capital", "Intereses", "Otros cargos", "Total pagado", "Nota"]],
+      body: payments.length ? payments.map(payment => {
+        const parts = Finance.parts(payment);
+        return [payment.date, debtName(payment.debtId), money(parts.capital), money(parts.interest), money(parts.fees), money(payment.amount), payment.note || "—"];
+      }) : [["—", "Sin pagos registrados", "—", "—", "—", "—", "—"]],
+      theme: "grid",
+      styles: { font: "helvetica", fontSize: 7, textColor: ink, cellPadding: 2.5, overflow: "linebreak" },
+      headStyles: { fillColor: blue, textColor: [255, 255, 255] },
+      columnStyles: { 0: { cellWidth: 23 }, 1: { cellWidth: 48 }, 2: { halign: "right" }, 3: { halign: "right" }, 4: { halign: "right" }, 5: { halign: "right" }, 6: { cellWidth: 65 } },
+      didDrawPage: () => {
+        const page = doc.internal.getNumberOfPages();
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(7);
+        doc.setTextColor(...muted);
+        doc.text("NUCLEO Finanzas · Informe de deudas", 14, doc.internal.pageSize.getHeight() - 8);
+        doc.text("Página " + page, width - 14, doc.internal.pageSize.getHeight() - 8, { align: "right" });
+      }
+    });
+    doc.save("Nucleo_Informe_Deudas_" + today() + ".pdf");
+    toast("Informe de deudas generado");
+  } catch (error) {
+    toast(error.message || "No se pudo generar el informe", "err");
+  } finally {
+    if (button) { button.disabled = false; button.textContent = "Descargar informe PDF"; }
+  }
+};
