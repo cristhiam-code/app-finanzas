@@ -145,30 +145,37 @@ const A = {
   },
   editDebt: (i) => {
     const d = S.debts.find((x) => x.id === i);
-    form(
-      "Editar deuda",
-      [
-        { k: "name", l: "¿A quién le debes?", t: "text", v: d.name },
-        { k: "ia", l: "Capital inicial registrado (COP)", help: "Conserva la base del historial: el saldo actual descuenta los pagos de capital.", v: d.initialAmount },
-        { k: "mi", l: "Interés mensual", v: d.monthlyInterest },
-        { k: "ca", l: "Capital a pagar cada mes (sin intereses)", v: d.installmentAmount || "" },
-        { k: "tc", l: "N.º de cuotas", v: d.totalInstallments || "" },
-        { k: "dd", l: "Día del mes en que se paga (1 a 31)", v: d.dueDay || "" },
-      ],
-      async (v) => {
-        if (!v.name.trim() || !num(v.ia)) throw Error("Datos inválidos");
-        await S.db
-          .doc("debts/" + i)
-          .update({
-            name: v.name.trim(),
-            initialAmount: num(v.ia),
-            monthlyInterest: num(v.mi),
-            installmentAmount: num(v.ca) || null,
-            totalInstallments: num(v.tc) || null,
-            dueDay: Math.min(31, num(v.dd)) || null,
-          });
-      },
-    );
+    if (!d) throw Error("No encontramos esa deuda.");
+    const hasPayments = S.payments.some(payment => payment.debtId === i);
+    const fields = [
+      { k: "name", l: "¿A quién le debes?", t: "text", v: d.name,
+        help: hasPayments ? "El capital inicial está protegido porque esta deuda ya tiene pagos registrados." : "" },
+      ...(!hasPayments ? [{ k: "ia", l: "Capital inicial registrado (COP)", v: d.initialAmount }] : []),
+      { k: "mi", l: "Interés mensual (COP)", v: d.monthlyInterest || "" },
+      { k: "ca", l: "Capital a pagar cada mes (sin intereses)", v: d.installmentAmount || "" },
+      { k: "tc", l: "N.º de cuotas (opcional)", v: d.totalInstallments || "" },
+      { k: "dd", l: "Día del mes en que se paga (1 a 31)", v: d.dueDay || "" },
+    ];
+    form("Editar deuda", fields, async (v) => {
+      const name = v.name.trim();
+      const initialAmount = hasPayments ? d.initialAmount : num(v.ia);
+      const monthlyInterest = num(v.mi);
+      const installmentAmount = num(v.ca);
+      const totalInstallments = num(v.tc);
+      const dueDay = num(v.dd);
+      if (!name || !initialAmount) throw Error("El nombre y el capital inicial deben ser válidos.");
+      if (totalInstallments && !installmentAmount)
+        throw Error("Indica el capital mensual si vas a registrar el número de cuotas.");
+      if (dueDay > 31) throw Error("El día de pago debe estar entre 1 y 31.");
+      const update = {
+        name, monthlyInterest,
+        installmentAmount: installmentAmount || null,
+        totalInstallments: totalInstallments || null,
+        dueDay: dueDay || null,
+      };
+      if (!hasPayments) update.initialAmount = initialAmount;
+      await S.db.doc("debts/" + i).update(update);
+    });
   },
   delDebt: async id => {
     if (S.payments.some(p => p.debtId === id)) throw Error("Esta deuda tiene pagos. Consérvala para mantener tu historial.");
