@@ -2101,13 +2101,7 @@ body.modal-open {
 .theme-choices button[aria-pressed="true"]{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 12%,var(--card));color:var(--ac);}
 
 
-/* Extracto PDF: acción secundaria exclusiva de la vista Movimientos. */
-#app .movement-heading-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto;}
-#app .movement-export{position:relative;}
-#app .movement-export>summary{display:inline-flex;align-items:center;min-height:34px;padding:4px 9px;border:1px solid var(--bd);border-radius:10px;color:var(--tx);font-size:13px;list-style:none;cursor:pointer;}
-#app .movement-export>summary::-webkit-details-marker{display:none;}
-#app .movement-export>summary::after{content:"⌄";margin-left:7px;color:var(--mu);}
-#app .movement-export[open]{z-index:5;}
-#app .movement-export-menu{position:absolute;right:0;top:calc(100% + 6px);min-width:210px;padding:8px;border:1px solid var(--bd);border-radius:12px;background:var(--card);box-shadow:0 8px 24px #17243a20;}
-#app .movement-export-menu button{width:100%;text-align:left;white-space:nowrap;}
-@media(max-width:720px){#app .movement-heading-actions{gap:6px;}#app .movement-export-menu{right:0;}}
+/* Acciones de la vista Movimientos: reporte y descarga siempre visibles. */
+#app .movement-heading-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex:0 1 auto;flex-wrap:wrap;}
+#app .movement-heading-actions .s{white-space:nowrap;}
+@media(max-width:720px){#app .movement-heading-actions{gap:6px;}#app .movement-heading-actions .s{padding:5px 8px;font-size:11px;}}
