@@ -1,5 +1,16 @@
 // ARRANQUE: recupera la sesión y mantiene sincronizados los datos.
 let started = false;
+let renderQueued = false;
+
+// Agrupa las notificaciones recibidas en el mismo frame del navegador.
+function queueRender() {
+  if (renderQueued) return;
+  renderQueued = true;
+  requestAnimationFrame(() => {
+    renderQueued = false;
+    render();
+  });
+}
 
 async function start() {
   if (started) return;
@@ -11,7 +22,7 @@ async function start() {
   await initAdminAccess();
   await init();
   $("loading").hidden = true;
-  render();
+  queueRender();
 }
 
 addEventListener("DOMContentLoaded", async () => {
@@ -56,7 +67,7 @@ async function init() {
   S.ready = true;
   const sub = (name, key) => S.db.collection(name).onSnapshot(snapshot => {
     S[key] = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-    render();
+    queueRender();
   });
   sub("debts", "debts");
   sub("payments", "payments");
@@ -64,19 +75,19 @@ async function init() {
   sub("expenses", "expenses");
   S.db.doc("settings/budget").onSnapshot(snapshot => {
     S.budget = snapshot.exists ? snapshot.data() : {};
-    render();
+    queueRender();
   });
   S.db.doc("settings/goal").onSnapshot(snapshot => {
     S.goal = snapshot.exists ? snapshot.data().value : 0;
-    render();
+    queueRender();
   });
   S.db.doc("settings/cats").onSnapshot(snapshot => {
     S.cats = snapshot.exists && snapshot.data().list ? snapshot.data().list : null;
-    render();
+    queueRender();
   });
   S.db.doc("settings/closed").onSnapshot(snapshot => {
     S.closed = snapshot.exists ? snapshot.data() : {};
-    render();
+    queueRender();
   });
 }
 
