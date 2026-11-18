@@ -37,7 +37,7 @@ async function exportarExtractoPDF() {
   const doc = new JsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
-  const green = [41, 77, 61];
+  const blue = [30, 58, 138];
   const ink = [38, 61, 52];
   const muted = [99, 115, 104];
   const line = [220, 222, 209];
@@ -79,7 +79,7 @@ async function exportarExtractoPDF() {
         doc.addImage(logo, "PNG", 15, 12, 15, 15);
       }
     } catch (_) {}
-    doc.setTextColor(...green);
+    doc.setTextColor(...blue);
     doc.setFont("helvetica", "bold");
     doc.setFontSize(compact ? 16 : 20);
     doc.text("NÚCLEO", 34, compact ? 21 : 22);
@@ -87,7 +87,7 @@ async function exportarExtractoPDF() {
     doc.setFontSize(7);
     doc.setTextColor(...muted);
     doc.text("FINANZAS PERSONALES", 34, compact ? 26 : 28);
-    doc.setDrawColor(...green);
+    doc.setDrawColor(...blue);
     doc.setLineWidth(0.7);
     doc.line(15, 34, pageWidth - 15, 34);
   };
@@ -111,13 +111,13 @@ async function exportarExtractoPDF() {
   doc.text("EXTRACTO DE MOVIMIENTOS", 15, 43);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(21);
-  doc.text(monthLabel.charAt(0).toUpperCase() + monthLabel.slice(1), 15, 53);
+  doc.text(monthLabel.charAt(0).toUpperCase() + monthLabel.slice(1), 15, 55);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(9);
   doc.setTextColor(...muted);
   const holderLines = doc.splitTextToSize("Titular: " + (S.email || "Usuario de NÚCLEO"), pageWidth - 30);
-  doc.text(holderLines, 15, 61);
-  const periodY = 61 + holderLines.length * 4.5 + 1;
+  doc.text(holderLines, 15, 64);
+  const periodY = 64 + holderLines.length * 4.5 + 1;
   doc.text("Período: " + key, 15, periodY);
 
   // Tres bloques de resumen, usando los mismos cálculos de la aplicación.
@@ -125,7 +125,7 @@ async function exportarExtractoPDF() {
   const cards = [
     { label: "INGRESOS", value: money(month.incoming), color: [53, 96, 77] },
     { label: "GASTOS Y PAGOS", value: money(month.outgoing), color: [170, 78, 53] },
-    { label: "RESULTADO NETO", value: money(month.result), color: green }
+    { label: "RESULTADO NETO", value: money(month.result), color: blue }
   ];
   cards.forEach((card, i) => {
     const x = 15 + i * (cardW + gap);
@@ -165,16 +165,17 @@ async function exportarExtractoPDF() {
       textColor: ink, lineColor: line, lineWidth: 0.15,
       overflow: "linebreak", valign: "middle"
     },
-    headStyles: { fillColor: green, textColor: [255, 252, 246], fontStyle: "bold" },
-    alternateRowStyles: { fillColor: [248, 247, 240] },
+    headStyles: { fillColor: blue, textColor: [255, 252, 246], fontStyle: "bold" },
+    alternateRowStyles: { fillColor: [239, 244, 255] },
     columnStyles: {
-      0: { cellWidth: 25 },
-      1: { cellWidth: 34 },
-      2: { cellWidth: "auto" },
-      3: { cellWidth: 22 },
-      4: { cellWidth: 35, halign: "right" }
+      0: { cellWidth: 22 },
+      1: { cellWidth: 35 },
+      2: { cellWidth: 59 },
+      3: { cellWidth: 31 },
+      4: { cellWidth: 33, halign: "right" }
     },
     didParseCell(data) {
+      if (data.column.index === 4) data.cell.styles.halign = "right";
       if (data.section === "body" && data.column.index === 3) {
         const type = String(data.cell.raw);
         data.cell.styles.textColor = ["Ingreso propio", "Préstamo recibido"].includes(type)
