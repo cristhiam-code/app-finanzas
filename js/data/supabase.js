@@ -77,9 +77,12 @@ async function supaDb() {
         next[row.collection][row.id] = row.data;
       }
     }
+    // Los sondeos pueden devolver exactamente los mismos datos. En ese caso
+    // no notificamos a la interfaz ni provocamos un render completo innecesario.
+    const changed = JSON.stringify(snapshot) !== JSON.stringify(next);
     snapshot = next;
     S.err = "";
-    emit();
+    if (changed) emit();
     return snapshot;
   }
 
