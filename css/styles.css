@@ -1411,7 +1411,7 @@ details.panel-card { padding:15px 18px; }
   #app .flow-card strong { display:block; font-size:clamp(16px,4.5vw,21px); line-height:1.2; overflow-wrap:anywhere; }
   #app .flow-card small { font-size:10px; line-height:1.3; }
   #app .flow-marker { width:28px; height:28px; flex-basis:28px; font-size:16px; }
-  #app .mobile-bottom-nav { position:fixed; z-index:30; inset-inline:0; bottom:0; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); align-items:end; gap:2px; min-height:64px; padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px)); border-top:1px solid var(--bd); background:color-mix(in srgb,var(--card) 94%,transparent); box-shadow:0 -5px 22px #102b4b0c; backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px); }
+  #app .mobile-bottom-nav { position:fixed; z-index:30; inset-inline:0; bottom:0; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); align-items:end; gap:2px; min-height:64px; padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px)); border-top:1px solid var(--bd); background:var(--card); box-shadow:0 -3px 12px #102b4b08; }
   #app .mobile-bottom-nav button { display:flex; min-width:0; min-height:48px; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:3px 1px; border:0; border-radius:11px; background:transparent; color:var(--mu); }
   #app .mobile-bottom-nav button > span { font-size:19px; line-height:1.1; }
   #app .mobile-bottom-nav button small { max-width:100%; overflow:hidden; font-size:9px; line-height:1.2; text-overflow:ellipsis; white-space:nowrap; }
@@ -1419,7 +1419,7 @@ details.panel-card { padding:15px 18px; }
   #app .mobile-bottom-nav button.mobile-add { min-height:54px; color:#fff; transform:translateY(-7px); }
   #app .mobile-bottom-nav button.mobile-add > span { display:grid; width:48px; height:48px; place-items:center; border-radius:50%; background:#2457c5; box-shadow:0 5px 14px #2457c544; font-size:28px; }
   #app .mobile-bottom-nav button.mobile-add small { color:var(--mu); }
-  :root[data-theme="dark"] #app .mobile-bottom-nav { background:color-mix(in srgb,#111c2e 94%,transparent); }
+  :root[data-theme="dark"] #app .mobile-bottom-nav { background:var(--card); }
   #app .panel-card { padding:15px; }
   #app .commitment-strip { gap:12px; padding:14px 4px; }
   #app .commitment-strip > div { min-width:0; }
