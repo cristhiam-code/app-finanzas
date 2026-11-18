@@ -9,7 +9,7 @@ function queueRender() {
   renderQueued = true;
   requestAnimationFrame(() => {
     renderQueued = false;
-    queueRender();
+    render();
   });
 }
 async function start() {
