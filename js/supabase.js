@@ -46,10 +46,13 @@ async function supaDb() {
       if (result.status === 409) await request();
       throw Error(payload.error || 'No se pudo completar la operación.');
     }
-    snapshot = payload.data;
+    // Evita reconstruir toda la interfaz cuando el sondeo no trae cambios.
+    const nextSnapshot = payload.data || {};
+    const changed = JSON.stringify(snapshot) !== JSON.stringify(nextSnapshot);
+    snapshot = nextSnapshot;
     revision = payload.revision;
     S.err = '';
-    emit();
+    if (changed) emit();
     return payload;
   }
   await request();
