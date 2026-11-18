@@ -1,3 +1,281 @@
+// REPORTES: resumen en pantalla y extracto bancario PDF de NÚCLEO.
+let pdfLibrariesPromise;
+
+function loadPdfLibraries() {
+  if (window.jspdf?.jsPDF && window.jspdf.jsPDF.API.autoTable) {
+    return Promise.resolve(window.jspdf.jsPDF);
+  }
+  if (pdfLibrariesPromise) return pdfLibrariesPromise;
+
+  const loadScript = (src) => new Promise((resolve, reject) => {
+    const existing = [...document.scripts].find(s => s.src === src);
+    if (existing?.dataset.loaded === "true") return resolve();
+    const script = existing || document.createElement("script");
+    script.src = src;
+    script.onload = () => { script.dataset.loaded = "true"; resolve(); };
+    script.onerror = () => reject(Error("No se pudo cargar el generador PDF. Revisa tu conexión."));
+    if (!existing) document.head.appendChild(script);
+  });
+
+  pdfLibrariesPromise = (async () => {
+    await loadScript("https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js");
+    await loadScript("https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js");
+    if (!window.jspdf?.jsPDF?.API?.autoTable) throw Error("El generador de tablas PDF no está disponible.");
+    return window.jspdf.jsPDF;
+  })().catch(error => {
+    pdfLibrariesPromise = null;
+    throw error;
+  });
+  return pdfLibrariesPromise;
+}
+
+async function exportarExtractoPDF() {
+  const key = S.viewM || mk();
+  const JsPDF = await loadPdfLibraries();
+  // Releer el estado después de cargar la librería para incluir los datos más recientes.
+  const month = Finance.month(S, key);
+  const doc = new JsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const blue = [30, 58, 138];
+  const ink = [30, 41, 59];
+  const muted = [100, 116, 139];
+  const line = [219, 226, 239];
+  const paper = [248, 250, 255];
+  // Evita espacios no separables/símbolos Unicode que Helvetica puede dibujar mal en PDF.
+  const money = value => "$ " + new Intl.NumberFormat("es-CO", {
+    maximumFractionDigits: 0, useGrouping: true
+  }).format(Math.round(Number(value) || 0));
+  // Formato numérico compacto: evita que la fecha se corte en la columna.
+  const dateLabel = value => {
+    if (!value) return "—";
+    const [y, m, d] = String(value).slice(0, 10).split("-").map(Number);
+    return [String(d).padStart(2, "0"), String(m).padStart(2, "0"), String(y)].join("/");
+  };
+  const monthLabel = mLabel(key);
+  const issued = new Date().toLocaleString("es-CO", {
+    day: "2-digit", month: "long", year: "numeric",
+    hour: "2-digit", minute: "2-digit"
+  });
+  const movementType = item => {
+    if (item.source === "payments") return "Pago de deuda";
+    if (item.source === "incomeCost") return "Costo asociado";
+    if (item.source === "incomes") return item.kind === "loan" ? "Préstamo recibido" : "Ingreso propio";
+    return "Gasto";
+  };
+  const rows = month.rows.map(item => {
+    const category = item.source === "incomes"
+      ? (item.kind === "loan" ? "Préstamo recibido" : "Ingreso propio")
+      : item.cat || "Sin categoría";
+    let description;
+    if (item.source === "payments") {
+      description = item.note?.trim()
+        ? item.note.trim() + " · Deuda: " + item.title
+        : "Abono a deuda: " + item.title;
+    } else if (item.source === "incomeCost") {
+      description = "Costo de: " + String(item.title || "").replace(/^Costo · /, "");
+    } else if (item.source === "incomes") {
+      description = "Ingreso: " + item.title;
+    } else {
+      description = item.note?.trim() || "Sin descripción";
+    }
+    return [
+      dateLabel(item.date),
+      category,
+      description,
+      movementType(item),
+      (item.direction === "income" ? "+ " : "- ") + money(item.amount)
+    ];
+  });
+
+  // Cabecera institucional premium; las páginas siguientes usan un membrete compacto.
+  const drawBrand = (compact = false) => {
+    if (!compact) {
+      doc.setFillColor(...blue);
+      doc.rect(0, 0, pageWidth, 59, "F");
+      try {
+        const logo = doc.__nucleoLogo;
+        if (logo?.complete && logo.naturalWidth) doc.addImage(logo, "PNG", 15, 10, 15, 15);
+      } catch (_) {}
+      doc.setTextColor(255, 255, 255);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(20);
+      doc.text("NÚCLEO", 34, 20);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(7);
+      doc.setTextColor(220, 231, 255);
+      doc.text("FINANZAS PERSONALES", 34, 26);
+      doc.setDrawColor(100, 125, 184);
+      doc.setLineWidth(0.35);
+      doc.line(15, 32, pageWidth - 15, 32);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(7);
+      doc.setTextColor(220, 231, 255);
+      doc.text("TU ACTIVIDAD FINANCIERA", 15, 40);
+      doc.setFontSize(21);
+      doc.setTextColor(255, 255, 255);
+      doc.text(monthLabel.charAt(0).toUpperCase() + monthLabel.slice(1), 15, 50);
+      const [year, monthNumber] = key.split("-").map(Number);
+      const lastDay = new Date(year, monthNumber, 0).getDate();
+      const range = "01 – " + String(lastDay).padStart(2, "0") + " " +
+        new Date(year, monthNumber - 1, 1).toLocaleDateString("es-CO", { month: "long" }) + " " + year;
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8);
+      doc.setTextColor(220, 231, 255);
+      doc.text(range, pageWidth - 15, 50, { align: "right" });
+      doc.setFontSize(7);
+      doc.setFont("helvetica", "bold");
+      doc.text("EXTRACTO MENSUAL", pageWidth - 15, 17, { align: "right" });
+      return;
+    }
+    try {
+      const logo = doc.__nucleoLogo;
+      if (logo?.complete && logo.naturalWidth) doc.addImage(logo, "PNG", 15, 12, 12, 12);
+    } catch (_) {}
+    doc.setTextColor(...blue);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(16);
+    doc.text("NÚCLEO", 31, 21);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7);
+    doc.setTextColor(...muted);
+    doc.text("FINANZAS PERSONALES", 31, 26);
+    doc.setDrawColor(...blue);
+    doc.setLineWidth(0.7);
+    doc.line(15, 34, pageWidth - 15, 34);
+  };
+
+  // Cargar el icono original sin impedir la descarga si no está disponible.
+  try {
+    const logo = new Image();
+    logo.src = new URL("icons/apple-touch-icon.png", document.baseURI).href;
+    await new Promise(resolve => {
+      if (logo.complete) return resolve();
+      logo.onload = resolve;
+      logo.onerror = resolve;
+    });
+    if (logo.complete && logo.naturalWidth) doc.__nucleoLogo = logo;
+  } catch (_) {}
+
+  drawBrand();
+  // Bloque de titular separado de la cabecera para facilitar la lectura.
+  const holderY = 65;
+  doc.setFillColor(...paper);
+  doc.setDrawColor(...line);
+  doc.roundedRect(15, holderY, pageWidth - 30, 19, 2, 2, "FD");
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(7);
+  doc.setTextColor(...muted);
+  doc.text("TITULAR DEL EXTRACTO", 19, holderY + 6);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.setTextColor(...ink);
+  const holderLines = doc.splitTextToSize(S.email || "Usuario de NÚCLEO", pageWidth - 38);
+  doc.text(holderLines.slice(0, 2), 19, holderY + 12);
+  doc.setFontSize(7);
+  doc.setTextColor(...muted);
+  doc.text("Generado: " + issued, pageWidth - 19, holderY + 12, { align: "right" });
+  const periodY = holderY + 19;
+
+  // Tres bloques de resumen, usando los mismos cálculos de la aplicación.
+  const cardY = periodY + 9, cardH = 27, gap = 4, cardW = (pageWidth - 30 - gap * 2) / 3;
+  const cards = [
+    { label: "INGRESOS", value: money(month.incoming), color: [53, 96, 77] },
+    { label: "GASTOS Y PAGOS", value: money(month.outgoing), color: [170, 78, 53] },
+    { label: "RESULTADO NETO", value: money(month.result), color: blue }
+  ];
+  cards.forEach((card, i) => {
+    const x = 15 + i * (cardW + gap);
+    const isNet = i === 2;
+    doc.setFillColor(...(isNet ? blue : paper));
+    doc.setDrawColor(...(isNet ? blue : line));
+    doc.roundedRect(x, cardY, cardW, cardH, 2, 2, "FD");
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7);
+    doc.setTextColor(...(isNet ? [225, 233, 255] : muted));
+    doc.text(card.label, x + 3, cardY + 7);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(isNet ? 12 : 10);
+    doc.setTextColor(...(isNet ? [255, 255, 255] : card.color));
+    doc.text(card.value, x + 3, cardY + 18, { maxWidth: cardW - 6 });
+  });
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8);
+  doc.setTextColor(...muted);
+  const countY = cardY + cardH + 7;
+  doc.text("Movimientos incluidos: " + month.rows.length, 15, countY);
+  doc.text("Valores expresados en pesos colombianos (COP)", pageWidth - 15, countY, { align: "right" });
+  if (month.incomes.some(item => item.kind === "loan")) {
+    doc.setFontSize(7);
+    doc.text("* Los ingresos incluyen préstamos recibidos, según el resumen de NÚCLEO.", 15, countY + 4.5);
+  }
+
+  const tableStartY = countY + (month.incomes.some(item => item.kind === "loan") ? 10 : 5);
+  doc.autoTable({
+    startY: tableStartY,
+    head: [["Fecha", "Categoría", "Descripción", "Tipo", "Monto"]],
+    body: rows.length ? rows : [["—", "—", "No hay movimientos registrados en este período", "—", "—"]],
+    theme: "grid",
+    rowPageBreak: "avoid",
+    margin: { top: 39, right: 15, bottom: 19, left: 15 },
+    styles: {
+      font: "helvetica", fontSize: 8, cellPadding: 3,
+      textColor: ink, lineColor: line, lineWidth: 0.15,
+      overflow: "linebreak", valign: "middle"
+    },
+    headStyles: { fillColor: blue, textColor: [255, 255, 255], fontStyle: "bold" },
+    alternateRowStyles: { fillColor: [239, 244, 255] },
+    columnStyles: {
+      0: { cellWidth: 25, halign: "center", overflow: "ellipsize" },
+      1: { cellWidth: 32, overflow: "linebreak" },
+      2: { cellWidth: 59, overflow: "linebreak" },
+      3: { cellWidth: 34, overflow: "linebreak" },
+      4: { cellWidth: 30, halign: "right", overflow: "ellipsize" }
+    },
+    didParseCell(data) {
+      if (data.column.index === 4) { data.cell.styles.halign = "right"; data.cell.styles.cellPadding = { top: 2.5, right: 2, bottom: 2.5, left: 1 }; }
+      if (data.section === "body" && data.column.index === 3) {
+        const type = String(data.cell.raw);
+        data.cell.styles.textColor = ["Ingreso propio", "Préstamo recibido"].includes(type)
+          ? [53, 120, 78]
+          : type === "Pago de deuda" ? [82, 101, 155] : [170, 78, 53];
+        data.cell.styles.fontStyle = "bold";
+      }
+      if (data.section === "body" && data.column.index === 4) {
+        data.cell.styles.halign = "right";
+        if (String(data.cell.raw).startsWith("+")) data.cell.styles.textColor = [53, 120, 78];
+        if (String(data.cell.raw).startsWith("-")) data.cell.styles.textColor = [170, 78, 53];
+      }
+    },
+    didDrawPage(data) {
+      if (data.pageNumber > 1) drawBrand(true);
+      doc.setDrawColor(...line);
+      doc.line(15, pageHeight - 15, pageWidth - 15, pageHeight - 15);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(7);
+      doc.setTextColor(...muted);
+      doc.text("NÚCLEO Finanzas · Emitido: " + issued, 15, pageHeight - 9);
+      doc.text("Página " + data.pageNumber, pageWidth - 15, pageHeight - 9, { align: "right" });
+    }
+  });
+
+  doc.save("Nucleo_Extracto_" + key + ".pdf");
+}
+
+A.exportPdf = async () => {
+  const button = document.querySelector('[data-a="exportPdf"]');
+  if (button) { button.disabled = true; button.textContent = "Preparando PDF…"; }
+  try {
+    await exportarExtractoPDF();
+    toast("Extracto PDF generado");
+  } catch (error) {
+    toast(error.message || "No se pudo generar el PDF", "err");
+  } finally {
+    if (button) { button.disabled = false; button.textContent = "Descargar extracto PDF"; }
+  }
+};
+
 A.reporte = () => {
   const key = S.viewM || mk(), month = Finance.month(S, key);
   const categories = month.expenses.reduce((map, e) => { map[e.cat] = (map[e.cat] || 0) + e.amount; return map; }, {});
