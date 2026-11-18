@@ -31,8 +31,8 @@ function calc() {
         intDue,
         cuDue,
         done,
-        rate: d.monthlyInterest
-          ? (d.monthlyInterest / d.initialAmount) * 100
+        rate: d.monthlyInterest && bal > 0
+          ? (d.monthlyInterest / bal) * 100
           : 0,
       };
     });
