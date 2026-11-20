@@ -128,6 +128,13 @@ const A = {
       async (v) => {
         if (!v.name.trim() || !num(v.ia))
           throw Error("Nombre y deuda inicial son obligatorios");
+        const installmentAmount = num(v.ca);
+        const totalInstallments = num(v.tc);
+        const dueDay = num(v.dd);
+        if (totalInstallments && !installmentAmount)
+          throw Error("Indica el capital mensual si vas a registrar el número de cuotas.");
+        if (v.dd !== "" && (dueDay < 1 || dueDay > 31))
+          throw Error("El día de pago debe estar entre 1 y 31.");
         const mx = S.debts.reduce((m, d) => Math.max(m, d.priority || 0), 0);
         await S.db
           .doc("debts/" + recordId)
@@ -135,9 +142,9 @@ const A = {
             name: v.name.trim(),
             initialAmount: num(v.ia),
             monthlyInterest: num(v.mi),
-            installmentAmount: num(v.ca) || null,
-            totalInstallments: num(v.tc) || null,
-            dueDay: Math.min(31, num(v.dd)) || null,
+            installmentAmount: installmentAmount || null,
+            totalInstallments: totalInstallments || null,
+            dueDay: dueDay || null,
             priority: mx + 1,
           });
       },
@@ -166,7 +173,8 @@ const A = {
       if (!name || !initialAmount) throw Error("El nombre y el capital inicial deben ser válidos.");
       if (totalInstallments && !installmentAmount)
         throw Error("Indica el capital mensual si vas a registrar el número de cuotas.");
-      if (dueDay > 31) throw Error("El día de pago debe estar entre 1 y 31.");
+      if (v.dd !== "" && (dueDay < 1 || dueDay > 31))
+        throw Error("El día de pago debe estar entre 1 y 31.");
       const update = {
         name, monthlyInterest,
         installmentAmount: installmentAmount || null,

@@ -16,12 +16,14 @@ function calc() {
           act && d.installmentAmount
             ? Math.max(0, Math.min(d.installmentAmount, bal) - cuM)
             : 0;
-      const done = d.installmentAmount
-        ? Math.min(
-            d.totalInstallments || 999,
-            Math.floor(cap / d.installmentAmount),
-          )
+      const done = d.totalInstallments
+        ? (bal === 0
+            ? d.totalInstallments
+            : Math.min(d.totalInstallments, Math.floor(cap / (d.installmentAmount || Infinity))))
         : 0;
+      const remainingInstallments = d.totalInstallments
+        ? Math.max(0, d.totalInstallments - done)
+        : null;
       return {
         ...d,
         cap,
@@ -31,6 +33,7 @@ function calc() {
         intDue,
         cuDue,
         done,
+        remainingInstallments,
         rate: d.monthlyInterest && bal > 0
           ? (d.monthlyInterest / bal) * 100
           : 0,
