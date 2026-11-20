@@ -12,6 +12,7 @@ const APP_SHELL = [
   "./js/core/finance.js",
   "./js/core/calculations.js",
   "./js/data/local-storage.js",
+  "./js/data/offline-store.js",
   "./js/data/supabase.js",
   "./js/features/debt-simulator.js",
   "./js/features/monthly-plan.js",
@@ -27,11 +28,17 @@ const APP_SHELL = [
   "./icons/icon-192.png",
   "./icons/icon-512.png"
 ];
+const SUPABASE_LIB_URL = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2";
 
 self.addEventListener("install", event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(APP_SHELL))
+      .then(async cache => {
+        await cache.addAll(APP_SHELL);
+        // La librería de Supabase también debe quedar disponible para abrir una sesión ya existente offline.
+        try { await cache.add(SUPABASE_LIB_URL); }
+        catch (error) { console.warn("No se pudo precargar la librería de Supabase:", error); }
+      })
       .then(() => self.skipWaiting())
   );
 });
@@ -47,7 +54,18 @@ self.addEventListener("activate", event => {
 self.addEventListener("fetch", event => {
   const request = event.request;
   const url = new URL(request.url);
-  if (request.method !== "GET" || url.origin !== self.location.origin) return;
+  if (request.method !== "GET") return;
+  if (request.url === SUPABASE_LIB_URL) {
+    event.respondWith(caches.open(CACHE_NAME).then(async cache => {
+      const cached = await cache.match(SUPABASE_LIB_URL);
+      if (cached) return cached;
+      const response = await fetch(request);
+      if (response.ok) await cache.put(SUPABASE_LIB_URL, response.clone());
+      return response;
+    }));
+    return;
+  }
+  if (url.origin !== self.location.origin) return;
 
   // Nunca interceptar Auth, REST, Storage ni respuestas que puedan contener datos privados.
   if (/\/(auth|rest|storage|realtime)\/v1\//.test(url.pathname)) return;
