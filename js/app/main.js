@@ -56,7 +56,7 @@ addEventListener("DOMContentLoaded", async () => {
     document.body.classList.remove("auth-open");
     $("le").textContent = navigator.onLine
       ? "No pudimos validar tu sesión. Comprueba tus datos e inténtalo de nuevo."
-      : "Estás sin conexión. Conéctate a internet para abrir tus finanzas.";
+      : "No pudimos recuperar tu sesión sin conexión. Conéctate a internet e inicia sesión en este dispositivo.";
   }
 });
 
@@ -126,8 +126,10 @@ async function refreshData() {
   } catch (error) {
     console.error("No se pudieron sincronizar los datos:", error);
     S.warn = navigator.onLine
-      ? "No se pudo actualizar desde Supabase. Tus últimos datos cargados siguen visibles; revisa la conexión antes de volver a intentar."
-      : "Sin conexión. Tus últimos datos cargados siguen visibles; no registres cambios hasta recuperar internet.";
+      ? "No se pudo actualizar desde Supabase. Tus últimos datos cargados siguen visibles; los cambios pendientes se conservarán en este dispositivo."
+      : S.offlinePending
+        ? `Sin conexión: ${S.offlinePending} movimiento(s) pendiente(s). Puedes seguir registrando ingresos y gastos.`
+        : "Sin conexión. Puedes registrar ingresos y gastos; se guardarán en este dispositivo y se sincronizarán al recuperar internet.";
     scheduleRender();
   }
 }
@@ -135,7 +137,9 @@ async function refreshData() {
 addEventListener("online", refreshData);
 addEventListener("offline", () => {
   if (!S.db) return;
-  S.warn = "Sin conexión. Los datos guardados siguen protegidos en Supabase; los cambios nuevos requieren internet.";
+  S.warn = S.offlinePending
+    ? `Sin conexión: ${S.offlinePending} movimiento(s) pendiente(s). Puedes seguir registrando ingresos y gastos.`
+    : "Sin conexión. Puedes registrar ingresos y gastos; se guardarán en este dispositivo y se sincronizarán al recuperar internet.";
   scheduleRender();
 });
 document.addEventListener("visibilitychange", () => {

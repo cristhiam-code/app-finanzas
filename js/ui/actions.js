@@ -89,7 +89,7 @@ function form(title, fields, ok) {
     try {
       await ok(values);
       closeForm(true);
-      toast("Movimiento guardado");
+      toast(S.offlinePending ? "Guardado en este dispositivo · pendiente de sincronizar" : "Movimiento guardado");
     } catch (error) {
       $("form-error").textContent = error.message || "No se pudo guardar. Intenta de nuevo.";
     } finally {
