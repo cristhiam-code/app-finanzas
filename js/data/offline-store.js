@@ -3,6 +3,7 @@
   const DB_NAME = "nucleo-offline-v1", DB_VERSION = 1;
   let opening;
   function openDb() {
+    try { navigator.storage?.persist?.(); } catch {}
     if (!("indexedDB" in window)) return Promise.reject(Error("Este navegador no permite almacenamiento offline."));
     if (!opening) opening = new Promise((resolve, reject) => {
       const request = indexedDB.open(DB_NAME, DB_VERSION);
