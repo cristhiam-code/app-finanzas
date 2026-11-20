@@ -182,7 +182,32 @@ const A = {
         dueDay: dueDay || null,
       };
       if (!hasPayments) update.initialAmount = initialAmount;
-      await S.db.doc("debts/" + i).update(update);
+      try {
+        await S.db.doc("debts/" + i).update(update);
+      } catch (error) {
+        // Una respuesta de red fallida no confirma que Supabase haya rechazado la escritura.
+        // Actualiza el snapshot y verifica el registro antes de informar un fallo.
+        const networkFailure = error instanceof TypeError ||
+          /failed to fetch|fetch failed|network request|networkerror|load failed|offline/i.test(error?.message || "");
+        if (networkFailure) {
+          try {
+            await S.db.refresh();
+            const saved = S.debts.find(debt => debt.id === i);
+            const confirmed = saved &&
+              saved.name === update.name &&
+              saved.monthlyInterest === update.monthlyInterest &&
+              (saved.installmentAmount ?? null) === update.installmentAmount &&
+              (saved.totalInstallments ?? null) === update.totalInstallments &&
+              (saved.dueDay ?? null) === update.dueDay &&
+              (hasPayments || saved.initialAmount === update.initialAmount);
+            if (confirmed) return;
+          } catch (verificationError) {
+            console.warn("No se pudo verificar la edición de la deuda:", verificationError);
+          }
+          throw Error("Se interrumpió la conexión y no pudimos confirmar el guardado. Revisa la deuda antes de volver a intentarlo.");
+        }
+        throw error;
+      }
     });
   },
   delDebt: async id => {
