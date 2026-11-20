@@ -1,5 +1,15 @@
 // ARRANQUE: recupera la sesión y mantiene sincronizados los datos.
 let started = false;
+
+// Diagnóstico temporal: permite medir cada etapa del arranque en el navegador.
+async function measureStartupStage(name, task) {
+  const start = performance.now();
+  try { return await task(); }
+  finally {
+    const elapsed = Math.round(performance.now() - start);
+    console.info(`[NÚCLEO startup] ${name}: ${elapsed} ms`);
+  }
+}
 let renderFrame = 0;
 
 // Agrupa cambios simultáneos de Supabase en un solo render por frame.
@@ -18,8 +28,11 @@ async function start() {
   $("landing").hidden = true;
   $("login").hidden = true;
   $("app").hidden = false;
-  await initAdminAccess();
-  await init();
+  // Son tareas independientes: ejecutarlas en paralelo evita sumar dos esperas de red.
+  await Promise.all([
+    measureStartupStage("validación de permisos", initAdminAccess),
+    measureStartupStage("carga inicial de datos", init),
+  ]);
   $("loading").hidden = true;
   if (!S.cloud) render();
   else scheduleRender();
@@ -29,8 +42,8 @@ addEventListener("DOMContentLoaded", async () => {
   // Retira únicamente la antigua marca de acceso local; no toca datos financieros.
   localStorage.removeItem("cd_ok");
   try {
-    const client = await supaClient();
-    const { data, error } = await client.auth.getSession();
+    const client = await measureStartupStage("cliente Supabase", supaClient);
+    const { data, error } = await measureStartupStage("recuperación de sesión", () => client.auth.getSession());
     if (error) throw error;
     if (data.session) await start();
     else $("landing").hidden = false;
