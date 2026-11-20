@@ -14,6 +14,7 @@ const $ = (id) => document.getElementById(id),
     cats: null,
     cloud: false,
     err: "",
+    offlinePending: 0,
     viewM: null, // mes que se está viendo (null = el actual)
     closed: {}, // { "YYYY-MM": {at, gastos, n} } meses cerrados
   };
