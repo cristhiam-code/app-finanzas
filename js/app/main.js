@@ -126,8 +126,10 @@ async function refreshData() {
   } catch (error) {
     console.error("No se pudieron sincronizar los datos:", error);
     S.warn = navigator.onLine
-      ? "No se pudo actualizar desde Supabase. Tus últimos datos cargados siguen visibles; revisa la conexión antes de volver a intentar."
-      : "Sin conexión. Tus últimos datos cargados siguen visibles; no registres cambios hasta recuperar internet.";
+      ? "No se pudo actualizar desde Supabase. Tus últimos datos cargados siguen visibles; los cambios pendientes se conservarán en este dispositivo."
+      : S.offlinePending
+        ? `Sin conexión: ${S.offlinePending} movimiento(s) pendiente(s). Puedes seguir registrando ingresos y gastos.`
+        : "Sin conexión. Puedes registrar ingresos y gastos; se guardarán en este dispositivo y se sincronizarán al recuperar internet.";
     scheduleRender();
   }
 }
