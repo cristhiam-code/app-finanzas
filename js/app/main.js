@@ -1,5 +1,17 @@
 // ARRANQUE: recupera la sesión y mantiene sincronizados los datos.
 let started = false;
+let renderFrame = 0;
+
+// Agrupa las notificaciones de datos que llegan en el mismo ciclo de pintura.
+// Supabase emite varias colecciones por separado; la interfaz solo necesita
+// reconstruirse una vez cuando todas hayan actualizado el estado.
+function scheduleRender() {
+  if (renderFrame) return;
+  renderFrame = requestAnimationFrame(() => {
+    renderFrame = 0;
+    render();
+  });
+}
 
 async function start() {
   if (started) return;
@@ -11,7 +23,7 @@ async function start() {
   await initAdminAccess();
   await init();
   $("loading").hidden = true;
-  render();
+  scheduleRender();
 }
 
 addEventListener("DOMContentLoaded", async () => {
@@ -56,7 +68,7 @@ async function init() {
   S.ready = true;
   const sub = (name, key) => S.db.collection(name).onSnapshot(snapshot => {
     S[key] = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-    render();
+    scheduleRender();
   });
   sub("debts", "debts");
   sub("payments", "payments");
@@ -64,19 +76,19 @@ async function init() {
   sub("expenses", "expenses");
   S.db.doc("settings/budget").onSnapshot(snapshot => {
     S.budget = snapshot.exists ? snapshot.data() : {};
-    render();
+    scheduleRender();
   });
   S.db.doc("settings/goal").onSnapshot(snapshot => {
     S.goal = snapshot.exists ? snapshot.data().value : 0;
-    render();
+    scheduleRender();
   });
   S.db.doc("settings/cats").onSnapshot(snapshot => {
     S.cats = snapshot.exists && snapshot.data().list ? snapshot.data().list : null;
-    render();
+    scheduleRender();
   });
   S.db.doc("settings/closed").onSnapshot(snapshot => {
     S.closed = snapshot.exists ? snapshot.data() : {};
-    render();
+    scheduleRender();
   });
 }
 
@@ -97,14 +109,14 @@ async function refreshData() {
     await S.db.refresh();
     if (S.warn) {
       S.warn = "";
-      render();
+      scheduleRender();
     }
   } catch (error) {
     console.error("No se pudieron sincronizar los datos:", error);
     S.warn = navigator.onLine
       ? "No se pudo actualizar desde Supabase. Tus últimos datos cargados siguen visibles; revisa la conexión antes de volver a intentar."
       : "Sin conexión. Tus últimos datos cargados siguen visibles; no registres cambios hasta recuperar internet.";
-    render();
+    scheduleRender();
   }
 }
 
@@ -112,7 +124,7 @@ addEventListener("online", refreshData);
 addEventListener("offline", () => {
   if (!S.db) return;
   S.warn = "Sin conexión. Los datos guardados siguen protegidos en Supabase; los cambios nuevos requieren internet.";
-  render();
+  scheduleRender();
 });
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) refreshData();
