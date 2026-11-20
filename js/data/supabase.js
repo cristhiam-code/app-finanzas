@@ -32,7 +32,7 @@ async function supaClient() {
 }
 
 async function supaDb() {
-  if (!window.NucleoOffline) throw Error("No se pudo preparar el almacenamiento local seguro. Actualiza NÚCLEO con internet.");
+  const offlineStoreAvailable = !!window.NucleoOffline && "indexedDB" in window;
   const client = await supaClient();
   let snapshot = Object.fromEntries(SUPA_COLLECTIONS.map(name => [name, {}]));
   let pending = false, refreshPromise = null, ownerId = "";
@@ -60,13 +60,16 @@ async function supaDb() {
   }
   function emit() { listeners.slice().forEach(listener => listener.fire()); }
   async function persistLocal() {
-    if (ownerId) await NucleoOffline.saveSnapshot(ownerId, snapshot);
+    if (!offlineStoreAvailable || !ownerId) return;
+    try { await NucleoOffline.saveSnapshot(ownerId, snapshot); }
+    catch (error) { console.warn("No se pudo actualizar la copia local de NÚCLEO:", error); }
   }
   function applyOperation(operation) {
     if (operation.action === "set") snapshot[operation.collection][operation.id] = operation.value;
     if (operation.action === "delete") delete snapshot[operation.collection][operation.id];
   }
   async function applyQueuedLocally(user) {
+    if (!offlineStoreAvailable) { S.offlinePending = 0; return []; }
     const items = await NucleoOffline.listQueue(user.id);
     for (const item of items) applyOperation(item.operation);
     S.offlinePending = items.length;
@@ -124,7 +127,7 @@ async function supaDb() {
     throw Error("Operación de base de datos no reconocida.");
   }
   async function syncQueue(user) {
-    if (!navigator.onLine) return;
+    if (!offlineStoreAvailable || !navigator.onLine) return;
     const items = await NucleoOffline.listQueue(user.id);
     for (const item of items) {
       try {
@@ -155,6 +158,7 @@ async function supaDb() {
       await writeOperation(operation, user);
     } catch (error) {
       if (!isOfflineEligible(operation) || !isNetworkFailure(error)) throw error;
+      if (!offlineStoreAvailable) throw Error("No se pudo guardar sin conexión en este dispositivo. Recupera internet e inténtalo de nuevo.");
       await NucleoOffline.enqueue(user.id, operation);
       applyOperation(operation);
       S.offlinePending = await NucleoOffline.countQueue(user.id);
@@ -188,6 +192,7 @@ async function supaDb() {
       emit();
     }
   } else {
+    if (!offlineStoreAvailable) throw Error("El almacenamiento offline no está disponible en este navegador. Conéctate a internet para usar NÚCLEO.");
     const cached = await NucleoOffline.getSnapshot(user.id);
     if (!cached?.snapshot) throw Error("Este dispositivo aún no tiene una copia de tus datos. Conéctate a internet y abre NÚCLEO una vez para prepararlo.");
     snapshot = cached.snapshot;
