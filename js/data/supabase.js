@@ -42,9 +42,10 @@ async function supaDb() {
   const assertCollection = name => {
     if (!SUPA_COLLECTIONS.includes(name)) throw Error("Colección no permitida.");
   };
-  const isOfflineEligible = operation => operation &&
-    ["set", "delete"].includes(operation.action) &&
-    ["incomes", "expenses"].includes(operation.collection);
+  // Solo se encolan altas nuevas. Editar o borrar offline podría sobrescribir cambios hechos desde otro dispositivo.
+  const isOfflineEligible = operation => operation && operation.action === "set" &&
+    ["incomes", "expenses"].includes(operation.collection) &&
+    !snapshot[operation.collection]?.[operation.id];
   const isNetworkFailure = error => !navigator.onLine || error instanceof TypeError ||
     /failed to fetch|fetch failed|network request|networkerror|offline|load failed/i.test(error?.message || "");
 
