@@ -1,203 +1,223 @@
 // SUPABASE: acceso autenticado a public.app_data, protegido por RLS.
+// Offline: cache local por usuario y cola idempotente limitada a ingresos y gastos cotidianos.
 let _sbClient = null;
 let _supaLibPromise = null;
 const SUPA_COLLECTIONS = ["debts", "payments", "incomes", "expenses", "settings"];
+const SUPABASE_LIB_URL = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2";
 
 function loadSupaLib() {
   if (window.supabase) return Promise.resolve(window.supabase);
   if (!_supaLibPromise) {
     _supaLibPromise = new Promise((resolve, reject) => {
       const script = document.createElement("script");
-      script.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2";
-      script.onload = () => window.supabase
-        ? resolve(window.supabase)
-        : reject(Error("La librería de Supabase no cargó correctamente."));
-      script.onerror = () => reject(Error("No hay conexión para cargar Supabase."));
+      script.src = SUPABASE_LIB_URL;
+      script.crossOrigin = "anonymous";
+      script.onload = () => window.supabase ? resolve(window.supabase) : reject(Error("La librería de Supabase no cargó correctamente."));
+      script.onerror = () => reject(Error("No está disponible la librería local de NÚCLEO. Conéctate a internet y vuelve a abrir la aplicación."));
       document.head.appendChild(script);
-    }).catch(error => {
-      _supaLibPromise = null;
-      throw error;
-    });
+    }).catch(error => { _supaLibPromise = null; throw error; });
   }
   return _supaLibPromise;
 }
 
 async function supaClient() {
-  if (!SUPA_URL.startsWith("https://") || SUPA_KEY.length < 20) {
-    throw Error("Revisa SUPA_URL y SUPA_KEY en js/shared/config.js.");
-  }
+  if (!SUPA_URL.startsWith("https://") || SUPA_KEY.length < 20) throw Error("Revisa SUPA_URL y SUPA_KEY en js/shared/config.js.");
   if (!_sbClient) {
     const lib = await loadSupaLib();
     _sbClient = lib.createClient(SUPA_URL, SUPA_KEY, {
-      auth: {
-        autoRefreshToken: true,
-        persistSession: true,
-        detectSessionInUrl: true,
-      },
+      auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: true },
     });
   }
   return _sbClient;
 }
 
 async function supaDb() {
+  if (!window.NucleoOffline) throw Error("No se pudo preparar el almacenamiento local seguro. Actualiza NÚCLEO con internet.");
   const client = await supaClient();
   let snapshot = Object.fromEntries(SUPA_COLLECTIONS.map(name => [name, {}]));
-  let pending = false;
-  let refreshPromise = null;
+  let pending = false, refreshPromise = null, ownerId = "";
   const listeners = [];
   let queue = Promise.resolve();
 
   const assertCollection = name => {
     if (!SUPA_COLLECTIONS.includes(name)) throw Error("Colección no permitida.");
   };
+  const isOfflineEligible = operation => operation &&
+    ["set", "delete"].includes(operation.action) &&
+    ["incomes", "expenses"].includes(operation.collection);
+  const isNetworkFailure = error => !navigator.onLine || error instanceof TypeError ||
+    /failed to fetch|fetch failed|network request|networkerror|offline|load failed/i.test(error?.message || "");
 
   async function sessionUser() {
     const { data, error } = await client.auth.getSession();
     if (error) throw error;
     const user = data.session?.user;
-    if (!user?.id) throw Error("Tu sesión ya no está activa. Inicia sesión nuevamente.");
+    if (!user?.id) throw Error("Tu sesión ya no está activa. Conéctate e inicia sesión nuevamente.");
+    if (ownerId && ownerId !== user.id) throw Error("La cuenta cambió. Recarga NÚCLEO antes de continuar.");
+    ownerId = user.id;
     S.email = user.email || "";
     return user;
   }
-
-  function emit() {
-    listeners.slice().forEach(listener => listener.fire());
+  function emit() { listeners.slice().forEach(listener => listener.fire()); }
+  async function persistLocal() {
+    if (ownerId) await NucleoOffline.saveSnapshot(ownerId, snapshot);
   }
-
+  function applyOperation(operation) {
+    if (operation.action === "set") snapshot[operation.collection][operation.id] = operation.value;
+    if (operation.action === "delete") delete snapshot[operation.collection][operation.id];
+  }
+  async function applyQueuedLocally(user) {
+    const items = await NucleoOffline.listQueue(user.id);
+    for (const item of items) applyOperation(item.operation);
+    S.offlinePending = items.length;
+    await persistLocal();
+    return items;
+  }
   async function readSnapshot(user) {
-    const { data, error } = await client
-      .from("app_data")
-      .select("collection,id,data")
-      .eq("owner_id", user.id);
+    const { data, error } = await client.from("app_data").select("collection,id,data").eq("owner_id", user.id);
     if (error) throw Error(error.message || "No se pudieron leer tus datos.");
-
     const next = Object.fromEntries(SUPA_COLLECTIONS.map(name => [name, {}]));
-    for (const row of data || []) {
-      if (SUPA_COLLECTIONS.includes(row.collection)) {
-        next[row.collection][row.id] = row.data;
-      }
-    }
+    for (const row of data || []) if (SUPA_COLLECTIONS.includes(row.collection)) next[row.collection][row.id] = row.data;
     snapshot = next;
+    await applyQueuedLocally(user);
     S.err = "";
     emit();
     return snapshot;
   }
-
   async function writeOperation(operation, user) {
     if (!operation) return;
     if (operation.action === "set") {
       assertCollection(operation.collection);
       if (!operation.id) throw Error("Falta el identificador del registro.");
       const { error } = await client.from("app_data").upsert({
-        collection: operation.collection,
-        id: operation.id,
-        data: operation.value,
-        owner_id: user.id,
+        collection: operation.collection, id: operation.id, data: operation.value, owner_id: user.id,
       }, { onConflict: "owner_id,collection,id" });
       if (error) throw Error(error.message || "No se pudo guardar el registro.");
       return;
     }
     if (operation.action === "delete") {
       assertCollection(operation.collection);
-      const { error } = await client.from("app_data")
-        .delete()
-        .eq("owner_id", user.id)
-        .eq("collection", operation.collection)
-        .eq("id", operation.id);
+      const { error } = await client.from("app_data").delete()
+        .eq("owner_id", user.id).eq("collection", operation.collection).eq("id", operation.id);
       if (error) throw Error(error.message || "No se pudo eliminar el registro.");
       return;
     }
     if (operation.action === "restore") {
       const incoming = operation.value;
-      if (!incoming || typeof incoming !== "object" || Array.isArray(incoming))
-        throw Error("El archivo de respaldo no tiene un formato válido.");
+      if (!incoming || typeof incoming !== "object" || Array.isArray(incoming)) throw Error("El archivo de respaldo no tiene un formato válido.");
       const unexpected = Object.keys(incoming).filter(key => !SUPA_COLLECTIONS.includes(key));
       if (unexpected.length) throw Error("El respaldo contiene secciones no reconocidas: " + unexpected.join(", "));
-      const missing = SUPA_COLLECTIONS.filter(collection =>
-        !Object.prototype.hasOwnProperty.call(incoming, collection)
-      );
+      const missing = SUPA_COLLECTIONS.filter(collection => !Object.prototype.hasOwnProperty.call(incoming, collection));
       if (missing.length) throw Error("El respaldo está incompleto. Faltan: " + missing.join(", "));
-
       for (const collection of SUPA_COLLECTIONS) {
         const records = incoming[collection];
-        if (!records || typeof records !== "object" || Array.isArray(records))
-          throw Error("El respaldo contiene una colección inválida.");
+        if (!records || typeof records !== "object" || Array.isArray(records)) throw Error("El respaldo contiene una colección inválida.");
         for (const [id, value] of Object.entries(records)) {
           if (!id || typeof id !== "string" || !value || typeof value !== "object" || Array.isArray(value))
             throw Error("El respaldo contiene un registro inválido en " + collection + ".");
         }
       }
-
       const { error } = await client.rpc("restore_app_data", { p_snapshot: incoming });
       if (error) throw Error(error.message || "No se pudo restaurar el respaldo.");
       return;
     }
     throw Error("Operación de base de datos no reconocida.");
   }
-
+  async function syncQueue(user) {
+    if (!navigator.onLine) return;
+    const items = await NucleoOffline.listQueue(user.id);
+    for (const item of items) {
+      try {
+        await writeOperation(item.operation, user);
+        await NucleoOffline.removeQueue(item.id);
+      } catch (error) {
+        if (isNetworkFailure(error)) break;
+        S.warn = "Hay movimientos pendientes que requieren revisión. No se han eliminado del dispositivo.";
+        console.error("No se pudo sincronizar un movimiento pendiente:", error);
+        break;
+      }
+    }
+    const remaining = await NucleoOffline.countQueue(user.id);
+    S.offlinePending = remaining;
+    if (!remaining) S.warn = "";
+    else if (!navigator.onLine) S.warn = `Sin conexión: ${remaining} movimiento(s) pendiente(s) de sincronizar.`;
+    await persistLocal();
+    emit();
+  }
   async function request(operation) {
     const user = await sessionUser();
-    await writeOperation(operation, user);
-
-    if (!operation || operation.action === "restore") {
+    if (!operation) {
       await readSnapshot(user);
-    } else if (operation.action === "set") {
-      snapshot[operation.collection][operation.id] = operation.value;
-      emit();
-    } else if (operation.action === "delete") {
-      delete snapshot[operation.collection][operation.id];
-      emit();
+      await syncQueue(user);
+      return snapshot;
     }
+    try {
+      await writeOperation(operation, user);
+    } catch (error) {
+      if (!isOfflineEligible(operation) || !isNetworkFailure(error)) throw error;
+      await NucleoOffline.enqueue(user.id, operation);
+      applyOperation(operation);
+      S.offlinePending = await NucleoOffline.countQueue(user.id);
+      S.warn = `Sin conexión: movimiento guardado en este dispositivo. Pendientes de sincronizar: ${S.offlinePending}.`;
+      await persistLocal();
+      emit();
+      return snapshot;
+    }
+    applyOperation(operation);
+    await persistLocal();
+    emit();
     return snapshot;
   }
-
   const schedule = operation => {
     const next = queue.then(() => request(operation));
     queue = next.catch(() => {});
     return next;
   };
 
-  await schedule();
+  const user = await sessionUser();
+  if (navigator.onLine) {
+    try {
+      await readSnapshot(user);
+      await syncQueue(user);
+    } catch (error) {
+      const cached = await NucleoOffline.getSnapshot(user.id);
+      if (!cached?.snapshot) throw error;
+      snapshot = cached.snapshot;
+      await applyQueuedLocally(user);
+      S.warn = "No se pudo actualizar desde internet. Se muestran tus últimos datos guardados en este dispositivo.";
+      emit();
+    }
+  } else {
+    const cached = await NucleoOffline.getSnapshot(user.id);
+    if (!cached?.snapshot) throw Error("Este dispositivo aún no tiene una copia de tus datos. Conéctate a internet y abre NÚCLEO una vez para prepararlo.");
+    snapshot = cached.snapshot;
+    await applyQueuedLocally(user);
+    S.warn = S.offlinePending
+      ? `Sin conexión: tienes ${S.offlinePending} movimiento(s) pendiente(s) de sincronizar.`
+      : "Estás sin conexión. Puedes registrar ingresos y gastos; se sincronizarán al recuperar internet.";
+    emit();
+  }
 
   async function mutate(operation) {
     if (pending) throw Error("Espera a que termine el guardado anterior.");
     pending = true;
-    try {
-      await schedule(operation);
-    } finally {
-      pending = false;
-    }
+    try { await schedule(operation); }
+    finally { pending = false; }
   }
-
   function refresh() {
     if (pending) return Promise.resolve(snapshot);
-    if (!refreshPromise) {
-      refreshPromise = schedule().finally(() => {
-        refreshPromise = null;
-      });
-    }
+    if (!refreshPromise) refreshPromise = schedule().finally(() => { refreshPromise = null; });
     return refreshPromise;
   }
-
   return {
     collection: name => {
       assertCollection(name);
       return {
         onSnapshot(callback) {
-          const listener = {
-            fire: () => callback({
-              docs: Object.entries(snapshot[name] || {}).map(([id, data]) => ({
-                id,
-                data: () => data,
-              })),
-            }),
-          };
+          const listener = { fire: () => callback({ docs: Object.entries(snapshot[name] || {}).map(([id, data]) => ({ id, data: () => data })) }) };
           listeners.push(listener);
           listener.fire();
-          return () => {
-            const index = listeners.indexOf(listener);
-            if (index >= 0) listeners.splice(index, 1);
-          };
+          return () => { const index = listeners.indexOf(listener); if (index >= 0) listeners.splice(index, 1); };
         },
         async add(value) {
           const id = crypto.randomUUID();
@@ -212,38 +232,21 @@ async function supaDb() {
       if (!id) throw Error("Ruta de documento inválida.");
       return {
         set: value => mutate({ action: "set", collection, id, value }),
-        update: value => mutate({
-          action: "set",
-          collection,
-          id,
-          value: { ...(snapshot[collection]?.[id] || {}), ...value },
-        }),
+        update: value => mutate({ action: "set", collection, id, value: { ...(snapshot[collection]?.[id] || {}), ...value } }),
         delete: () => mutate({ action: "delete", collection, id }),
         onSnapshot(callback) {
-          const listener = {
-            fire: () => {
-              const value = snapshot[collection]?.[id];
-              callback({ exists: !!value, data: () => value });
-            },
-          };
+          const listener = { fire: () => { const value = snapshot[collection]?.[id]; callback({ exists: !!value, data: () => value }); } };
           listeners.push(listener);
           listener.fire();
-          return () => {
-            const index = listeners.indexOf(listener);
-            if (index >= 0) listeners.splice(index, 1);
-          };
+          return () => { const index = listeners.indexOf(listener); if (index >= 0) listeners.splice(index, 1); };
         },
       };
     },
     refresh,
-    async export() {
-      await refresh();
-      return JSON.stringify(snapshot);
-    },
+    async export() { await refresh(); return JSON.stringify(snapshot); },
     async import(text) {
       let value;
-      try { value = JSON.parse(text); }
-      catch { throw Error("El archivo de respaldo no contiene JSON válido."); }
+      try { value = JSON.parse(text); } catch { throw Error("El archivo de respaldo no contiene JSON válido."); }
       await mutate({ action: "restore", value });
     },
   };
