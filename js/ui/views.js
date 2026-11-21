@@ -1,6 +1,5 @@
 // La visibilidad solo afecta los importes de la tarjeta de deudas del resumen.
 let debtCardValuesVisible = true;
-A.toggleDebtCardValues = () => { debtCardValuesVisible = !debtCardValuesVisible; render(); };
 
 // Todas las vistas consumen el mismo flujo de ingresos y salidas.
 function render() {
