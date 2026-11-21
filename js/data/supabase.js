@@ -172,30 +172,43 @@ async function supaDb() {
     await persistLocal();
     emit();
   }
+  // Coordina escrituras, sincronización y restauración entre pestañas del mismo
+  // navegador. En navegadores sin Web Locks se bloquea la restauración para no
+  // prometer una exclusión mutua que no podemos garantizar.
+  async function withUserWriteLock(user, action, required = false) {
+    const locks = navigator.locks;
+    if (!locks?.request) {
+      if (required) throw Error("Este navegador no permite garantizar una restauración segura entre pestañas. Abre NÚCLEO en un navegador actualizado e inténtalo de nuevo.");
+      return action();
+    }
+    return locks.request(`nucleo-app-data:${user.id}`, { mode: "exclusive" }, action);
+  }
   async function request(operation) {
     const user = await sessionUser();
-    if (!operation) {
-      await readSnapshot(user);
-      await syncQueue(user);
-      return snapshot;
-    }
-    try {
-      await writeOperation(operation, user);
-    } catch (error) {
-      if (!isOfflineEligible(operation) || !isNetworkFailure(error)) throw error;
-      if (!offlineStoreAvailable) throw Error("No se pudo guardar sin conexión en este dispositivo. Recupera internet e inténtalo de nuevo.");
-      await NucleoOffline.enqueue(user.id, operation);
+    return withUserWriteLock(user, async () => {
+      if (!operation) {
+        await readSnapshot(user);
+        await syncQueue(user);
+        return snapshot;
+      }
+      try {
+        await writeOperation(operation, user);
+      } catch (error) {
+        if (!isOfflineEligible(operation) || !isNetworkFailure(error)) throw error;
+        if (!offlineStoreAvailable) throw Error("No se pudo guardar sin conexión en este dispositivo. Recupera internet e inténtalo de nuevo.");
+        await NucleoOffline.enqueue(user.id, operation);
+        applyOperation(operation);
+        S.offlinePending = await NucleoOffline.countQueue(user.id);
+        S.warn = `Sin conexión: movimiento guardado en este dispositivo. Pendientes de sincronizar: ${S.offlinePending}.`;
+        await persistLocal();
+        emit();
+        return snapshot;
+      }
       applyOperation(operation);
-      S.offlinePending = await NucleoOffline.countQueue(user.id);
-      S.warn = `Sin conexión: movimiento guardado en este dispositivo. Pendientes de sincronizar: ${S.offlinePending}.`;
       await persistLocal();
       emit();
       return snapshot;
-    }
-    applyOperation(operation);
-    await persistLocal();
-    emit();
-    return snapshot;
+    }, operation?.action === "restore");
   }
   const schedule = operation => {
     const next = queue.then(() => request(operation));
@@ -206,8 +219,10 @@ async function supaDb() {
   const user = await sessionUser();
   if (navigator.onLine) {
     try {
-      await readSnapshot(user);
-      await syncQueue(user);
+      await withUserWriteLock(user, async () => {
+        await readSnapshot(user);
+        await syncQueue(user);
+      });
     } catch (error) {
       const cached = await NucleoOffline.getSnapshot(user.id);
       if (!cached?.snapshot) throw error;
