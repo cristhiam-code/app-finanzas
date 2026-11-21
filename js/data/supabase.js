@@ -135,8 +135,18 @@ async function supaDb() {
             throw Error("El respaldo contiene un registro inválido en " + collection + ".");
         }
       }
+      // No restaurar mientras existan operaciones offline: se volverían a aplicar
+      // después del reemplazo y podrían alterar el contenido del respaldo.
+      const queued = offlineStoreAvailable ? await NucleoOffline.countQueue(user.id) : 0;
+      if (queued > 0) {
+        throw Error("No se puede restaurar mientras haya movimientos pendientes de sincronizar. Conéctate a internet y sincronízalos primero.");
+      }
       const { error } = await client.rpc("restore_app_data", { p_snapshot: incoming });
       if (error) throw Error(error.message || "No se pudo restaurar el respaldo.");
+
+      // La restauración reemplaza todas las colecciones. Volver a leer el servidor
+      // antes de emitir el resultado evita conservar el snapshot anterior en memoria.
+      await readSnapshot(user);
       return;
     }
     throw Error("Operación de base de datos no reconocida.");
