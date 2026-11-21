@@ -60,7 +60,7 @@ $("m").addEventListener("click", e => {
 });
 $("f").addEventListener("input", () => { $("f").dataset.dirty = "1"; });
 $("f").addEventListener("change", () => { $("f").dataset.dirty = "1"; });
-function form(title, fields, ok) {
+function form(title, fields, ok, successMessage = "Movimiento guardado") {
   const f = $("f");
   f.classList.remove("settings-panel", "help-panel", "category-panel", "report-panel");
   f.onclick = null;
@@ -89,7 +89,7 @@ function form(title, fields, ok) {
     try {
       await ok(values);
       closeForm(true);
-      toast(S.offlinePending ? "Guardado en este dispositivo · pendiente de sincronizar" : "Movimiento guardado");
+      toast(S.offlinePending ? "Guardado en este dispositivo · pendiente de sincronizar" : successMessage);
     } catch (error) {
       $("form-error").textContent = error.message || "No se pudo guardar. Intenta de nuevo.";
     } finally {
@@ -569,6 +569,23 @@ A.out = async () => {
   if (error) throw error;
 };
 // Panel de ajustes: opciones agrupadas, visuales y adaptables.
+A.profileEdit = async () => {
+  const client = await supaClient();
+  return form(
+    "Información personal",
+    [{ k: "name", l: "Nombre para mostrar", t: "text", v: S.profileName || "", help: "Este nombre aparece en el perfil de NÚCLEO." }],
+    async values => {
+      const name = String(values.name || "").trim().replace(/\\s+/g, " ");
+      if (name.length < 2) throw Error("Escribe un nombre de al menos 2 caracteres.");
+      if (name.length > 80) throw Error("El nombre no puede superar 80 caracteres.");
+      const { error } = await client.auth.updateUser({ data: { full_name: name } });
+      if (error) throw error;
+      S.profileName = name;
+      render();
+    },
+    "Información personal actualizada"
+  );
+};
 A.settings = () => {
   const f = $("f");
   f.classList.remove("help-panel", "category-panel", "report-panel");
@@ -584,6 +601,7 @@ A.settings = () => {
       ["refresh", "↻", "Actualizar datos", "Sincroniza la información de tu cuenta"],
     ]},
     { title: "AYUDA Y CUENTA", rows: [
+      ["profileEdit", "●", "Información personal", "Consulta y actualiza tu nombre"],
       ["help", "?", "Centro de ayuda", "Consulta cómo funciona cada módulo"],
       ...(S.isAdmin ? [["admin", "⌘", "Administración", "Herramientas de administración"]] : []),
       ["out", "↪", "Cerrar sesión", "Salir de tu cuenta en este dispositivo"],
@@ -598,7 +616,7 @@ A.settings = () => {
       <div><span class="settings-kicker">NÚCLEO FINANZAS</span><h2>Configuración</h2><p>Personaliza tu espacio y administra tu cuenta.</p></div>
       <button type="button" id="x" class="settings-close" aria-label="Cerrar configuración">×</button>
     </header>
-    <div class="settings-account"><span class="settings-avatar" aria-hidden="true">◉</span><span><strong>Tu cuenta</strong><small>${esc(S.email || "Sesión activa")}</small></span><span class="settings-account-status">Activa</span></div>
+    <div class="settings-account"><span class="settings-avatar" aria-hidden="true">◉</span><span><strong>${esc(S.profileName || "Tu cuenta")}</strong><small>${esc(S.email || "Sesión activa")}</small></span><span class="settings-account-status">Activa</span></div>
     <section class="settings-group"><h3>PERSONALIZACIÓN</h3><div class="theme-choices" role="group" aria-label="Apariencia">
       <button type="button" data-theme-choice="auto" aria-pressed="${(localStorage.getItem(THEME_KEY) || "auto") === "auto"}">Automático</button>
       <button type="button" data-theme-choice="light" aria-pressed="${localStorage.getItem(THEME_KEY) === "light"}">Claro</button>
@@ -620,7 +638,7 @@ A.settings = () => {
     const b = e.target.closest("[data-set]");
     if (!b) return;
     const action = b.dataset.set;
-    const keepsModalOpen = ["reporte", "cats", "budget", "help", "admin"].includes(action);
+    const keepsModalOpen = ["reporte", "cats", "budget", "help", "admin", "profileEdit"].includes(action);
     if (!keepsModalOpen) closeModal();
     try {
       await A[action]();
