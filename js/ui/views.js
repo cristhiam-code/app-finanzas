@@ -26,8 +26,6 @@ function render() {
       <div class="header-actions">
         <button class="quick-action quick-income" data-a="addInc"><span aria-hidden="true">＋</span> Ingreso</button>
         <button class="quick-action quick-expense" data-a="addExp"><span aria-hidden="true">－</span> Gasto</button>
-        <span class="header-divider" aria-hidden="true"></span>
-        <button class="utility-action" data-a="settings"><span aria-hidden="true">⚙</span><span class="utility-label">Ajustes</span></button>
       </div>
     </header>
     <nav class="section-nav" aria-label="Secciones">
