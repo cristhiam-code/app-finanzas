@@ -1,3 +1,6 @@
+// La visibilidad solo afecta los importes de la tarjeta de deudas del resumen.
+let debtCardValuesVisible = true;
+
 // Todas las vistas consumen el mismo flujo de ingresos y salidas.
 function render() {
   if ($('app').hidden) return;
@@ -42,13 +45,13 @@ function render() {
     ${S.err ? `<p class="notice bad" role="alert">${esc(S.err)} <button class="s" onclick="location.reload()">Reintentar</button></p>` : ''}
     ${closed ? '<p class="notice">Los movimientos de este mes están protegidos. Reabre el mes para hacer cambios.</p>' : ''}
     ${tab === 'summary' ? `<section class="cash-overview" aria-label="Resumen del mes">
-      <article class="result-card"><span class="eyebrow">RESULTADO DEL MES</span><strong class="result-value">${cop(month.result)}</strong><p>Ingresos menos gastos y pagos.</p><small>Según tus registros. No equivale a tu saldo bancario ni descuenta pagos pendientes.</small></article>
+      <article class="result-card"><span class="eyebrow">RESULTADO DEL MES</span><strong class="result-value">${cop(month.result)}</strong><p>Ingresos menos salidas.</p></article>
       <div class="flow-cards"><article class="flow-card"><span class="flow-marker income">↗</span><div><span>Ingresos</span><strong>${cop(month.incoming)}</strong><small>${month.incomes.length} entradas de dinero${month.incomes.some(i => i.kind === 'loan') ? ' · incluye préstamos' : ''}</small></div></article><article class="flow-card"><span class="flow-marker expense">↘</span><div><span>Gastos y pagos</span><strong>${cop(month.outgoing)}</strong><small>Incluye ${cop(month.debtPaid)} en pagos de deudas</small></div></article></div>
     </section>
     ${!month.rows.length ? `<section class="welcome-card"><div><h2>Empieza con un movimiento</h2><p>Registra lo que recibes y lo que pagas. Si pagas una deuda, elige esa opción dentro de Gasto.</p></div><button class="p" data-a="addInc">Registrar ingreso</button><button data-a="addExp">Registrar gasto</button></section>` : ''}
-    <section class="commitment-strip"><div><span>Deuda total actual</span><strong>${cop(balance)}</strong></div><div><span>Pagos pendientes del mes actual</span><strong>${cop(pending)}</strong></div><button data-a="tab" data-i="debts">Ver mis deudas →</button></section>
+    <section class="commitment-strip" aria-label="Resumen de deudas"><div><span>Deuda total actual</span><strong>${debtCardValuesVisible ? cop(balance) : "••••••••"}</strong></div><div><span>Pagos pendientes del mes actual</span><strong>${debtCardValuesVisible ? cop(pending) : "••••••"}</strong></div><button class="debt-visibility-toggle" type="button" data-a="toggleDebtCardValues" aria-label="${debtCardValuesVisible ? "Ocultar" : "Mostrar"} importes de deudas" title="${debtCardValuesVisible ? "Ocultar importes" : "Mostrar importes"}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${debtCardValuesVisible ? '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>' : '<path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1.2 0 2.3-.2 3.3-.6"/>'}</svg></button></section>
     ${dueHTML(debts)}
-    <section class="panel-card"><div class="panel-heading"><div><h2>Últimos movimientos</h2><p>${month.rows.length} movimientos · ${esc(mLabel(key))}</p></div><button class="s" data-a="tab" data-i="movements">Ver todos</button></div>${transactionsHTML(month.rows.slice(0, 6))}</section>
+    <section class="panel-card"><div class="panel-heading"><div><h2>Últimos movimientos</h2><p>${month.rows.length} movimientos</p></div><button class="s" data-a="tab" data-i="movements">Ver todos</button></div>${transactionsHTML(month.rows.slice(0, 6))}</section>
     <section class="dashboard-grid dashboard-charts">${expenseTrendHTML()}${expenseCategoriesHTML(month.expenses, month.outgoing)}</section>
     <details class="panel-card"><summary>Meta de ingresos y plan del mes</summary>${goalHTML(month)}${key === mk() ? planHTML(debts, month.incoming, month.outgoing) : '<p>El plan de pagos está disponible para el mes actual.</p>'}</details>` : ''}
     ${tab === 'movements' ? `<section class="panel-card"><div class="panel-heading"><div><span class="eyebrow">ENTRADAS Y SALIDAS</span><h2>Todos tus movimientos</h2><p>${month.rows.length} movimientos · ${esc(mLabel(key))}</p></div><div class="movement-heading-actions"><button class="s" data-a="reporte">Ver reporte</button><button class="s" data-a="exportPdf">Descargar extracto PDF</button></div></div>${transactionsHTML(month.rows)}</section>` : ''}
@@ -74,7 +77,7 @@ function expenseTrendHTML() {
   const key = S.viewM || mk(), [year, month] = key.split('-').map(Number);
   const months = Array.from({ length: 6 }, (_, i) => { const d = new Date(year, month - 6 + i, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; });
   const values = months.map(k => Finance.month(S, k).outgoing), max = Math.max(...values, 1);
-  return `<article class="panel-card chart-card"><div class="panel-heading"><div><h2>Cómo cambian tus salidas</h2><p>Seis meses hasta ${esc(mLabel(key))} · incluye pagos y costos</p></div></div><div class="bar-chart" role="img" aria-label="${esc(months.map((k, i) => `${mLabel(k)}: ${cop(values[i])}`).join('; '))}">${values.map((value, i) => `<div class="bar-column"><span class="bar-value" title="${cop(value)}">${compactCop(value)}</span><div class="bar-track"><i style="height:${(value === 0 ? 0 : Math.max(1, value / max * 100))}%"></i></div><small>${esc(MESES[Number(months[i].slice(5)) - 1].slice(0, 3))}</small></div>`).join('')}</div></article>`;
+  return `<article class="panel-card chart-card"><div class="panel-heading"><div><h2>Cómo cambian tus salidas</h2><p>Últimos 6 meses</p></div></div><div class="bar-chart" role="img" aria-label="${esc(months.map((k, i) => `${mLabel(k)}: ${cop(values[i])}`).join('; '))}">${values.map((value, i) => `<div class="bar-column"><span class="bar-value" title="${cop(value)}">${compactCop(value)}</span><div class="bar-track"><i style="height:${(value === 0 ? 0 : Math.max(1, value / max * 100))}%"></i></div><small>${esc(MESES[Number(months[i].slice(5)) - 1].slice(0, 3))}</small></div>`).join('')}</div></article>`;
 }
 function expenseCategoriesHTML(expenses, total) {
   const palette = ['#1746A2', '#2875D0', '#48A6E8', '#153B70', '#659BCB', '#80BFE8', '#526E99', '#A4BCD5', '#365782', '#C1D2E5'];
