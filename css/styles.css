@@ -2184,3 +2184,145 @@ body.modal-open {
 }
 /* Tarjeta azul: solo título, resultado y explicación breve. */
 #app .result-card p { margin-bottom: 0; }
+
+
+/* NÚCLEO · Desktop Premium Preview
+   Capa exclusiva para escritorio: no altera breakpoints ni reglas móviles existentes. */
+@media (min-width: 1024px) {
+  body { background: #eef3fa; }
+  main#app { width: min(100% - 64px, 1540px); margin: 0 auto; padding: 28px 0 44px; }
+  #app .dashboard { gap: 20px; }
+  #app .dashboard-header {
+    padding: 24px 28px;
+    border: 1px solid #dce6f4;
+    border-radius: 22px;
+    background: linear-gradient(118deg, #ffffff 0%, #f5f9ff 100%);
+    box-shadow: 0 10px 32px rgba(21, 55, 103, .055);
+  }
+  #app .dashboard-brand { display:flex; align-items:center; gap:14px; }
+  #app .dashboard-brand::before {
+    content:"";
+    display:block;
+    flex:0 0 48px;
+    width:48px;
+    height:48px;
+    border-radius:13px;
+    background: url("../icons/apple-touch-icon.png") center / cover no-repeat;
+    box-shadow: 0 5px 14px rgba(15, 45, 91, .14);
+  }
+  #app .dashboard-brand .brand-wordmark {
+    margin:0;
+    color:#102b53;
+    font-size:29px;
+    font-weight:800;
+    letter-spacing:-.055em;
+  }
+  #app .header-actions { gap:10px; }
+  #app .header-actions button {
+    min-height:44px;
+    border-radius:12px;
+    padding-inline:17px;
+    font-weight:700;
+    transition:transform .18s ease, box-shadow .18s ease, background .18s ease;
+  }
+  #app .header-actions button:hover { transform:translateY(-1px); box-shadow:0 6px 16px rgba(20,54,102,.10); }
+  #app .header-actions .quick-income { color:#14764f; background:#eaf8f1; border-color:#ccebdc; }
+  #app .header-actions .quick-expense { color:#fff; background:linear-gradient(135deg,#2457c5,#1674df); border-color:transparent; }
+  #app .section-nav {
+    gap:8px;
+    padding:7px;
+    border:1px solid #dce6f4;
+    border-radius:16px;
+    background:rgba(255,255,255,.92);
+    box-shadow:0 5px 18px rgba(21,55,103,.035);
+  }
+  #app .section-nav button { min-height:46px; border-radius:11px; padding-inline:22px; font-size:14px; font-weight:650; }
+  #app .section-nav button.active {
+    color:#fff;
+    background:linear-gradient(135deg,#153b78,#245fc5);
+    box-shadow:0 5px 13px rgba(36,87,197,.20);
+  }
+  #app .period-toolbar {
+    padding:0 4px;
+    align-items:center;
+  }
+  #app .period-toolbar .month-picker {
+    padding:5px 8px;
+    border:1px solid #dce6f4;
+    border-radius:13px;
+    background:#fff;
+  }
+  #app .cash-overview { grid-template-columns:minmax(0,1.12fr) minmax(0,1fr); gap:16px; }
+  #app .result-card {
+    min-height:190px;
+    justify-content:center;
+    padding:30px 34px;
+    border:1px solid rgba(255,255,255,.12);
+    border-radius:22px;
+    background:linear-gradient(120deg,#12366f 0%,#1556ad 62%,#1679df 100%);
+    box-shadow:0 12px 26px rgba(20,76,158,.18);
+  }
+  #app .result-card .eyebrow { color:#cfe3ff; letter-spacing:.14em; }
+  #app .result-card .result-value { margin:13px 0 3px; font-size:clamp(34px,3vw,48px); font-weight:800; letter-spacing:-.055em; }
+  #app .result-card p { margin:4px 0 0; color:#e5efff; font-size:14px; }
+  #app .flow-cards { grid-template-columns:1fr 1fr; gap:14px; }
+  #app .flow-card {
+    min-height:190px;
+    flex-direction:column;
+    align-items:flex-start;
+    justify-content:center;
+    gap:13px;
+    padding:24px;
+    border:1px solid #dce6f4;
+    border-radius:20px;
+    background:#fff;
+    box-shadow:0 7px 22px rgba(21,55,103,.045);
+  }
+  #app .flow-marker { width:42px; height:42px; flex-basis:42px; font-size:22px; }
+  #app .flow-card strong { margin-top:5px; color:#102b53; font-size:clamp(22px,2vw,30px); letter-spacing:-.045em; }
+  #app .flow-card small { margin-top:5px; line-height:1.45; }
+  #app .commitment-strip {
+    padding:20px 24px;
+    border:1px solid #dce6f4;
+    border-radius:18px;
+    background:#fff;
+    box-shadow:0 6px 20px rgba(21,55,103,.035);
+  }
+  #app .commitment-strip strong { color:#102b53; font-size:24px; }
+  #app .panel-card {
+    padding:25px 27px;
+    border:1px solid #dce6f4;
+    border-radius:19px;
+    background:#fff;
+    box-shadow:0 7px 24px rgba(21,55,103,.045);
+  }
+  #app .panel-heading { margin-bottom:18px; }
+  #app .panel-heading h2 { color:#122f59; font-size:21px; font-weight:750; letter-spacing:-.035em; }
+  #app .panel-heading p { color:#718198; font-size:12px; }
+  #app .dashboard-grid { gap:18px; }
+  #app .chart-card { min-height:290px; }
+  #app .bar-chart { height:205px; gap:14px; }
+  #app .bar-track { border-radius:8px 8px 3px 3px; background:#edf3fb; overflow:hidden; }
+  #app .bar-track i { border-radius:8px 8px 3px 3px; background:linear-gradient(180deg,#4a91ed,#1d58b8); }
+  #app .donut-chart { box-shadow:0 5px 16px rgba(22,64,125,.10); }
+  #app .transaction-row { padding:15px 4px; border-bottom:1px solid #edf1f7; }
+  #app .transaction-row:last-child { border-bottom:0; }
+  #app .transaction-amount { font-variant-numeric:tabular-nums; }
+  #app .app-footer { padding-top:8px; color:#8492a6; }
+  :root[data-theme="dark"] body { background:#0b1423; }
+  :root[data-theme="dark"] #app .dashboard-header,
+  :root[data-theme="dark"] #app .section-nav,
+  :root[data-theme="dark"] #app .flow-card,
+  :root[data-theme="dark"] #app .commitment-strip,
+  :root[data-theme="dark"] #app .panel-card,
+  :root[data-theme="dark"] #app .period-toolbar .month-picker {
+    background:#111f33;
+    border-color:#263a56;
+    box-shadow:0 8px 24px rgba(0,0,0,.14);
+  }
+  :root[data-theme="dark"] #app .dashboard-brand .brand-wordmark,
+  :root[data-theme="dark"] #app .flow-card strong,
+  :root[data-theme="dark"] #app .commitment-strip strong,
+  :root[data-theme="dark"] #app .panel-heading h2 { color:#e8f1ff; }
+  :root[data-theme="dark"] #app .result-card { background:linear-gradient(120deg,#102b57,#174b91 65%,#1766b7); }
+}
