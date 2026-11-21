@@ -286,10 +286,26 @@ A.rs = () => {
         "Restaurar reemplaza TODOS tus datos actuales. Primero se comprobará la sincronización y se descargará una copia de seguridad. ¿Continuar?"
       )) return;
 
-      // Resolver primero cualquier operación offline. Nunca restaurar encima
-      // de una cola pendiente que podría volver a escribir datos antiguos.
-      await S.db.refresh();
-      if (S.offlinePending > 0) {
+      // Consultar IndexedDB antes de cualquier petición de red. Si Supabase
+      // no responde, la cola local debe seguir protegiendo la restauración.
+      const pendingBeforeRefresh = await S.db.pendingCount();
+      if (pendingBeforeRefresh > 0) {
+        throw Error("Todavía hay movimientos pendientes de sincronizar. No se restauró nada. Conéctate y vuelve a intentarlo cuando la sincronización termine.");
+      }
+
+      try {
+        await S.db.refresh();
+      } catch (refreshError) {
+        // Una caída de red no debe ocultar que hay operaciones locales pendientes.
+        const pendingAfterFailure = await S.db.pendingCount();
+        if (pendingAfterFailure > 0) {
+          throw Error("Todavía hay movimientos pendientes de sincronizar. No se restauró nada. Conéctate y vuelve a intentarlo cuando la sincronización termine.");
+        }
+        throw refreshError;
+      }
+
+      const pendingAfterRefresh = await S.db.pendingCount();
+      if (pendingAfterRefresh > 0) {
         throw Error("Todavía hay movimientos pendientes de sincronizar. No se restauró nada. Conéctate y vuelve a intentarlo cuando la sincronización termine.");
       }
 
@@ -298,7 +314,8 @@ A.rs = () => {
       catch { throw Error("El archivo seleccionado no contiene JSON válido. No se modificó ningún dato."); }
 
       await A.bk();
-      if (S.offlinePending > 0) {
+      const pendingBeforeImport = await S.db.pendingCount();
+      if (pendingBeforeImport > 0) {
         throw Error("Aún hay movimientos pendientes de sincronizar. No se restauró nada.");
       }
 
