@@ -2137,3 +2137,50 @@ body.modal-open {
   #app .movement-actions button { width:36px; min-width:36px; height:36px; min-height:36px; }
   #app .commitment-strip > div:first-child strong { font-size:clamp(14px,4.2vw,18px); }
 }
+
+
+/* Resumen de deudas: dos importes y control de visibilidad compacto, sin CTA ancho. */
+#app .commitment-strip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40px;
+  align-items: center;
+  gap: 10px;
+}
+#app .commitment-strip > div { min-width: 0; }
+#app .commitment-strip > div strong {
+  min-width: 0;
+  font-size: clamp(12px, 3.8vw, 20px);
+  line-height: 1.25;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.035em;
+}
+#app .commitment-strip .debt-visibility-toggle {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  border: 1px solid var(--bd);
+  border-radius: 12px;
+  color: var(--mu);
+  background: var(--card);
+}
+#app .commitment-strip .debt-visibility-toggle svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#app .commitment-strip .debt-visibility-toggle:focus-visible { outline: 2px solid var(--ac); outline-offset: 2px; }
+@media (max-width: 360px) {
+  #app .commitment-strip { gap: 6px; grid-template-columns: minmax(0,1fr) minmax(0,1fr) 36px; }
+  #app .commitment-strip .debt-visibility-toggle { width:36px; min-width:36px; height:36px; min-height:36px; }
+}
+/* Tarjeta azul: solo título, resultado y explicación breve. */
+#app .result-card p { margin-bottom: 0; }
