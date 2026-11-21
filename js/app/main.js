@@ -104,6 +104,8 @@ async function init() {
   });
 }
 
+A.toggleDebtCardValues = () => { debtCardValuesVisible = !debtCardValuesVisible; render(); };
+
 $("app").onclick = async event => {
   const target = event.target.closest("[data-a]");
   if (target && (S.db || ["tab", "out"].includes(target.dataset.a))) {
