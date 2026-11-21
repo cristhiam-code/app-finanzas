@@ -29,6 +29,14 @@ const today = () => {
   );
 };
 const mk = () => today().slice(0, 7);
+
+const compactCop = (value) => new Intl.NumberFormat("es-CO", { notation: "compact", maximumFractionDigits: 1 }).format(Number(value) || 0);
+
+const shortDate = (date) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ""))) return String(date || "");
+  const [, month, day] = date.split("-").map(Number);
+  return `${day} ${MESES[month - 1].slice(0, 3)}`;
+};
 async function sha(t) {
   const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
   return [...new Uint8Array(b)]

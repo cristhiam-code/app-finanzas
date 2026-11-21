@@ -2112,3 +2112,28 @@ body.modal-open {
   .debt-heading-actions { width:100%; justify-content:flex-start; }
   .debt-heading-actions button { flex:1 1 auto; }
 }
+
+
+/* Evolución incremental: legibilidad, acciones compactas y navegación móvil. */
+#app .commitment-strip > div { min-width: 0; }
+#app .commitment-strip > div:first-child strong { font-size: clamp(15px, 4.5vw, 23px); line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums; letter-spacing: -0.035em; }
+#app .transaction-info small { white-space: nowrap; }
+#app .transaction-info small.transaction-detail { white-space: normal; }
+#app .icon-action { display:grid; width:40px; height:40px; min-width:40px; min-height:40px; place-items:center; padding:0; border:0; border-radius:10px; background:transparent; color:var(--mu); }
+#app .icon-action svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+#app .icon-action:hover, #app .icon-action:focus-visible { background:var(--bg); color:var(--ac); }
+#app .icon-action.delete-action { color:var(--rd); }
+#app .bar-track i { min-height:0; }
+@media (max-width:720px) {
+  #app .mobile-bottom-nav { grid-template-columns:minmax(0,1fr) minmax(0,1fr) 56px minmax(0,1fr) minmax(0,1fr); gap:4px; padding-inline:8px; }
+  #app .mobile-bottom-nav button { min-width:0; padding-inline:2px; }
+  #app .mobile-bottom-nav button.mobile-add { width:56px; justify-self:center; position:relative; z-index:2; }
+  #app .movement-actions { gap:2px; }
+  #app .movement-actions button { width:34px; min-width:34px; height:34px; min-height:34px; padding:0; }
+}
+@media (max-width:360px) {
+  #app .transaction-row { grid-template-columns:28px minmax(0,1fr) auto; }
+  #app .movement-actions { grid-column:2 / -1; grid-row:2; justify-content:flex-end; }
+  #app .movement-actions button { width:36px; min-width:36px; height:36px; min-height:36px; }
+  #app .commitment-strip > div:first-child strong { font-size:clamp(14px,4.2vw,18px); }
+}
