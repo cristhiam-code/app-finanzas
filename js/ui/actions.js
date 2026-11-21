@@ -266,23 +266,48 @@ A.bk = async () => {
   a.href = u;
   a.download = "deudas-" + today() + ".json";
   a.click();
+  // El navegador gestiona la descarga; liberar la URL evita dejar memoria ocupada.
+  setTimeout(() => URL.revokeObjectURL(u), 60_000);
   ls("cd_bk", String(Date.now()));
   render();
 };
 A.rs = () => {
   const i = document.createElement("input");
   i.type = "file";
+  i.accept = ".json,application/json";
   i.onchange = async () => {
     try {
-      if (
-        !confirm(
-          "Restaurar reemplaza TODOS tus datos actuales. Antes se descargará un respaldo de lo que tienes ahora. ¿Continuar?",
-        )
-      )
-        return;
+      const file = i.files?.[0];
+      if (!file) return;
+      if (!navigator.onLine) {
+        throw Error("Para restaurar una copia necesitas conexión a internet.");
+      }
+      if (!confirm(
+        "Restaurar reemplaza TODOS tus datos actuales. Primero se comprobará la sincronización y se descargará una copia de seguridad. ¿Continuar?"
+      )) return;
+
+      // Resolver primero cualquier operación offline. Nunca restaurar encima
+      // de una cola pendiente que podría volver a escribir datos antiguos.
+      await S.db.refresh();
+      if (S.offlinePending > 0) {
+        throw Error("Todavía hay movimientos pendientes de sincronizar. No se restauró nada. Conéctate y vuelve a intentarlo cuando la sincronización termine.");
+      }
+
+      const backupText = await file.text();
+      try { JSON.parse(backupText); }
+      catch { throw Error("El archivo seleccionado no contiene JSON válido. No se modificó ningún dato."); }
+
       await A.bk();
-      await S.db.import(await i.files[0].text());
-      alert("Copia restaurada");
+      if (S.offlinePending > 0) {
+        throw Error("Aún hay movimientos pendientes de sincronizar. No se restauró nada.");
+      }
+
+      if (!confirm(
+        "Se inició la descarga del respaldo actual. Comprueba que el archivo se haya guardado en tu dispositivo. ¿Confirmas que deseas continuar y reemplazar tus datos con la copia seleccionada?"
+      )) return;
+
+      await S.db.import(backupText);
+      alert("Copia restaurada. NÚCLEO actualizó los datos desde el servidor.");
     } catch (e) {
       alert(`No se pudo restaurar la copia: ${e.message}`);
     }
