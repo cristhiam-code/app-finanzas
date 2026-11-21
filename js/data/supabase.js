@@ -31,6 +31,17 @@ async function supaClient() {
   return _sbClient;
 }
 
+function decodeProfileEntities(value) {
+  const named = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+  return String(value || "").replace(/&(#(?:x[0-9a-f]+|[0-9]+)|amp|lt|gt|quot|apos|nbsp);/gi, (match, entity) => {
+    if (entity[0] !== "#") return named[entity.toLowerCase()] ?? match;
+    const hex = entity[1]?.toLowerCase() === "x";
+    const code = Number.parseInt(entity.slice(hex ? 2 : 1), hex ? 16 : 10);
+    if (!Number.isFinite(code) || code < 0 || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)) return match;
+    try { return String.fromCodePoint(code); } catch { return match; }
+  }).replace(/\\s+/g, " ").trim();
+}
+
 async function supaDb() {
   const offlineStoreAvailable = !!window.NucleoOffline && "indexedDB" in window;
   const client = await supaClient();
@@ -58,7 +69,7 @@ async function supaDb() {
     ownerId = user.id;
     S.email = user.email || "";
     const metadata = user.user_metadata || {};
-    S.profileName = String(metadata.full_name || metadata.name || metadata.display_name || "").trim();
+    S.profileName = decodeProfileEntities(metadata.full_name || metadata.name || metadata.display_name || "");
     if (!S.profileName && S.email) S.profileName = S.email.split("@")[0];
     return user;
   }
