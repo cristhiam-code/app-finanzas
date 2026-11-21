@@ -273,6 +273,13 @@ async function supaDb() {
       };
     },
     refresh,
+    async pendingCount() {
+      const user = await sessionUser();
+      if (!offlineStoreAvailable) return 0;
+      const count = await NucleoOffline.countQueue(user.id);
+      S.offlinePending = count;
+      return count;
+    },
     async export() { await refresh(); return JSON.stringify(snapshot); },
     async import(text) {
       let value;
