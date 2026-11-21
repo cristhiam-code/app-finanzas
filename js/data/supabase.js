@@ -175,13 +175,20 @@ async function supaDb() {
   // Coordina escrituras, sincronización y restauración entre pestañas del mismo
   // navegador. En navegadores sin Web Locks se bloquea la restauración para no
   // prometer una exclusión mutua que no podemos garantizar.
-  async function withUserWriteLock(user, action, required = false) {
+  async function withUserWriteLock(user, action, required = false, failIfBusy = false) {
     const locks = navigator.locks;
     if (!locks?.request) {
       if (required) throw Error("Este navegador no permite garantizar una restauración segura entre pestañas. Abre NÚCLEO en un navegador actualizado e inténtalo de nuevo.");
       return action();
     }
-    return locks.request(`nucleo-app-data:${user.id}`, { mode: "exclusive" }, action);
+    return locks.request(
+      `nucleo-app-data:${user.id}`,
+      { mode: "exclusive", ...(failIfBusy ? { ifAvailable: true } : {}) },
+      lock => {
+        if (!lock) throw Error("Otra pestaña está guardando o restaurando datos. Espera unos segundos y vuelve a intentarlo.");
+        return action();
+      }
+    );
   }
   async function request(operation) {
     const user = await sessionUser();
@@ -208,7 +215,7 @@ async function supaDb() {
       await persistLocal();
       emit();
       return snapshot;
-    }, operation?.action === "restore");
+    }, operation?.action === "restore", !!operation && operation.action !== "restore");
   }
   const schedule = operation => {
     const next = queue.then(() => request(operation));
