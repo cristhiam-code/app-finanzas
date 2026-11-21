@@ -57,6 +57,9 @@ async function supaDb() {
     if (ownerId && ownerId !== user.id) throw Error("La cuenta cambió. Recarga NÚCLEO antes de continuar.");
     ownerId = user.id;
     S.email = user.email || "";
+    const metadata = user.user_metadata || {};
+    S.profileName = String(metadata.full_name || metadata.name || metadata.display_name || "").trim();
+    if (!S.profileName && S.email) S.profileName = S.email.split("@")[0];
     return user;
   }
   function emit() { listeners.slice().forEach(listener => listener.fire()); }

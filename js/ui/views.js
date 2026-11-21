@@ -31,7 +31,11 @@ function render() {
       </div>
     </header>
     <nav class="section-nav" aria-label="Secciones">
-      ${tabs.map(([id, label]) => `<button data-a="tab" data-i="${id}" ${tab === id ? 'aria-current="page" class="active"' : ''}>${label}</button>`).join('')}
+      <div class="desktop-sidebar-brand"><img src="icons/apple-touch-icon.png" alt="" width="42" height="42"><span>NÚCLEO</span><small>FINANZAS PERSONALES</small></div>
+      <span class="desktop-sidebar-label">MENÚ PRINCIPAL</span>
+      ${tabs.map(([id, label]) => `<button data-a="tab" data-i="${id}" ${tab === id ? 'aria-current="page" class="active"' : ''}><span class="sidebar-nav-icon" aria-hidden="true">${({summary:'⌂',movements:'⇄',debts:'◷',budget:'▤',admin:'⌘'})[id] || '•'}</span><span>${label}</span></button>`).join('')}
+      <div class="desktop-sidebar-spacer"></div>
+      <div class="desktop-profile"><span class="desktop-profile-label">PERFIL</span><strong>${esc(S.profileName || (S.email ? S.email.split('@')[0] : 'Mi cuenta'))}</strong><small>${esc(S.email || 'Cuenta personal')}</small><button data-a="settings">Ajustes de cuenta <span aria-hidden="true">→</span></button><button data-a="out">Cerrar sesión</button></div>
     </nav>
     <nav class="mobile-bottom-nav" aria-label="Navegación principal">
       <button data-a="tab" data-i="summary" ${tab === 'summary' ? 'aria-current="page" class="active"' : ''}><span aria-hidden="true">⌂</span><small>Resumen</small></button>
