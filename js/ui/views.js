@@ -36,11 +36,11 @@ function render() {
       <div class="desktop-profile"><span class="desktop-profile-label">PERFIL</span><strong>${esc(S.profileName || (S.email ? S.email.split('@')[0] : 'Mi cuenta'))}</strong><small>${esc(S.email || 'Cuenta personal')}</small><button data-a="settings">Ajustes de cuenta</button><button data-a="out">Cerrar sesión</button></div>
     </nav>
     <nav class="mobile-bottom-nav" aria-label="Navegación principal">
-      <button data-a="tab" data-i="summary" ${tab === 'summary' ? 'aria-current="page" class="active"' : ''}><span aria-hidden="true">⌂</span><small>Resumen</small></button>
-      <button data-a="tab" data-i="movements" ${tab === 'movements' ? 'aria-current="page" class="active"' : ''}><span aria-hidden="true">⇄</span><small>Movimientos</small></button>
+      <button data-a="tab" data-i="summary" ${tab === 'summary' ? 'aria-current="page" class="active"' : ''}><span class="nav-icon nav-home" aria-hidden="true">⌂</span><small>Resumen</small></button>
+      <button data-a="tab" data-i="movements" ${tab === 'movements' ? 'aria-current="page" class="active"' : ''}><span class="nav-icon nav-list" aria-hidden="true">☷</span><small>Movimientos</small></button>
       <button class="mobile-add" data-a="quickAdd" aria-label="Registrar ingreso o gasto"><span aria-hidden="true">＋</span><small>Agregar</small></button>
-      <button data-a="tab" data-i="debts" ${tab === 'debts' ? 'aria-current="page" class="active"' : ''}><span aria-hidden="true">◷</span><small>Deudas</small></button>
-      <button data-a="tab" data-i="budget" ${tab === 'budget' ? 'aria-current="page" class="active"' : ''}><span aria-hidden="true">▤</span><small>Presupuesto</small></button>
+      <button data-a="tab" data-i="debts" ${tab === 'debts' ? 'aria-current="page" class="active"' : ''}><span class="nav-icon nav-debts" aria-hidden="true">▣</span><small>Deudas</small></button>
+      <button data-a="more" aria-expanded="false" aria-controls="mobile-more-menu" ${['budget','admin'].includes(tab) ? 'class="active"' : ''}><span class="nav-icon nav-more" aria-hidden="true">•••</span><small>Más</small></button>
     </nav>
     <div class="period-toolbar desktop-period"><div class="month-picker"><button data-a="mprev" aria-label="Mes anterior">‹</button><strong>${esc(mLabel(key))}</strong><button data-a="mnext" aria-label="Mes siguiente" ${key === mk() ? 'disabled' : ''}>›</button></div><div class="period-status">${closed ? `<span>Mes cerrado</span><button class="s" data-a="open">Reabrir mes</button>` : key !== mk() ? '<button class="s" data-a="close">Cerrar mes</button>' : '<span class="live-status">Mes en curso</span>'}</div></div>
     ${S.warn ? `<p class="notice">${esc(S.warn)} <button class="s" data-a="refresh">Actualizar</button></p>` : ''}
