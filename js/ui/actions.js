@@ -327,6 +327,11 @@ A.more = () => {
     <button type="button" role="menuitem" data-a="tab" data-i="budget"><span aria-hidden="true">▤</span>Presupuesto</button>
     ${S.isAdmin ? '<button type="button" role="menuitem" data-a="tab" data-i="admin"><span aria-hidden="true">⌘</span>Administración</button>' : ""}
     <button type="button" role="menuitem" data-a="settings"><span aria-hidden="true">⚙</span>Ajustes</button>`;
+  menu.addEventListener("click", event => {
+    if (!event.target.closest("[data-a]")) return;
+    menu.remove();
+    document.querySelector('.mobile-bottom-nav [data-a="more"]')?.setAttribute("aria-expanded", "false");
+  });
   document.body.append(menu);
   document.querySelector('.mobile-bottom-nav [data-a="more"]')?.setAttribute("aria-expanded", "true");
 };
