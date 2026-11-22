@@ -32,6 +32,7 @@ $function$;
 
 revoke all on function public.lock_app_data_user_write() from public;
 revoke all on function public.lock_app_data_user_write() from anon;
+revoke all on function public.lock_app_data_user_write() from service_role;
 grant execute on function public.lock_app_data_user_write() to authenticated;
 
 drop trigger if exists app_data_serialize_user_writes on public.app_data;
@@ -109,4 +110,5 @@ $function$;
 
 revoke all on function public.restore_app_data(jsonb) from public;
 revoke all on function public.restore_app_data(jsonb) from anon;
+revoke all on function public.restore_app_data(jsonb) from service_role;
 grant execute on function public.restore_app_data(jsonb) to authenticated;
