@@ -311,6 +311,36 @@ function expenseForm(existing = null, selectedDebt = false) {
   $("field-mode").onchange = preview;
   preview();
 }
+A.more = () => {
+  const existing = $("mobile-more-menu");
+  if (existing) {
+    existing.remove();
+    document.querySelector('.mobile-bottom-nav [data-a="more"]')?.setAttribute("aria-expanded", "false");
+    return;
+  }
+  const menu = document.createElement("div");
+  menu.id = "mobile-more-menu";
+  menu.className = "mobile-more-menu";
+  menu.setAttribute("role", "menu");
+  menu.setAttribute("aria-label", "Más secciones");
+  menu.innerHTML = `
+    <button type="button" role="menuitem" data-a="tab" data-i="budget"><span aria-hidden="true">▤</span>Presupuesto</button>
+    ${S.isAdmin ? '<button type="button" role="menuitem" data-a="tab" data-i="admin"><span aria-hidden="true">⌘</span>Administración</button>' : ""}
+    <button type="button" role="menuitem" data-a="settings"><span aria-hidden="true">⚙</span>Ajustes</button>`;
+  document.body.append(menu);
+  document.querySelector('.mobile-bottom-nav [data-a="more"]')?.setAttribute("aria-expanded", "true");
+};
+document.addEventListener("click", event => {
+  const menu = $("mobile-more-menu");
+  if (!menu || menu.contains(event.target) || event.target.closest('.mobile-bottom-nav [data-a="more"]')) return;
+  menu.remove();
+  document.querySelector('.mobile-bottom-nav [data-a="more"]')?.setAttribute("aria-expanded", "false");
+});
+document.addEventListener("keydown", event => {
+  if (event.key !== "Escape") return;
+  $("mobile-more-menu")?.remove();
+  document.querySelector('.mobile-bottom-nav [data-a="more"]')?.setAttribute("aria-expanded", "false");
+});
 A.quickAdd = () => {
   const existing = $("quick-actions");
   if (existing) { existing.remove(); return; }
