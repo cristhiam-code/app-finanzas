@@ -47,6 +47,7 @@ La aplicación no utiliza un bundler para estos scripts. `index.html` los carga 
 14. `js/ui/theme.js`
 15. `js/ui/modal.js`
 16. `js/ui/actions.js`
+17. `js/ui/settings.js`
 17. `js/features/payment-reminders.js`
 18. `js/features/monthly-plan.js`
 19. `js/features/reports.js`
