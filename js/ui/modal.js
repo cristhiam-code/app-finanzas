@@ -97,3 +97,34 @@ document.addEventListener("keydown", e => {
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus(); }
   }
 });
+
+(function enableSheetSwipe() {
+  const modal = $("m"), sheet = $("f");
+  let startY = 0, dy = 0, tracking = false;
+  const HEAD = ".form-header, .settings-head, .help-head, .category-head, .report-head";
+  sheet.addEventListener("touchstart", e => {
+    if (!modal.classList.contains("o") || e.touches.length !== 1) return;
+    const onHead = !!e.target.closest(HEAD);
+    if (!onHead && sheet.scrollTop > 0) return;
+    if (!onHead && e.target.closest("input, select, textarea, button")) return;
+    startY = e.touches[0].clientY; dy = 0; tracking = true;
+  }, { passive: true });
+  sheet.addEventListener("touchmove", e => {
+    if (!tracking) return;
+    dy = e.touches[0].clientY - startY;
+    if (dy <= 0) { sheet.style.transform = ""; return; }
+    sheet.classList.add("dragging");
+    sheet.style.transform = `translateY(${dy}px)`;
+  }, { passive: true });
+  const end = () => {
+    if (!tracking) return;
+    tracking = false;
+    sheet.classList.remove("dragging");
+    const close = dy > 110;
+    sheet.style.transform = "";
+    dy = 0;
+    if (close) closeForm();
+  };
+  sheet.addEventListener("touchend", end);
+  sheet.addEventListener("touchcancel", end);
+})();
