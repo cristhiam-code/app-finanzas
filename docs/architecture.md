@@ -21,7 +21,7 @@ Documentar la arquitectura que existe actualmente y facilitar su mantenimiento s
 | `js/core/` | Estado en memoria, reglas financieras y cálculos. |
 | `js/data/` | Adaptadores de almacenamiento local, almacenamiento offline y Supabase. |
 | `js/features/` | Funciones de negocio: simulador, recordatorios, plan mensual e informes. |
-| `js/ui/` | Vistas, acciones y notificaciones de interfaz. |
+| `js/ui/` | Vistas, tema visual, ventanas/formularios, acciones y notificaciones de interfaz. |
 | `js/shared/` | Configuración, utilidades y versión compartida. |
 | `css/` | Hoja de estilos de la aplicación. |
 | `icons/` | Iconos utilizados por la aplicación y la PWA. |
@@ -44,12 +44,14 @@ La aplicación no utiliza un bundler para estos scripts. `index.html` los carga 
 11. `js/ui/notifications.js`
 12. `js/ui/views.js`
 13. `js/app/admin.js`
-14. `js/ui/actions.js`
-15. `js/features/payment-reminders.js`
-16. `js/features/monthly-plan.js`
-17. `js/features/reports.js`
-18. `js/app/auth.js`
-19. `js/app/main.js`
+14. `js/ui/theme.js`
+15. `js/ui/modal.js`
+16. `js/ui/actions.js`
+17. `js/features/payment-reminders.js`
+18. `js/features/monthly-plan.js`
+19. `js/features/reports.js`
+20. `js/app/auth.js`
+21. `js/app/main.js`
 
 Los scripts exponen funciones y objetos globales que otros archivos consumen. No cambiar el orden, convertirlos a `type="module"` ni dividirlos en módulos sin una migración planificada y pruebas de regresión.
 
