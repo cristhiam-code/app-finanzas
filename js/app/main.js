@@ -38,6 +38,9 @@ async function start() {
   else scheduleRender();
 }
 
+// La autenticación llama explícitamente al punto único de arranque.
+window.start = start;
+
 addEventListener("DOMContentLoaded", async () => {
   // Retira únicamente la antigua marca de acceso local; no toca datos financieros.
   localStorage.removeItem("cd_ok");
