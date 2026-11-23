@@ -1,4 +1,4 @@
-// FORMULARIOS DE MOVIMIENTO: ingreso, gasto cotidiano y pago de deuda.
+// FORMULARIOS DE MOVIMIENTO: ingresos, gastos, compras con tarjeta y pagos de deuda.
 const entryDate = () => (S.viewM && S.viewM !== mk() ? S.viewM + "-01" : today());
 
 function incomeForm(existing) {
@@ -9,7 +9,7 @@ function incomeForm(existing) {
     { k: "s", l: "¿De dónde viene el dinero?", t: "text", v: existing?.source, help: "Por ejemplo: salario, venta o préstamo del banco." },
     { k: "kind", l: "Tipo de ingreso", opts: [["own", "Ingreso propio"], ["loan", "Préstamo recibido"]], v: existing?.kind || "own" },
     { k: "g", l: "Dinero recibido (COP)", v: existing?.gross },
-    { k: "c", l: "Costo de generar este ingreso (COP, opcional)", v: existing?.cost || "", help: "Se cuenta una sola vez como gasto en la misma fecha. No lo registres de nuevo." },
+    { k: "c", l: "Costo de generar este ingreso (COP, opcional)", v: existing?.cost || "", help: "Si registras la venta por su utilidad neta, deja el costo en cero para no descontarlo dos veces." },
   ], async v => {
     checkOpen(v.date);
     if (existing) checkOpen(existing.date);
@@ -28,24 +28,25 @@ function expenseForm(existing = null, selectedDebt = false) {
   const ds = calc().filter(d => d.act || d.id === existing?.debtId);
   const currentDebt = typeof selectedDebt === "string" ? selectedDebt : existing?.debtId;
   const split = existing && isPayment ? Finance.parts(existing) : null;
+  const initialMode = existing?.paymentMethod === "credit_card" ? "card" : isPayment ? "debt" : "normal";
   const fields = [
-    { k: "mode", l: "¿Qué salida quieres registrar?", opts: [["normal", "Gasto cotidiano"], ["debt", "Pago de deuda"]], v: isPayment ? "debt" : "normal" },
+    { k: "mode", l: "¿Qué salida quieres registrar?", opts: [["normal", "Gasto pagado con dinero propio"], ["card", "Compra con tarjeta de crédito"], ["debt", "Pago de deuda o tarjeta"]], v: initialMode },
     { k: "date", l: "Fecha", t: "date", v: existing?.date || entryDate() },
-    { k: "a", l: "Total pagado (COP)", v: existing?.amount },
+    { k: "a", l: "Valor de la operación (COP)", v: existing?.amount },
     { k: "cat", l: "Categoría", opts: (S.cats || CATS).map(c => [c, c]), v: existing?.cat || (S.cats || CATS)[0] },
-    { k: "d", l: "¿Qué deuda pagaste?", opts: ds.length ? ds.map(d => [d.id, `${d.name} · saldo ${cop(d.bal)}`]) : [["", "Primero agrega una deuda en Deudas"]], v: currentDebt || ds[0]?.id },
-    { k: "interest", l: "Del total: intereses reales cobrados (COP)", v: split ? split.interest : (isPayment ? (ds.find(d => d.id === currentDebt)?.intDue || 0) : ""), help: "NÚCLEO propone el interés mensual estimado sobre el saldo pendiente. Confirma o ajusta el valor exacto que te cobró el acreedor. Los intereses no reducen el capital." },
+    { k: "d", l: "Tarjeta o deuda", opts: ds.length ? ds.map(d => [d.id, `${d.name} · saldo ${cop(d.bal)}`]) : [["", "Primero agrega una deuda"]], v: currentDebt || ds[0]?.id },
+    { k: "interest", l: "Del total: intereses reales cobrados (COP)", v: split ? split.interest : (isPayment ? (ds.find(d => d.id === currentDebt)?.intDue || 0) : ""), help: "Confirma el interés realmente cobrado. Los intereses no reducen el capital." },
     { k: "fees", l: "Del total: otros cargos (COP)", v: split?.fees || "" },
     { k: "note", l: "Concepto o nota (opcional)", t: "text", v: existing?.note },
   ];
-  form(existing ? "Editar gasto" : "Registrar gasto", fields, async v => {
+  form(existing ? "Editar movimiento" : "Registrar movimiento", fields, async v => {
     checkOpen(v.date);
     if (existing) checkOpen(existing.date);
     const amount = num(v.a);
-    if (!amount) throw Error("Escribe un total mayor que cero.");
+    if (!amount) throw Error("Escribe un valor mayor que cero.");
     if (v.mode === "debt") {
       const debt = calc().find(d => d.id === v.d);
-      if (!debt) throw Error("Primero agrega una deuda en la sección Deudas.");
+      if (!debt) throw Error("Selecciona una deuda válida.");
       const interest = num(v.interest), fees = num(v.fees), capital = amount - interest - fees;
       const payment = { debtId: debt.id, date: v.date, amount, type: "mixto", parts: { capital, interest, fees }, note: v.note.trim() };
       Finance.validatePayment(payment);
@@ -54,42 +55,63 @@ function expenseForm(existing = null, selectedDebt = false) {
       if (capital > available) throw Error(`El capital supera el saldo de la deuda (${cop(available)}).`);
       if (existing) await S.db.doc("payments/" + existing.id).set(payment);
       else await S.db.doc("payments/" + recordId).set(payment);
+    } else if (v.mode === "card") {
+      const debt = S.debts.find(d => d.id === v.d && d.kind === "credit_card");
+      if (!debt) throw Error("Selecciona una obligación creada como tarjeta de crédito.");
+      if (!v.cat) throw Error("Selecciona una categoría para la compra.");
+      const expense = { date: v.date, cat: v.cat, amount, note: v.note.trim(), paymentMethod: "credit_card", debtId: debt.id };
+      if (existing) await S.db.doc("expenses/" + existing.id).set(expense);
+      else await S.db.doc("expenses/" + recordId).set(expense);
     } else {
       if (!v.cat) throw Error("Agrega una categoría antes de registrar este gasto.");
-      const expense = { date: v.date, cat: v.cat, amount, note: v.note.trim() };
+      const expense = { date: v.date, cat: v.cat, amount, note: v.note.trim(), paymentMethod: "cash" };
       if (existing) await S.db.doc("expenses/" + existing.id).set(expense);
       else await S.db.doc("expenses/" + recordId).set(expense);
     }
   });
   if (existing) $("field-mode").disabled = true;
   if (existing) {
-    const fixed = document.createElement("input"); fixed.type = "hidden"; fixed.name = "mode"; fixed.value = isPayment ? "debt" : "normal"; $("f").appendChild(fixed);
+    const fixed = document.createElement("input"); fixed.type = "hidden"; fixed.name = "mode"; fixed.value = initialMode; $("f").appendChild(fixed);
   }
   function preview() {
-    const debtMode = $("field-mode").value === "debt";
+    const mode = $("field-mode").value;
+    const debtMode = mode === "debt" || mode === "card";
+    const cardMode = mode === "card";
+    const debtSelect = $("field-d");
+    const options = [...debtSelect.options];
+    for (const option of options) {
+      const debt = S.debts.find(d => d.id === option.value);
+      option.hidden = cardMode ? debt?.kind !== "credit_card" : false;
+      option.disabled = cardMode ? debt?.kind !== "credit_card" : false;
+    }
     for (const key of ["d", "interest", "fees"]) {
       const input = $("field-" + key);
-      input.hidden = !debtMode;
-      input.disabled = !debtMode;
-      $("f").querySelector(`label[for="field-${key}"]`).hidden = !debtMode;
-      if (input.nextElementSibling?.classList.contains("field-help")) input.nextElementSibling.hidden = !debtMode;
+      const visible = key === "d" ? debtMode : mode === "debt";
+      input.hidden = !visible; input.disabled = !visible;
+      $("f").querySelector(`label[for="field-${key}"]`).hidden = !visible;
+      if (input.nextElementSibling?.classList.contains("field-help")) input.nextElementSibling.hidden = !visible;
     }
-    $("field-cat").hidden = debtMode;
-    $("field-cat").disabled = debtMode;
-    $("f").querySelector('label[for="field-cat"]').hidden = debtMode;
-    let total, capital;
-    try { total = num($("field-a").value); capital = total - num($("field-interest").value) - num($("field-fees").value); }
-    catch (error) { $("form-preview").hidden = false; $("form-preview").textContent = error.message; return; }
+    $("field-cat").hidden = mode === "debt";
+    $("field-cat").disabled = mode === "debt";
+    $("f").querySelector('label[for="field-cat"]').hidden = mode === "debt";
+    const total = num($("field-a").value);
+    const interest = num($("field-interest").value), fees = num($("field-fees").value);
     $("form-preview").hidden = !debtMode;
-    $("form-preview").textContent = debtMode
-      ? `Registrarás un gasto de ${cop(total)}. Tu deuda bajará ${cop(Math.max(0, capital))}. Capital = total − intereses − cargos.${capital < 0 ? " Revisa: los intereses y cargos superan el total." : ""}`
-      : "";
+    $("form-preview").textContent = mode === "card"
+      ? "La compra se registra como gasto y aumenta el saldo de la tarjeta. No reduce tu efectivo hasta que registres el pago de la tarjeta."
+      : mode === "debt"
+        ? `Capital que reducirá la deuda: ${cop(Math.max(0, total - interest - fees))}. El pago reduce efectivo; el capital no se vuelve a contar como gasto.`
+        : "";
+    if (mode === "card" && debtSelect.value) {
+      const selected = S.debts.find(d => d.id === debtSelect.value);
+      if (selected?.kind !== "credit_card") $("form-preview").textContent = "Selecciona una tarjeta de crédito registrada en Deudas.";
+    }
   }
   $("f").oninput = preview;
   $("field-mode").onchange = preview;
   $("field-d").onchange = () => {
     const selected = calc().find(debt => debt.id === $("field-d").value);
-    if (selected) $("field-interest").value = String(Math.round(selected.intDue || 0));
+    if (selected && $("field-mode").value === "debt") $("field-interest").value = String(Math.round(selected.intDue || 0));
     preview();
   };
   preview();
