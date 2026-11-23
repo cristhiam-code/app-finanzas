@@ -22,6 +22,8 @@ const A = {
       async (v) => {
         if (!v.name.trim() || !num(v.ia))
           throw Error("Nombre y deuda inicial son obligatorios");
+        if (v.interestMode === "percentage" && num(v.rate) < 0)
+          throw Error("La tasa de interés no puede ser negativa.");
         const installmentAmount = num(v.ca);
         const totalInstallments = num(v.tc);
         const dueDay = num(v.dd);
@@ -102,6 +104,9 @@ const A = {
             const saved = S.debts.find(debt => debt.id === i);
             const confirmed = saved &&
               saved.name === update.name &&
+              (saved.interestMode || "fixed") === update.interestMode &&
+              Number(saved.interestRate || 0) === update.interestRate &&
+              (saved.interestPeriod || "monthly") === update.interestPeriod &&
               saved.monthlyInterest === update.monthlyInterest &&
               (saved.installmentAmount ?? null) === update.installmentAmount &&
               (saved.totalInstallments ?? null) === update.totalInstallments &&
