@@ -47,13 +47,13 @@ A.help = () => {
     <header class="help-head"><div><span class="settings-kicker">NÚCLEO FINANZAS</span><h2>Centro de ayuda</h2><p>Guía rápida para empezar a usar NÚCLEO.</p></div><button type="button" id="x" class="settings-close" aria-label="Cerrar centro de ayuda">×</button></header>
     <div class="help-content">
     <h3>1. Registra tus ingresos</h3>
-    <p>En <strong>+ Ingreso</strong>, indica la fecha, de dónde viene el dinero, si es ingreso propio o préstamo recibido y el valor. Si generar ese ingreso tuvo un costo, regístralo allí para que se contabilice una sola vez.</p>
+    <p>En <strong>+ Ingreso</strong>, indica la fecha, la fuente y el valor. Registra como ingreso propio el dinero que ganaste. Si recibes un préstamo, selecciónalo como <strong>Préstamo recibido</strong>: aumenta el dinero disponible, pero no es una ganancia.</p>
     <h3>2. Registra tus gastos</h3>
     <p>En <strong>+ Gasto</strong>, elige gasto cotidiano o pago de deuda. Los gastos cotidianos llevan categoría. Si pagas una deuda, selecciona esa opción para separar capital, intereses y otros cargos.</p>
     <h3>3. Organiza tus deudas</h3>
     <p>En <strong>Deudas</strong>, agrega el capital que todavía debes al comenzar. No registres de nuevo pagos anteriores a ese saldo. Después registra cada abono desde <strong>Pagar</strong>; solo la parte de capital reduce el saldo pendiente.</p>
     <h3>4. Consulta tus resultados</h3>
-    <p><strong>Resumen</strong> muestra ingresos, salidas y resultado del mes. <strong>Movimientos</strong> permite revisar y editar registros. <strong>Presupuesto</strong> permite definir límites por categoría.</p>
+    <p><strong>Resumen</strong> diferencia el resultado económico del flujo de caja. El resultado económico resta los gastos, intereses y cargos, pero no resta el capital abonado a una deuda. El flujo de caja sí incluye el dinero recibido en préstamos y los pagos de capital.</p><p>Si registras una venta por su ganancia neta, no vuelvas a registrar el costo de la mercancía: evitarás descontarlo dos veces. <strong>Movimientos</strong> permite revisar y editar registros. <strong>Presupuesto</strong> permite definir límites por categoría.</p>
     <h3>5. Cambia el mes</h3>
     <p>Usa las flechas junto al mes para consultar periodos anteriores. Puedes cerrar un mes pasado para proteger sus movimientos y reabrirlo si necesitas corregir algo.</p>
     <h3>6. Protege tus datos</h3>
