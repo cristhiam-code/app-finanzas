@@ -1,3 +1,25 @@
+// Iconografía local Lucide-style: SVG inline, sin dependencias externas.
+function nucleoIcon(name) {
+  const paths = {
+    home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+    movements:'<path d="M7 7h14m0 0-4-4m4 4-4 4M17 17H3m0 0 4 4m-4-4 4-4"/>',
+    debt:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h3"/>',
+    budget:'<path d="M4 19V5m0 14h17M8 15l3-4 3 2 5-7"/>',
+    admin:'<circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1m2-10a3 3 0 1 0 0-6m1 10a5 5 0 0 1 3 5"/>',
+    more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+    add:'<path d="M12 5v14M5 12h14"/>',
+    income:'<path d="M7 17 17 7M7 7h10v10"/>',
+    expense:'<path d="M7 7 17 17M7 17h10V7"/>',
+    settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.8 3.1-.2-.1a1.8 1.8 0 0 0-1.9 0l-.2.1h-3.5l-.1-.2a1.8 1.8 0 0 0-1.6-1.1 1.8 1.8 0 0 0-1.6 1.1l-.1.2H5.3l-.1-.2a1.8 1.8 0 0 0-1.6-1.1l-.2.1-1.8-3.1.1-.1A1.8 1.8 0 0 0 2 14v-4a1.8 1.8 0 0 0-.3-1.9l-.1-.1 1.8-3.1.2.1a1.8 1.8 0 0 0 1.9 0l.2-.1H9l.1.2a1.8 1.8 0 0 0 1.6 1.1 1.8 1.8 0 0 0 1.6-1.1l.1-.2h3.5l.1.2a1.8 1.8 0 0 0 1.6 1.1l.2-.1 1.8 3.1-.1.1a1.8 1.8 0 0 0-.3 1.9z"/>',
+    chart:'<path d="M3 3v18h18M7 14l4-4 4 3 6-7"/>',
+    wallet:'<rect x="3" y="6" width="18" height="15" rx="2"/><path d="M3 10h18m-5 5h2M6 6V4a1 1 0 0 1 1-1h11"/>',
+    shield:'<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/>',
+    chevron:'<path d="m9 18 6-6-6-6"/>',
+    close:'<path d="m18 6-12 12M6 6l12 12"/>'
+  };
+  return '<svg class="lucide-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + (paths[name] || paths.chart) + '</svg>';
+}
+
 // La visibilidad solo afecta los importes de la tarjeta de deudas del resumen.
 let debtCardValuesVisible = true;
 
@@ -30,16 +52,16 @@ function render() {
     <nav class="section-nav" aria-label="Secciones">
       <div class="desktop-sidebar-brand"><img src="icons/apple-touch-icon.png" alt="" width="42" height="42"><span>NÚCLEO</span><small>FINANZAS PERSONALES</small></div>
       <span class="desktop-sidebar-label">MENÚ PRINCIPAL</span>
-      ${tabs.map(([id, label]) => `<button data-a="tab" data-i="${id}" ${tab === id ? 'aria-current="page" class="active"' : ''}><span class="sidebar-nav-icon" aria-hidden="true">${({summary:'⌂',movements:'⇄',debts:'◷',budget:'▤',admin:'⌘'})[id] || '•'}</span><span>${label}</span></button>`).join('')}
+      ${tabs.map(([id, label]) => `<button data-a="tab" data-i="${id}" ${tab === id ? 'aria-current="page" class="active"' : ''}><span class="sidebar-nav-icon" aria-hidden="true">${nucleoIcon(({summary:'home',movements:'movements',debts:'debt',budget:'budget',admin:'admin'})[id] || 'chart')}</span><span>${label}</span></button>`).join('')}
       <div class="desktop-sidebar-spacer"></div>
       <div class="desktop-profile"><span class="desktop-profile-label">PERFIL</span><strong>${esc(S.profileName || (S.email ? S.email.split('@')[0] : 'Mi cuenta'))}</strong><small>${esc(S.email || 'Cuenta personal')}</small><button data-a="settings">Ajustes de cuenta</button><button data-a="out">Cerrar sesión</button></div>
     </nav>
     <nav class="mobile-bottom-nav" aria-label="Navegación principal">
-      <button data-a="tab" data-i="summary" ${tab === 'summary' ? 'aria-current="page" class="active"' : ''}><span class="nav-icon nav-home" aria-hidden="true">⌂</span><small>Resumen</small></button>
-      <button data-a="tab" data-i="movements" ${tab === 'movements' ? 'aria-current="page" class="active"' : ''}><span class="nav-icon nav-list" aria-hidden="true">☷</span><small>Movimientos</small></button>
-      <button class="mobile-add" data-a="quickAdd" aria-label="Registrar ingreso o gasto"><span aria-hidden="true">＋</span><small>Agregar</small></button>
-      <button data-a="tab" data-i="debts" ${tab === 'debts' ? 'aria-current="page" class="active"' : ''}><span class="nav-icon nav-debts" aria-hidden="true">▣</span><small>Deudas</small></button>
-      <button data-a="more" aria-expanded="false" aria-controls="mobile-more-menu" ${['budget','admin'].includes(tab) ? 'class="active"' : ''}><span class="nav-icon nav-more" aria-hidden="true">•••</span><small>Más</small></button>
+      <button data-a="tab" data-i="summary" ${tab === 'summary' ? 'aria-current="page" class="active"' : ''}><span class="nav-icon nav-home" aria-hidden="true">${nucleoIcon("home")}</span><small>Resumen</small></button>
+      <button data-a="tab" data-i="movements" ${tab === 'movements' ? 'aria-current="page" class="active"' : ''}><span class="nav-icon nav-list" aria-hidden="true">${nucleoIcon("movements")}</span><small>Movimientos</small></button>
+      <button class="mobile-add" data-a="quickAdd" aria-label="Registrar ingreso o gasto"><span aria-hidden="true">${nucleoIcon("add")}</span><small>Agregar</small></button>
+      <button data-a="tab" data-i="debts" ${tab === 'debts' ? 'aria-current="page" class="active"' : ''}><span class="nav-icon nav-debts" aria-hidden="true">${nucleoIcon("debt")}</span><small>Deudas</small></button>
+      <button data-a="more" aria-expanded="false" aria-controls="mobile-more-menu" ${['budget','admin'].includes(tab) ? 'class="active"' : ''}><span class="nav-icon nav-more" aria-hidden="true">${nucleoIcon("more")}</span><small>Más</small></button>
     </nav>
     <div class="period-toolbar desktop-period"><div class="month-picker"><button data-a="mprev" aria-label="Mes anterior">‹</button><strong>${esc(mLabel(key))}</strong><button data-a="mnext" aria-label="Mes siguiente" ${key === mk() ? 'disabled' : ''}>›</button></div><div class="period-status">${closed ? `<span>Mes cerrado</span><button class="s" data-a="open">Reabrir mes</button>` : key !== mk() ? '<button class="s" data-a="close">Cerrar mes</button>' : '<span class="live-status">Mes en curso</span>'}</div></div>
     ${S.warn ? `<p class="notice">${esc(S.warn)} <button class="s" data-a="refresh">Actualizar</button></p>` : ''}
@@ -47,7 +69,7 @@ function render() {
     ${closed ? '<p class="notice">Los movimientos de este mes están protegidos. Reabre el mes para hacer cambios.</p>' : ''}
     ${tab === 'summary' ? `<section class="cash-overview" aria-label="Resumen del mes">
       <article class="result-card"><span class="eyebrow">RESULTADO DEL MES</span><strong class="result-value">${cop(month.result)}</strong><p>Ingresos menos salidas.</p></article>
-      <div class="flow-cards"><article class="flow-card"><span class="flow-marker income">↗</span><div><span>Ingresos</span><strong>${cop(month.incoming)}</strong><small>${month.incomes.length} entradas de dinero${month.incomes.some(i => i.kind === 'loan') ? ' · incluye préstamos' : ''}</small></div></article><article class="flow-card"><span class="flow-marker expense">↘</span><div><span>Gastos y pagos</span><strong>${cop(month.outgoing)}</strong><small>Incluye ${cop(month.debtPaid)} en pagos de deudas</small></div></article></div>
+      <div class="flow-cards"><article class="flow-card"><span class="flow-marker income">${nucleoIcon("income")}</span><div><span>Ingresos</span><strong>${cop(month.incoming)}</strong><small>${month.incomes.length} entradas de dinero${month.incomes.some(i => i.kind === 'loan') ? ' · incluye préstamos' : ''}</small></div></article><article class="flow-card"><span class="flow-marker expense">${nucleoIcon("expense")}</span><div><span>Gastos y pagos</span><strong>${cop(month.outgoing)}</strong><small>Incluye ${cop(month.debtPaid)} en pagos de deudas</small></div></article></div>
     </section>
     ${!month.rows.length ? `<section class="welcome-card"><div><h2>Empieza con un movimiento</h2><p>Registra lo que recibes y lo que pagas. Si pagas una deuda, elige esa opción dentro de Gasto.</p></div><button class="p" data-a="addInc">Registrar ingreso</button><button data-a="addExp">Registrar gasto</button></section>` : ''}
     <section class="commitment-strip" aria-label="Resumen de deudas"><div><span>Deuda total actual</span><strong>${debtCardValuesVisible ? cop(balance) : "••••••••"}</strong></div><div><span>Pagos pendientes del mes actual</span><strong>${debtCardValuesVisible ? cop(pending) : "••••••"}</strong></div><button class="debt-visibility-toggle" type="button" data-a="toggleDebtCardValues" aria-label="${debtCardValuesVisible ? "Ocultar" : "Mostrar"} importes de deudas" title="${debtCardValuesVisible ? "Ocultar importes" : "Mostrar importes"}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${debtCardValuesVisible ? '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>' : '<path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1.2 0 2.3-.2 3.3-.6"/>'}</svg></button></section>
@@ -68,7 +90,7 @@ function transactionsHTML(rows) {
   return `<div class="transaction-list">${rows.map(r => {
     const split = r.parts ? `Capital ${cop(r.parts.capital)} · intereses ${cop(r.parts.interest)}${r.parts.fees ? ` · cargos ${cop(r.parts.fees)}` : ''}` : '';
     const locked = !!S.closed?.[r.date.slice(0, 7)];
-    return `<div class="transaction-row"><span class="transaction-icon ${r.direction === 'income' ? 'income' : 'expense'}" aria-hidden="true">${r.direction === 'income' ? '↗' : '↘'}</span><div class="transaction-info"><strong>${esc(r.title)}</strong><small>${esc(r.cat)} · ${esc(shortDate(r.date))}</small>${split ? `<small class="transaction-detail">${split}</small>` : ''}${r.source === 'payments' && r.note ? `<small class="transaction-detail">${esc(r.note)}</small>` : ''}</div><strong class="transaction-amount ${r.direction === 'income' ? 'ok' : ''}">${r.direction === 'income' ? '+' : '−'}${cop(r.amount)}</strong>${locked ? '<span class="tag">Cerrado</span>' : `<div class="movement-actions"><button class="icon-action" data-a="${r.action}" data-i="${esc(r.id)}" aria-label="Editar ${esc(r.title)}" title="Editar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button>${r.deleteAction ? `<button class="icon-action delete-action" data-a="${r.deleteAction}" data-i="${esc(r.id)}" aria-label="Eliminar ${esc(r.title)}" title="Eliminar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/></svg></button>` : ''}</div>`}</div>`;
+    return `<div class="transaction-row"><span class="transaction-icon ${r.direction === 'income' ? 'income' : 'expense'}" aria-hidden="true">${nucleoIcon(r.direction === "income" ? "income" : "expense")}</span><div class="transaction-info"><strong>${esc(r.title)}</strong><small>${esc(r.cat)} · ${esc(shortDate(r.date))}</small>${split ? `<small class="transaction-detail">${split}</small>` : ''}${r.source === 'payments' && r.note ? `<small class="transaction-detail">${esc(r.note)}</small>` : ''}</div><strong class="transaction-amount ${r.direction === 'income' ? 'ok' : ''}">${r.direction === 'income' ? '+' : '−'}${cop(r.amount)}</strong>${locked ? '<span class="tag">Cerrado</span>' : `<div class="movement-actions"><button class="icon-action" data-a="${r.action}" data-i="${esc(r.id)}" aria-label="Editar ${esc(r.title)}" title="Editar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button>${r.deleteAction ? `<button class="icon-action delete-action" data-a="${r.deleteAction}" data-i="${esc(r.id)}" aria-label="Eliminar ${esc(r.title)}" title="Eliminar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/></svg></button>` : ''}</div>`}</div>`;
   }).join('')}</div>`;
 }
 function debtsHTML(debts, balance, pending) {

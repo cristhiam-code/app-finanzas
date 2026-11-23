@@ -1,6 +1,6 @@
 // SUPABASE: acceso autenticado a public.app_data, protegido por RLS.
 // Offline: cache local por usuario y cola idempotente limitada a ingresos y gastos cotidianos.
-let _sbClient = null;
+let _sbClientPromise = null;
 let _supaLibPromise = null;
 const SUPA_COLLECTIONS = ["debts", "payments", "incomes", "expenses", "settings"];
 const SUPABASE_LIB_URL = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2";
@@ -22,13 +22,19 @@ function loadSupaLib() {
 
 async function supaClient() {
   if (!SUPA_URL.startsWith("https://") || SUPA_KEY.length < 20) throw Error("Revisa SUPA_URL y SUPA_KEY en js/shared/config.js.");
-  if (!_sbClient) {
-    const lib = await loadSupaLib();
-    _sbClient = lib.createClient(SUPA_URL, SUPA_KEY, {
-      auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: true },
-    });
+  // Comparte la inicialización: evita que llamadas simultáneas creen varios GoTrueClient.
+  if (!_sbClientPromise) {
+    _sbClientPromise = loadSupaLib()
+      .then(lib => lib.createClient(SUPA_URL, SUPA_KEY, {
+        auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: true },
+      }))
+      .catch(error => {
+        // Permite reintentar si la carga o creación del cliente falla.
+        _sbClientPromise = null;
+        throw error;
+      });
   }
-  return _sbClient;
+  return _sbClientPromise;
 }
 
 function decodeProfileEntities(value) {
