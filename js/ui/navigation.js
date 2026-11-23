@@ -12,9 +12,9 @@ A.more = () => {
   menu.setAttribute("role", "menu");
   menu.setAttribute("aria-label", "Más secciones");
   menu.innerHTML = `
-    <button type="button" role="menuitem" data-a="tab" data-i="budget"><span aria-hidden="true">▤</span>Presupuesto</button>
-    ${S.isAdmin ? '<button type="button" role="menuitem" data-a="tab" data-i="admin"><span aria-hidden="true">⌘</span>Administración</button>' : ""}
-    <button type="button" role="menuitem" data-a="settings"><span aria-hidden="true">⚙</span>Ajustes</button>`;
+    <button type="button" role="menuitem" data-a="tab" data-i="budget"><span aria-hidden="true">${nucleoIcon("budget")}</span>Presupuesto</button>
+    ${S.isAdmin ? '<button type="button" role="menuitem" data-a="tab" data-i="admin"><span aria-hidden="true">${nucleoIcon("admin")}</span>Administración</button>' : ""}
+    <button type="button" role="menuitem" data-a="settings"><span aria-hidden="true">${nucleoIcon("settings")}</span>Ajustes</button>`;
   menu.addEventListener("click", async event => {
     const target = event.target.closest("[data-a]");
     if (!target) return;
@@ -52,7 +52,7 @@ A.quickAdd = () => {
   menu.className = "quick-action-menu";
   menu.setAttribute("role", "group");
   menu.setAttribute("aria-label", "Nuevo movimiento");
-  menu.innerHTML = '<button type="button" class="quick-action income-choice" data-quick="addInc"><span aria-hidden="true">＋</span><span><strong>Ingreso</strong><small>Dinero recibido</small></span></button><button type="button" class="quick-action expense-choice" data-quick="addExp"><span aria-hidden="true">－</span><span><strong>Gasto</strong><small>Dinero pagado</small></span></button>';
+  menu.innerHTML = '<button type="button" class="quick-action income-choice" data-quick="addInc"><span aria-hidden="true">${nucleoIcon("income")}</span><span><strong>Ingreso</strong><small>Dinero recibido</small></span></button><button type="button" class="quick-action expense-choice" data-quick="addExp"><span aria-hidden="true">${nucleoIcon("expense")}</span><span><strong>Gasto</strong><small>Dinero pagado</small></span></button>';
   document.body.append(menu);
   menu.addEventListener("click", e => {
     const choice = e.target.closest("[data-quick]");
