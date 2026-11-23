@@ -1,9 +1,9 @@
-// SIMULADOR: estima el tiempo de pago usando el interés mensual fijo registrado.
+// SIMULADOR: estima el tiempo de pago con el interés mensual calculado sobre el saldo pendiente.
 function simulate(ds, B) {
   if (!Number.isSafeInteger(B) || B <= 0) return { fail: 0 };
   let debts = ds.filter(x => x.act && x.bal > 0).map(x => ({
     n: x.name, b: x.bal,
-    interest: Math.max(0, Number(x.monthlyInterest) || 0),
+    interest: Math.max(0, Number(x.estimatedMonthlyInterest ?? x.monthlyInterest) || 0),
     installment: Math.max(0, Number(x.installmentAmount) || 0),
     priority: Number(x.priority) || 0
   }));
@@ -56,5 +56,5 @@ function simHTML(ds) {
   });
   const base = simulate(ds, B);
   if (base.order?.length) h += `<p class="mu">Orden estimado de pago: ${esc(base.order.join(", "))}</p>`;
-  return h + '<p class="mu">Estimación orientativa: usa el interés mensual fijo registrado para cada deuda y supone que pagas primero los intereses y el capital pactado; el excedente se abona a la deuda con mayor interés relativo al saldo. No reemplaza las condiciones de tu acreedor.</p></div>';
+  return h + '<p class="mu">Estimación orientativa: usa el interés mensual estimado sobre el capital pendiente (o el valor fijo de las deudas antiguas) y supone que pagas primero los intereses y el capital pactado; el excedente se abona a la deuda con mayor interés relativo al saldo. No reemplaza las condiciones de tu acreedor.</p></div>';
 }
