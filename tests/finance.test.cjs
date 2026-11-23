@@ -101,3 +101,47 @@ test("monthly totals match when reusing movements across month queries", () => {
   assert.equal(followingMonth.result, -900);
   assert.equal(followingMonth.rows.length, 1);
 });
+
+
+test("percentage interest is estimated from the outstanding principal", () => {
+  context.S = {
+    debts: [{ id: "rate-monthly", name: "Crédito", initialAmount: 1000000, interestMode: "percentage", interestRate: 2, interestPeriod: "monthly" }],
+    payments: [], incomes: [], expenses: []
+  };
+  context.mk = () => "2026-11";
+  vm.runInNewContext(
+    fs.readFileSync(path.join(__dirname, "../js/core/calculations.js"), "utf8"),
+    context,
+  );
+  let debt = context.calc()[0];
+  assert.equal(debt.estimatedMonthlyInterest, 20000);
+  assert.equal(debt.intDue, 20000);
+
+  context.S.payments.push({
+    id: "partial-payment", debtId: "rate-monthly", date: "2026-11-10", amount: 255000,
+    parts: { capital: 250000, interest: 5000, fees: 0 }
+  });
+  debt = context.calc()[0];
+  assert.equal(debt.bal, 750000);
+  assert.equal(debt.estimatedMonthlyInterest, 15000);
+  assert.equal(debt.intDue, 10000);
+});
+
+test("annual percentage interest is divided by twelve for a monthly estimate", () => {
+  context.S = {
+    debts: [{ id: "rate-annual", name: "Crédito anual", initialAmount: 1000000, interestMode: "percentage", interestRate: 24, interestPeriod: "annual" }],
+    payments: [], incomes: [], expenses: []
+  };
+  const debt = context.calc()[0];
+  assert.equal(debt.estimatedMonthlyInterest, 20000);
+});
+
+test("legacy fixed-peso interest remains unchanged", () => {
+  context.S = {
+    debts: [{ id: "legacy", name: "Deuda anterior", initialAmount: 1000000, monthlyInterest: 45000 }],
+    payments: [], incomes: [], expenses: []
+  };
+  const debt = context.calc()[0];
+  assert.equal(debt.estimatedMonthlyInterest, 45000);
+  assert.equal(debt.intDue, 45000);
+});
