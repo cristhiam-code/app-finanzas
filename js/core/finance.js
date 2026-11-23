@@ -14,8 +14,8 @@ globalThis.Finance = (() => {
       ...state.incomes.filter(i => Number(i.cost) > 0).map(i => ({ ...i, uid: `cost:${i.id}`, title: `Costo · ${i.source}`, cat: 'Costos de ingresos', amount: Number(i.cost), direction: 'expense', source: 'incomeCost', action: 'editInc', deleteAction: null })),
     ].sort((a, b) => b.date.localeCompare(a.date) || a.uid.localeCompare(b.uid));
   }
-  function month(state, key) {
-    const rows = movements(state).filter(r => r.date.startsWith(key));
+  function month(state, key, allMovements = movements(state)) {
+    const rows = allMovements.filter(r => r.date.startsWith(key));
     const expenses = rows.filter(r => r.direction === 'expense');
     const incomes = rows.filter(r => r.direction === 'income');
     const incoming = sum(incomes), outgoing = sum(expenses);

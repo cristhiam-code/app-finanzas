@@ -20,8 +20,8 @@ Documentar la arquitectura que existe actualmente y facilitar su mantenimiento s
 | `js/app/` | Autenticación, administración e inicialización/ciclo principal de la aplicación. |
 | `js/core/` | Estado en memoria, reglas financieras y cálculos. |
 | `js/data/` | Adaptadores de almacenamiento local, almacenamiento offline y Supabase. |
-| `js/features/` | Funciones de negocio: simulador, recordatorios, plan mensual e informes. |
-| `js/ui/` | Vistas, tema visual, ventanas/formularios, acciones y notificaciones de interfaz. |
+| `js/features/` | Funciones de negocio: transferencia de datos, simulador, recordatorios, plan mensual e informes. |
+| `js/ui/` | Vistas, tema visual, ventanas/formularios, navegación secundaria, paneles, acciones y notificaciones de interfaz. |
 | `js/shared/` | Configuración, utilidades y versión compartida. |
 | `css/` | Hoja de estilos de la aplicación. |
 | `icons/` | Iconos utilizados por la aplicación y la PWA. |
@@ -46,13 +46,17 @@ La aplicación no utiliza un bundler para estos scripts. `index.html` los carga 
 13. `js/app/admin.js`
 14. `js/ui/theme.js`
 15. `js/ui/modal.js`
-16. `js/ui/actions.js`
-17. `js/ui/settings.js`
-17. `js/features/payment-reminders.js`
-18. `js/features/monthly-plan.js`
-19. `js/features/reports.js`
-20. `js/app/auth.js`
-21. `js/app/main.js`
+16. `js/ui/movement-forms.js`
+17. `js/ui/actions.js`
+18. `js/ui/navigation.js`
+19. `js/ui/settings.js`
+20. `js/ui/panels.js`
+21. `js/features/data-transfer.js`
+22. `js/features/payment-reminders.js`
+23. `js/features/monthly-plan.js`
+24. `js/features/reports.js`
+25. `js/app/auth.js`
+26. `js/app/main.js`
 
 Los scripts exponen funciones y objetos globales que otros archivos consumen. No cambiar el orden, convertirlos a `type="module"` ni dividirlos en módulos sin una migración planificada y pruebas de regresión.
 
@@ -61,6 +65,10 @@ Después de estos scripts, `index.html` incluye un bloque de inicialización del
 ## Estilos
 
 `index.html` carga una única hoja local: `css/styles.css`. La cascada y las media queries pueden contener reglas repetidas que actúan como overrides por componente, estado o tamaño de pantalla. No eliminar selectores repetidos automáticamente: antes hay que verificar especificidad, orden, media queries y resultado visual en móvil y escritorio.
+
+## Pruebas financieras
+
+Las pruebas nativas de Node se ejecutan con `node --test tests/*.test.cjs`. No requieren dependencias adicionales y cubren contratos de agregación mensual en `js/core/finance.js`.
 
 ## Persistencia y modelo de datos
 

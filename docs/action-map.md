@@ -2,7 +2,7 @@
 
 ## Alcance y referencia
 
-Mapa levantado sobre la rama `chore/fase2-consolidacion-inicial`, archivo `js/ui/actions.js` (29.933 bytes en la revisión), y los 21 scripts cargados por `index.html`. Es un inventario de contratos y dependencias; no representa una autorización para cambiar reglas financieras.
+Mapa levantado sobre la rama `chore/fase2-consolidacion-inicial` y actualizado durante la consolidación para reflejar los módulos independientes cargados por `index.html`. Es un inventario de contratos y dependencias; no representa una autorización para cambiar reglas financieras.
 
 ## Contrato central
 
@@ -71,6 +71,10 @@ Mapa levantado sobre la rama `chore/fase2-consolidacion-inicial`, archivo `js/ui
 - `js/app/main.js`: despacha `data-a` y coordina eventos de la aplicación.
 - `js/ui/actions.js`: resuelve `data-set` desde el panel de ajustes y `data-quick` desde el menú rápido.
 - `js/features/reports.js`: comparte `A` para exportación/reporte y define funciones auxiliares PDF antes de su invocación por el usuario.
+- `js/ui/movement-forms.js`: contiene los formularios de ingresos y gastos/pagos; conserva las escrituras y validaciones existentes.
+- `js/ui/navigation.js`: registra `A.more` y `A.quickAdd`, además de los listeners de cierre de los menús secundarios.
+- `js/ui/panels.js`: registra `A.cats` y `A.help`, separando paneles informativos de la fachada de acciones.
+- `js/features/data-transfer.js`: registra `A.bk` y `A.rs`, manteniendo la protección de la cola offline y el flujo destructivo de restauración.
 
 ## Riesgos y límites
 
