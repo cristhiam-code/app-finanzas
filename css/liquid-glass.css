@@ -491,3 +491,91 @@ body {
     --glass-field:rgba(5,18,34,.98);
   }
 }
+
+
+/* Liquid Glass completo: campos, formularios y paneles emergentes. */
+#m {
+  background:rgba(7,18,36,.42);
+  -webkit-backdrop-filter:blur(9px);
+  backdrop-filter:blur(9px);
+}
+#m form,
+#login.auth-card,
+#mobile-more-menu,
+#quick-actions {
+  border:1px solid var(--glass-border,rgba(255,255,255,.55));
+  background:var(--glass-modal,rgba(248,251,255,.88));
+  box-shadow:0 24px 70px rgba(10,32,66,.22),inset 0 1px 0 rgba(255,255,255,.72);
+  -webkit-backdrop-filter:blur(26px) saturate(160%);
+  backdrop-filter:blur(26px) saturate(160%);
+}
+#m .form-header {
+  background:transparent;
+  border-bottom:1px solid var(--glass-border,rgba(80,120,170,.18));
+}
+#m form label,
+#login.auth-card label {
+  color:var(--glass-ink,#173b70);
+  font-weight:600;
+}
+#m form input,
+#m form select,
+#m form textarea,
+#login.auth-card input {
+  width:100%;
+  min-height:46px;
+  border:1px solid var(--glass-border,rgba(76,119,174,.25));
+  border-radius:13px;
+  padding:11px 13px;
+  color:var(--glass-ink,#173b70);
+  background:var(--glass-field,rgba(255,255,255,.78));
+  box-shadow:inset 0 1px 2px rgba(25,55,95,.045),0 2px 8px rgba(25,55,95,.035);
+  outline:none;
+}
+#m form input:focus-visible,
+#m form select:focus-visible,
+#m form textarea:focus-visible,
+#login.auth-card input:focus-visible {
+  border-color:#4c91df;
+  box-shadow:0 0 0 3px rgba(65,139,220,.18);
+}
+#m form .field-help,
+#m form .form-preview {
+  color:var(--glass-muted,#63758c);
+}
+#m form button,
+#login.auth-card button {
+  border-radius:13px;
+}
+#m form .form-actions {
+  padding-top:12px;
+}
+:root[data-theme="dark"] #m {
+  background:rgba(0,7,18,.62);
+}
+:root[data-theme="dark"] #m form,
+:root[data-theme="dark"] #login.auth-card,
+:root[data-theme="dark"] #mobile-more-menu,
+:root[data-theme="dark"] #quick-actions {
+  background:var(--glass-modal,rgba(13,31,54,.94));
+  border-color:rgba(160,194,231,.17);
+  box-shadow:0 24px 70px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.07);
+}
+:root[data-theme="dark"] #m form label,
+:root[data-theme="dark"] #login.auth-card label {
+  color:var(--glass-ink,#edf5ff);
+}
+:root[data-theme="dark"] #m form input,
+:root[data-theme="dark"] #m form select,
+:root[data-theme="dark"] #m form textarea,
+:root[data-theme="dark"] #login.auth-card input {
+  color:var(--glass-ink,#edf5ff);
+  background:var(--glass-field,rgba(5,18,34,.9));
+  border-color:rgba(160,194,231,.2);
+}
+@media(prefers-reduced-transparency:reduce) {
+  #m { backdrop-filter:none; -webkit-backdrop-filter:none; }
+  #m form, #login.auth-card, #mobile-more-menu, #quick-actions {
+    backdrop-filter:none; -webkit-backdrop-filter:none;
+  }
+}
