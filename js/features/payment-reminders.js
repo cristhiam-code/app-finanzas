@@ -23,7 +23,7 @@ const dueText = (r) =>
 function dueHTML(ds) {
   const L = dueList(ds).filter((r) => r.diff <= 7);
   if (!L.length) return "";
-  return `<section class="panel-card"><div class="panel-heading"><div><h2>Vencimientos</h2><p>Mes actual · incluye pagos vencidos</p></div></div>${L.map((r) => `<div class="transaction-row"><div class="transaction-info"><strong>${esc(r.name)}</strong><small class="${r.diff < 0 ? "bad" : ""}">${dueText(r)}</small></div><strong>${cop(r.amount)}</strong><button class="s" data-a="addPay" data-i="${esc(r.id)}">Pagar</button></div>`).join("")}</section>`;
+  return `<section class="panel-card"><div class="panel-heading"><div><h2>Vencimientos</h2><p>Mes actual · incluye pagos vencidos</p></div></div>${L.map((r) => `<div class="transaction-row due-row"><div class="transaction-info due-info"><strong>${esc(r.name)}</strong><small class="${r.diff < 0 ? "bad" : ""}">${dueText(r)}</small></div><strong class="due-amount">${cop(r.amount)}</strong><button class="s due-pay" data-a="addPay" data-i="${esc(r.id)}">Pagar</button></div>`).join("")}</section>`;
 }
 const canNotify = () => "Notification" in window && "serviceWorker" in navigator;
 async function notifyDue() {

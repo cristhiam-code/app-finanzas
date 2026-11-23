@@ -1,5 +1,5 @@
 // SERVICE WORKER: almacena solo la estructura estática de la app, nunca datos financieros.
-const CACHE_NAME = "nucleo-shell-v14";
+const CACHE_NAME = "nucleo-shell-v21";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -15,10 +15,17 @@ const APP_SHELL = [
   "./js/data/offline-store.js",
   "./js/data/supabase.js",
   "./js/features/debt-simulator.js",
+  "./js/features/data-transfer.js",
   "./js/features/monthly-plan.js",
   "./js/features/payment-reminders.js",
   "./js/features/reports.js",
+  "./js/ui/theme.js",
+  "./js/ui/modal.js",
+  "./js/ui/movement-forms.js",
   "./js/ui/actions.js",
+  "./js/ui/navigation.js",
+  "./js/ui/settings.js",
+  "./js/ui/panels.js",
   "./js/ui/notifications.js",
   "./js/ui/views.js",
   "./js/app/admin.js",
@@ -55,16 +62,30 @@ self.addEventListener("fetch", event => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== "GET") return;
+
   if (request.url === SUPABASE_LIB_URL) {
-    event.respondWith(caches.open(CACHE_NAME).then(async cache => {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
       const cached = await cache.match(SUPABASE_LIB_URL);
       if (cached) return cached;
-      const response = await fetch(request);
-      if (response.ok) await cache.put(SUPABASE_LIB_URL, response.clone());
-      return response;
-    }));
+      try {
+        const response = await fetch(request);
+        if (response.ok) {
+          try { await cache.put(SUPABASE_LIB_URL, response.clone()); }
+          catch (error) { console.warn("No se pudo guardar la librería de Supabase en caché:", error); }
+        }
+        return response;
+      } catch (error) {
+        return new Response("La librería de Supabase no está disponible sin conexión.", {
+          status: 503,
+          statusText: "Service Unavailable",
+          headers: { "Content-Type": "text/plain; charset=utf-8" }
+        });
+      }
+    })());
     return;
   }
+
   if (url.origin !== self.location.origin) return;
 
   // Nunca interceptar Auth, REST, Storage ni respuestas que puedan contener datos privados.
@@ -74,28 +95,52 @@ self.addEventListener("fetch", event => {
   if (!isShellAsset) return;
 
   if (request.mode === "navigate") {
-    event.respondWith(
-      fetch(request).then(response => {
-        const copy = response.clone();
-        caches.open(CACHE_NAME).then(cache => cache.put("./index.html", copy));
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      try {
+        const response = await fetch(request);
+        if (response.ok) {
+          // La URL de caché es siempre index.html, sin parámetros de seguimiento ni de navegación.
+          try {
+            await cache.put(new URL("./index.html", self.location.href).href, response.clone());
+          } catch (error) {
+            console.warn("No se pudo actualizar index.html en caché:", error);
+          }
+        }
         return response;
-      }).catch(() => caches.match("./index.html"))
-    );
+      } catch (error) {
+        const fallback = await cache.match(new URL("./index.html", self.location.href).href);
+        if (fallback) return fallback;
+        return new Response(
+          "<!doctype html><html lang=\"es\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>NÚCLEO sin conexión</title><body><h1>Sin conexión</h1><p>No fue posible cargar NÚCLEO. Comprueba tu conexión e inténtalo de nuevo.</p></body></html>",
+          { status: 503, statusText: "Service Unavailable", headers: { "Content-Type": "text/html; charset=utf-8" } }
+        );
+      }
+    })());
     return;
   }
 
-  event.respondWith(
-    caches.match(request).then(cached => {
-      if (cached) return cached;
-      return fetch(request).then(response => {
-        if (response.ok) {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
-        }
-        return response;
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    // Ignora query params para los archivos estáticos: no crean copias distintas en caché.
+    const cached = await cache.match(request, { ignoreSearch: true });
+    if (cached) return cached;
+
+    try {
+      const response = await fetch(request);
+      if (response.ok) {
+        try { await cache.put(request, response.clone()); }
+        catch (error) { console.warn("No se pudo guardar un recurso estático en caché:", url.pathname, error); }
+      }
+      return response;
+    } catch (error) {
+      return new Response("Este recurso no está disponible sin conexión.", {
+        status: 503,
+        statusText: "Service Unavailable",
+        headers: { "Content-Type": "text/plain; charset=utf-8" }
       });
-    })
-  );
+    }
+  })());
 });
 
 self.addEventListener("notificationclick", event => {

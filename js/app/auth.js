@@ -83,7 +83,7 @@ async function signIn() {
     const { error } = await client.auth.signInWithPassword({ email, password });
     if (error) throw error;
     rememberEmail(email);
-    await start();
+    await window.start();
   } catch (error) {
     console.error("Error de acceso NÚCLEO:", error);
     const message = error.message || "";
@@ -123,7 +123,7 @@ async function signUp() {
     }
     rememberEmail(email);
     if (data.session) {
-      await start();
+      await window.start();
     } else {
       authMessage("¡Tu registro está casi listo! Revisa la bandeja de entrada y confirma tu correo para activar la cuenta.");
       $("signup-consents").hidden = true;
@@ -225,9 +225,7 @@ function showPasswordReset() {
       if (event === "PASSWORD_RECOVERY") showPasswordReset();
     });
     window.addEventListener("pagehide", () => authListener.subscription.unsubscribe(), { once: true });
-    const { data } = await client.auth.getSession();
-    if (data.session) await start();
   } catch (error) {
-    console.error("No se pudo comprobar la sesión:", error);
+    console.error("No se pudo inicializar el listener de autenticación:", error);
   }
 })();
