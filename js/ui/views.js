@@ -54,7 +54,7 @@ function render() {
     ${dueHTML(debts)}
     <section class="panel-card"><div class="panel-heading"><div><h2>Últimos movimientos</h2><p>${month.rows.length} movimientos</p></div><button class="s" data-a="tab" data-i="movements">Ver todos</button></div>${transactionsHTML(month.rows.slice(0, 6))}</section>
     <section class="dashboard-grid dashboard-charts">${expenseTrendHTML(movements)}${expenseCategoriesHTML(month.expenses, month.outgoing)}</section>
-    <details class="panel-card"><summary>Meta de ingresos y plan del mes</summary>${goalHTML(month)}${key === mk() ? planHTML(debts, month.incoming, month.outgoing) : '<p>El plan de pagos está disponible para el mes actual.</p>'}</details>` : ''}
+    <details class="panel-card"><summary>Meta de ingresos y plan del mes</summary>${goalHTML(month)}${key === mk() ? planHTML(debts, month.ownIncome, month.ordinaryExpenses + month.debtPrincipalPaid + month.interestPaid + month.debtFeesPaid) : '<p>El plan de pagos está disponible para el mes actual.</p>'}</details>` : ''}
     ${tab === 'movements' ? `<section class="panel-card"><div class="panel-heading"><div><span class="eyebrow">ENTRADAS Y SALIDAS</span><h2>Todos tus movimientos</h2><p>${month.rows.length} movimientos · ${esc(mLabel(key))}</p></div><div class="movement-heading-actions"><button class="s" data-a="reporte">Ver reporte</button><button class="s" data-a="exportPdf">Descargar extracto PDF</button></div></div>${transactionsHTML(month.rows)}</section>` : ''}
     ${tab === 'debts' ? debtsHTML(debts, balance, pending) : ''}
     ${tab === 'budget' ? moneyHTML() : ''}
