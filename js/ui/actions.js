@@ -11,7 +11,10 @@ const A = {
       [
         { k: "name", l: "¿A quién le debes?", t: "text" },
         { k: "ia", l: "Capital pendiente al comenzar (COP)", help: "No genera un gasto. Las salidas se registran cuando pagas." },
-        { k: "mi", l: "Interés mensual (COP)" },
+        { k: "interestMode", l: "Cómo se calcula el interés", opts: [["percentage", "Porcentaje sobre el capital pendiente"], ["fixed", "Valor fijo mensual en pesos"]], v: "percentage" },
+        { k: "rate", l: "Tasa de interés (%)", help: "Se calcula sobre el capital pendiente. Si eliges tasa anual, se divide entre 12 para estimar el mes." },
+        { k: "period", l: "Período de la tasa", opts: [["monthly", "Mensual"], ["annual", "Anual"]], v: "monthly" },
+        { k: "mi", l: "Interés fijo mensual (COP, solo modo fijo)", help: "Se conserva para deudas con interés fijo expresado en pesos." },
         { k: "ca", l: "Capital a pagar cada mes (COP, opcional)", help: "Sin intereses. Los intereses mensuales se indican por separado." },
         { k: "tc", l: "N.º de cuotas (opcional)" },
         { k: "dd", l: "Día del mes en que se paga, 1 a 31 (opcional)" },
@@ -32,7 +35,10 @@ const A = {
           .set({
             name: v.name.trim(),
             initialAmount: num(v.ia),
-            monthlyInterest: num(v.mi),
+            interestMode: v.interestMode === "fixed" ? "fixed" : "percentage",
+            interestRate: v.interestMode === "fixed" ? 0 : num(v.rate),
+            interestPeriod: v.period === "annual" ? "annual" : "monthly",
+            monthlyInterest: v.interestMode === "fixed" ? num(v.mi) : 0,
             installmentAmount: installmentAmount || null,
             totalInstallments: totalInstallments || null,
             dueDay: dueDay || null,
@@ -49,7 +55,10 @@ const A = {
       { k: "name", l: "¿A quién le debes?", t: "text", v: d.name,
         help: hasPayments ? "El capital inicial está protegido porque esta deuda ya tiene pagos registrados." : "" },
       ...(!hasPayments ? [{ k: "ia", l: "Capital inicial registrado (COP)", v: d.initialAmount }] : []),
-      { k: "mi", l: "Interés mensual (COP)", v: d.monthlyInterest || "" },
+      { k: "interestMode", l: "Cómo se calcula el interés", opts: [["fixed", "Valor fijo mensual en pesos (formato anterior)"], ["percentage", "Porcentaje sobre el capital pendiente"]], v: d.interestMode || "fixed", help: "Las deudas antiguas conservan su modalidad fija hasta que decidas convertirlas." },
+      { k: "rate", l: "Tasa de interés (%)", v: d.interestRate || "", help: "Se aplica al capital pendiente. La tasa anual se divide entre 12 para estimar el mes." },
+      { k: "period", l: "Período de la tasa", opts: [["monthly", "Mensual"], ["annual", "Anual"]], v: d.interestPeriod || "monthly" },
+      { k: "mi", l: "Interés fijo mensual (COP, solo modo fijo)", v: d.monthlyInterest || "" },
       { k: "ca", l: "Capital a pagar cada mes (sin intereses)", v: d.installmentAmount || "" },
       { k: "tc", l: "N.º de cuotas (opcional)", v: d.totalInstallments || "" },
       { k: "dd", l: "Día del mes en que se paga (1 a 31)", v: d.dueDay || "" },
@@ -57,17 +66,24 @@ const A = {
     form("Editar deuda", fields, async (v) => {
       const name = v.name.trim();
       const initialAmount = hasPayments ? d.initialAmount : num(v.ia);
+      const interestMode = v.interestMode === "percentage" ? "percentage" : "fixed";
+      const interestRate = num(v.rate);
       const monthlyInterest = num(v.mi);
       const installmentAmount = num(v.ca);
       const totalInstallments = num(v.tc);
       const dueDay = num(v.dd);
       if (!name || !initialAmount) throw Error("El nombre y el capital inicial deben ser válidos.");
+      if (interestMode === "percentage" && interestRate < 0) throw Error("La tasa de interés no puede ser negativa.");
       if (totalInstallments && !installmentAmount)
         throw Error("Indica el capital mensual si vas a registrar el número de cuotas.");
       if (v.dd !== "" && (dueDay < 1 || dueDay > 31))
         throw Error("El día de pago debe estar entre 1 y 31.");
       const update = {
-        name, monthlyInterest,
+        name,
+        interestMode,
+        interestRate: interestMode === "percentage" ? interestRate : 0,
+        interestPeriod: v.period === "annual" ? "annual" : "monthly",
+        monthlyInterest: interestMode === "fixed" ? monthlyInterest : 0,
         installmentAmount: installmentAmount || null,
         totalInstallments: totalInstallments || null,
         dueDay: dueDay || null,
