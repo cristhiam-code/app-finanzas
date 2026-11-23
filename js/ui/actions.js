@@ -23,6 +23,10 @@ const A = {
         { k: "mi", l: "Interés fijo mensual (COP, solo modo fijo)", help: "Se conserva para deudas con interés fijo expresado en pesos." },
         { k: "ca", l: "Capital a pagar cada mes (COP, opcional)", help: "Sin intereses. Los intereses mensuales se indican por separado." },
         { k: "tc", l: "N.º de cuotas (opcional)" },
+        { k: "frequency", l: "Frecuencia de pago", opts: [["monthly","Mensual"],["once","Pago único"],["biweekly","Cada 15 días"],["semi_monthly","Dos veces al mes"],["weekly","Semanal"],["custom","Fechas personalizadas"]], v: "monthly" },
+        { k: "firstDueDate", l: "Fecha exacta del primer vencimiento", t: "date", v: today(), help: "Evita calcular mora usando un día anterior a la fecha real del primer pago." },
+        { k: "secondDueDay", l: "Segundo día de pago (solo dos veces al mes)", help: "Ejemplo: 5 y 20. Ajustamos el día al último día de los meses cortos." },
+        { k: "dueDates", l: "Fechas personalizadas (AAAA-MM-DD, separadas por coma)", t: "text", help: "Ejemplo: 2026-12-05, 2027-01-10, 2027-02-15." },
         { k: "dd", l: "Día del mes en que se paga, 1 a 31 (opcional)" },
       ],
       async (v) => {
@@ -36,6 +40,13 @@ const A = {
           throw Error("Indica el capital mensual si vas a registrar el número de cuotas.");
         if (v.dd !== "" && (dueDay < 1 || dueDay > 31))
           throw Error("El día de pago debe estar entre 1 y 31.");
+        if (!DebtSchedule.parse(v.firstDueDate)) throw Error("Selecciona la fecha exacta del primer vencimiento.");
+        const secondDueDay = num(v.secondDueDay);
+        if (v.frequency === "semi_monthly" && (dueDay < 1 || dueDay > 31 || secondDueDay < 1 || secondDueDay > 31 || dueDay === secondDueDay))
+          throw Error("Para dos pagos al mes, indica dos días diferentes entre 1 y 31.");
+        const dueDates = v.frequency === "custom" ? String(v.dueDates || "").split(",").map(x=>x.trim()).filter(Boolean) : [];
+        if (v.frequency === "custom" && (!dueDates.length || dueDates.some(x=>!DebtSchedule.parse(x))))
+          throw Error("Escribe fechas personalizadas válidas con formato AAAA-MM-DD.");
         const mx = S.debts.reduce((m, d) => Math.max(m, d.priority || 0), 0);
         await S.db
           .doc("debts/" + recordId)
@@ -50,6 +61,10 @@ const A = {
             installmentAmount: installmentAmount || null,
             totalInstallments: totalInstallments || null,
             dueDay: dueDay || null,
+            paymentFrequency: v.frequency || "monthly",
+            firstDueDate: v.firstDueDate,
+            secondDueDay: secondDueDay || null,
+            dueDates,
             priority: mx + 1,
           });
       },
