@@ -15,6 +15,7 @@ const A = {
       "Agregar deuda",
       [
         { k: "name", l: "¿A quién le debes?", t: "text" },
+        { k: "kind", l: "Tipo de obligación", opts: [["loan", "Préstamo u otra deuda"], ["credit_card", "Tarjeta de crédito"]], v: "loan", help: "Selecciona tarjeta para registrar compras a crédito y pagos sin duplicar gastos." },
         { k: "ia", l: "Capital pendiente al comenzar (COP)", help: "No genera un gasto. Las salidas se registran cuando pagas." },
         { k: "interestMode", l: "Cómo se calcula el interés", opts: [["percentage", "Porcentaje sobre el capital pendiente"], ["fixed", "Valor fijo mensual en pesos"]], v: "percentage" },
         { k: "rate", l: "Tasa de interés (%)", help: "Se calcula sobre el capital pendiente. Si eliges tasa anual, se divide entre 12 para estimar el mes." },
@@ -40,6 +41,7 @@ const A = {
           .doc("debts/" + recordId)
           .set({
             name: v.name.trim(),
+            kind: v.kind === "credit_card" ? "credit_card" : "loan",
             initialAmount: num(v.ia),
             interestMode: v.interestMode === "fixed" ? "fixed" : "percentage",
             interestRate,
@@ -60,6 +62,7 @@ const A = {
     const fields = [
       { k: "name", l: "¿A quién le debes?", t: "text", v: d.name,
         help: hasPayments ? "El capital inicial está protegido porque esta deuda ya tiene pagos registrados." : "" },
+      { k: "kind", l: "Tipo de obligación", opts: [["loan", "Préstamo u otra deuda"], ["credit_card", "Tarjeta de crédito"]], v: d.kind || "loan", help: "No cambies el tipo si ya registraste compras o pagos asociados." },
       ...(!hasPayments ? [{ k: "ia", l: "Capital inicial registrado (COP)", v: d.initialAmount }] : []),
       { k: "interestMode", l: "Cómo se calcula el interés", opts: [["fixed", "Valor fijo mensual en pesos (formato anterior)"], ["percentage", "Porcentaje sobre el capital pendiente"]], v: d.interestMode || "fixed", help: "Las deudas antiguas conservan su modalidad fija hasta que decidas convertirlas." },
       { k: "rate", l: "Tasa de interés (%)", v: d.interestRate || "", help: "Se aplica al capital pendiente. La tasa anual se divide entre 12 para estimar el mes." },
@@ -86,6 +89,7 @@ const A = {
         throw Error("El día de pago debe estar entre 1 y 31.");
       const update = {
         name,
+        kind: v.kind === "credit_card" ? "credit_card" : "loan",
         interestMode,
         interestRate: interestMode === "percentage" ? interestRate : 0,
         interestPeriod: v.period === "annual" ? "annual" : "monthly",
