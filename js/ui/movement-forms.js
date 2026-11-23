@@ -34,7 +34,7 @@ function expenseForm(existing = null, selectedDebt = false) {
     { k: "a", l: "Total pagado (COP)", v: existing?.amount },
     { k: "cat", l: "Categoría", opts: (S.cats || CATS).map(c => [c, c]), v: existing?.cat || (S.cats || CATS)[0] },
     { k: "d", l: "¿Qué deuda pagaste?", opts: ds.length ? ds.map(d => [d.id, `${d.name} · saldo ${cop(d.bal)}`]) : [["", "Primero agrega una deuda en Deudas"]], v: currentDebt || ds[0]?.id },
-    { k: "interest", l: "Del total: intereses (COP)", v: split?.interest || "", help: "Los intereses no reducen lo que debes." },
+    { k: "interest", l: "Del total: intereses reales cobrados (COP)", v: split ? split.interest : (isPayment ? (ds.find(d => d.id === currentDebt)?.intDue || 0) : ""), help: "NÚCLEO propone el interés mensual estimado sobre el saldo pendiente. Confirma o ajusta el valor exacto que te cobró el acreedor. Los intereses no reducen el capital." },
     { k: "fees", l: "Del total: otros cargos (COP)", v: split?.fees || "" },
     { k: "note", l: "Concepto o nota (opcional)", t: "text", v: existing?.note },
   ];
@@ -87,5 +87,10 @@ function expenseForm(existing = null, selectedDebt = false) {
   }
   $("f").oninput = preview;
   $("field-mode").onchange = preview;
+  $("field-d").onchange = () => {
+    const selected = calc().find(debt => debt.id === $("field-d").value);
+    if (selected) $("field-interest").value = String(Math.round(selected.intDue || 0));
+    preview();
+  };
   preview();
 }
