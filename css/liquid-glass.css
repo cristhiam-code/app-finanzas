@@ -288,6 +288,206 @@ body {
 :root[data-theme="dark"] #m form .theme-choices{background:rgba(5,18,34,.62)}
 :root[data-theme="dark"] #m form .theme-choices button[aria-pressed=true]{border-color:rgba(164,194,235,.18);color:#b9d9ff;background:rgba(50,91,139,.5)}
 :root[data-theme="dark"] #m form .settings-group h3,:root[data-theme="dark"] #m form .settings-foot{color:#91a8c5}
-@media(min-width:721px){#m{display:flex;align-items:center;justify-content:center;padding:24px}#m form{border-radius:28px;max-height:min(88dvh,900px)}}
+@media(min-width:721px){#m{align-items:center;justify-content:center;padding:24px}#m form{border-radius:28px;max-height:min(88dvh,900px)}}
 @media(max-width:720px){#m form{padding-top:22px}#m form .form-actions button{flex:1 1 120px}}
 @media(prefers-reduced-motion:reduce){#m *,#login *,#app *{animation:none!important;transition:none!important}}
+
+:root {
+  --glass-panel:rgba(255,255,255,.62);
+  --glass-floating:rgba(245,249,255,.9);
+  --glass-modal:rgba(248,251,255,.96);
+  --glass-field:rgba(255,255,255,.88);
+  --glass-border:rgba(255,255,255,.76);
+  --glass-highlight:rgba(255,255,255,.84);
+  --glass-depth:0 16px 42px rgba(22,56,102,.14);
+  --glass-ink:#173b70;
+  --glass-muted:#617894;
+  --glass-action:rgba(47,118,199,.1);
+  --glass-chart-core:linear-gradient(145deg,rgba(255,255,255,.97),rgba(231,241,253,.94));
+}
+:root[data-theme="dark"] {
+  --glass-panel:rgba(16,35,61,.72);
+  --glass-floating:rgba(11,29,52,.94);
+  --glass-modal:rgba(13,31,54,.97);
+  --glass-field:rgba(5,18,34,.82);
+  --glass-border:rgba(164,194,235,.22);
+  --glass-highlight:rgba(255,255,255,.08);
+  --glass-depth:0 18px 48px rgba(0,0,0,.28);
+  --glass-ink:#edf5ff;
+  --glass-muted:#b4c6df;
+  --glass-action:rgba(80,150,230,.16);
+  --glass-chart-core:linear-gradient(145deg,rgba(18,42,71,.97),rgba(7,22,40,.98));
+}
+
+#app .dashboard-header,
+#app .flow-card,
+#app .commitment-strip,
+#app .panel-card,
+#app .period-toolbar .month-picker {
+  border-color:var(--glass-border);
+  background:var(--glass-panel);
+  box-shadow:var(--glass-depth),inset 0 1px 0 var(--glass-highlight);
+  backdrop-filter:blur(22px) saturate(155%);
+  -webkit-backdrop-filter:blur(22px) saturate(155%);
+}
+#app .mobile-bottom-nav,
+#mobile-more-menu,
+#quick-actions {
+  border-color:var(--glass-border);
+  background:var(--glass-floating);
+  box-shadow:var(--glass-depth),inset 0 1px 0 var(--glass-highlight);
+  backdrop-filter:blur(26px) saturate(165%);
+  -webkit-backdrop-filter:blur(26px) saturate(165%);
+}
+#m form,
+#login.auth-card {
+  border-color:var(--glass-border);
+  background:var(--glass-modal);
+  box-shadow:var(--glass-depth),inset 0 1px 0 var(--glass-highlight);
+}
+#app input:not([type="checkbox"]):not([type="radio"]),
+#app select,
+#app textarea,
+#m form input:not([type="checkbox"]):not([type="radio"]),
+#m form select,
+#m form textarea,
+#login input:not([type="checkbox"]):not([type="radio"]) {
+  border-color:var(--glass-border);
+  background:var(--glass-field);
+  color:#172f50;
+}
+:root[data-theme="dark"] #app .dashboard-header,
+:root[data-theme="dark"] #app .flow-card,
+:root[data-theme="dark"] #app .commitment-strip,
+:root[data-theme="dark"] #app .panel-card,
+:root[data-theme="dark"] #app .period-toolbar .month-picker,
+:root[data-theme="dark"] #app .mobile-bottom-nav,
+:root[data-theme="dark"] #mobile-more-menu,
+:root[data-theme="dark"] #quick-actions,
+:root[data-theme="dark"] #m form,
+:root[data-theme="dark"] #login.auth-card {
+  border-color:var(--glass-border);
+  background:var(--glass-panel);
+  box-shadow:var(--glass-depth),inset 0 1px 0 var(--glass-highlight);
+}
+:root[data-theme="dark"] #m form,
+:root[data-theme="dark"] #login.auth-card {
+  background:var(--glass-modal);
+}
+:root[data-theme="dark"] #app input:not([type="checkbox"]):not([type="radio"]),
+:root[data-theme="dark"] #app select,
+:root[data-theme="dark"] #app textarea,
+:root[data-theme="dark"] #m form input:not([type="checkbox"]):not([type="radio"]),
+:root[data-theme="dark"] #m form select,
+:root[data-theme="dark"] #m form textarea,
+:root[data-theme="dark"] #login input:not([type="checkbox"]):not([type="radio"]) {
+  border-color:var(--glass-border);
+  background:var(--glass-field);
+  color:var(--glass-ink);
+}
+#app .dashboard-brand .brand-wordmark,
+#app .panel-heading h2,
+#app .flow-card strong,
+#app .commitment-strip strong {
+  color:var(--glass-ink);
+}
+:root[data-theme="dark"] #app .dashboard-brand .brand-wordmark,
+:root[data-theme="dark"] #app .panel-heading h2,
+:root[data-theme="dark"] #app .flow-card strong,
+:root[data-theme="dark"] #app .commitment-strip strong {
+  color:var(--glass-ink);
+}
+#app .flow-card > div > span,
+#app .panel-heading p {
+  color:var(--glass-muted);
+}
+:root[data-theme="dark"] #app .flow-card > div > span,
+:root[data-theme="dark"] #app .panel-heading p {
+  color:var(--glass-muted);
+}
+#app .donut-chart {
+  border-color:var(--glass-border);
+}
+#app .donut-chart > div {
+  border:1px solid var(--glass-border);
+  background:var(--glass-chart-core);
+  color:var(--glass-ink);
+  box-shadow:inset 0 1px 4px rgba(23,58,110,.1),0 4px 16px rgba(20,54,99,.1);
+}
+#app .donut-chart > div small {
+  color:var(--glass-muted);
+}
+#mobile-more-menu {
+  width:min(252px,calc(100vw - 28px));
+  min-width:0;
+  max-height:min(56dvh,360px);
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  padding:10px;
+  border-radius:20px;
+}
+#mobile-more-menu button {
+  min-height:48px;
+  gap:11px;
+  border-radius:13px;
+  transition:background .18s ease,transform .18s ease;
+}
+#mobile-more-menu button > span:first-child {
+  display:grid;
+  width:34px;
+  height:34px;
+  flex:0 0 34px;
+  place-items:center;
+  border:1px solid rgba(59,127,202,.16);
+  border-radius:11px;
+  color:#2d70bd;
+  background:linear-gradient(145deg,rgba(230,242,255,.96),rgba(210,229,251,.72));
+}
+#mobile-more-menu button:hover,
+#mobile-more-menu button:focus-visible,
+#quick-actions .quick-action:hover,
+#quick-actions .quick-action:focus-visible {
+  background:var(--glass-action);
+}
+#quick-actions .quick-action {
+  border-radius:15px;
+  transition:background .18s ease,transform .18s ease;
+}
+:root[data-theme="dark"] #mobile-more-menu button > span:first-child {
+  border-color:var(--glass-border);
+  color:#91c4ff;
+  background:rgba(48,101,164,.3);
+}
+:root[data-theme="dark"] #mobile-more-menu,
+:root[data-theme="dark"] #quick-actions {
+  background:var(--glass-floating);
+}
+@media(prefers-reduced-transparency:reduce) {
+  #app .dashboard-header,
+  #app .flow-card,
+  #app .commitment-strip,
+  #app .panel-card,
+  #app .period-toolbar .month-picker,
+  #app .mobile-bottom-nav,
+  #mobile-more-menu,
+  #quick-actions,
+  #m form,
+  #login.auth-card {
+    backdrop-filter:none;
+    -webkit-backdrop-filter:none;
+  }
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  :root {
+    --glass-panel:rgba(255,255,255,.97);
+    --glass-floating:rgba(245,249,255,.98);
+    --glass-modal:rgba(248,251,255,.99);
+    --glass-field:#fff;
+  }
+  :root[data-theme="dark"] {
+    --glass-panel:rgba(16,35,61,.98);
+    --glass-floating:rgba(11,29,52,.99);
+    --glass-modal:rgba(13,31,54,.99);
+    --glass-field:rgba(5,18,34,.98);
+  }
+}
