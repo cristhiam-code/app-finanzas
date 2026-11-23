@@ -26,8 +26,8 @@ const A = {
         { k: "dd", l: "Día del mes en que se paga, 1 a 31 (opcional)" },
       ],
       async (v) => {
-        if (!v.name.trim() || !num(v.ia))
-          throw Error("Nombre y deuda inicial son obligatorios");
+        if (!v.name.trim() || (v.kind === "credit_card" ? num(v.ia) < 0 : !num(v.ia)))
+          throw Error("Escribe el nombre y un saldo inicial válido. Una tarjeta nueva puede comenzar en cero.");
         const interestRate = v.interestMode === "percentage" ? rateValue(v.rate) : 0;
         const installmentAmount = num(v.ca);
         const totalInstallments = num(v.tc);
@@ -81,7 +81,7 @@ const A = {
       const installmentAmount = num(v.ca);
       const totalInstallments = num(v.tc);
       const dueDay = num(v.dd);
-      if (!name || !initialAmount) throw Error("El nombre y el capital inicial deben ser válidos.");
+      if (!name || (v.kind === "credit_card" ? initialAmount < 0 : !initialAmount)) throw Error("El nombre y el saldo inicial deben ser válidos. Una tarjeta puede comenzar en cero.");
       if (interestMode === "percentage" && interestRate < 0) throw Error("La tasa de interés no puede ser negativa.");
       if (totalInstallments && !installmentAmount)
         throw Error("Indica el capital mensual si vas a registrar el número de cuotas.");
