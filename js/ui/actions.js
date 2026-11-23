@@ -58,7 +58,7 @@ const A = {
   editDebt: (i) => {
     const d = S.debts.find((x) => x.id === i);
     if (!d) throw Error("No encontramos esa deuda.");
-    const hasPayments = S.payments.some(payment => payment.debtId === i);
+    const hasPayments = S.payments.some(payment => payment.debtId === i) || S.expenses.some(expense => expense.debtId === i && expense.paymentMethod === "credit_card");
     const fields = [
       { k: "name", l: "¿A quién le debes?", t: "text", v: d.name,
         help: hasPayments ? "El capital inicial está protegido porque esta deuda ya tiene pagos registrados." : "" },
@@ -74,6 +74,7 @@ const A = {
     ];
     form("Editar deuda", fields, async (v) => {
       const name = v.name.trim();
+      if ((d.kind || "loan") !== (v.kind === "credit_card" ? "credit_card" : "loan") && hasPayments) throw Error("No cambies el tipo de una obligación que ya tiene compras o pagos registrados.");
       const initialAmount = hasPayments ? d.initialAmount : num(v.ia);
       const interestMode = v.interestMode === "percentage" ? "percentage" : "fixed";
       const interestRate = interestMode === "percentage" ? rateValue(v.rate) : 0;
