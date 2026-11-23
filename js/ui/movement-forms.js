@@ -25,7 +25,7 @@ function expenseForm(existing = null, selectedDebt = false) {
   const recordId = existing?.id || crypto.randomUUID();
   if (existing) checkOpen(existing.date);
   const isPayment = !!selectedDebt;
-  const ds = calc().filter(d => d.act || d.id === existing?.debtId);
+  const ds = calc().filter(d => d.act || d.kind === "credit_card" || d.id === existing?.debtId);
   const currentDebt = typeof selectedDebt === "string" ? selectedDebt : existing?.debtId;
   const split = existing && isPayment ? Finance.parts(existing) : null;
   const initialMode = existing?.paymentMethod === "credit_card" ? "card" : isPayment ? "debt" : "normal";
