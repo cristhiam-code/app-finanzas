@@ -199,9 +199,9 @@ async function exportarExtractoPDF() {
   // Tres bloques de resumen, usando los mismos cálculos de la aplicación.
   const cardY = periodY + 9, cardH = 27, gap = 4, cardW = (pageWidth - 30 - gap * 2) / 3;
   const cards = [
-    { label: "INGRESOS", value: money(month.incoming), color: [53, 96, 77] },
-    { label: "GASTOS Y PAGOS", value: money(month.outgoing), color: [170, 78, 53] },
-    { label: "RESULTADO NETO", value: money(month.result), color: blue }
+    { label: "INGRESOS PROPIOS", value: money(month.ownIncome), color: [53, 96, 77] },
+    { label: "GASTOS + INTERESES", value: money(month.economicExpenses), color: [170, 78, 53] },
+    { label: "RESULTADO ECONÓMICO", value: money(month.economicResult), color: blue }
   ];
   cards.forEach((card, i) => {
     const x = 15 + i * (cardW + gap);
@@ -225,12 +225,14 @@ async function exportarExtractoPDF() {
   const countY = cardY + cardH + 7;
   doc.text("Movimientos incluidos: " + month.rows.length, 15, countY);
   doc.text("Valores expresados en pesos colombianos (COP)", pageWidth - 15, countY, { align: "right" });
-  if (month.incomes.some(item => item.kind === "loan")) {
+  if (month.financingInflows > 0) {
     doc.setFontSize(7);
-    doc.text("* Los ingresos incluyen préstamos recibidos, según el resumen de NÚCLEO.", 15, countY + 4.5);
+    doc.text("Préstamos recibidos (financiación, no ingreso propio): " + money(month.financingInflows), 15, countY + 4.5);
   }
+  doc.setFontSize(7);
+  doc.text("El resultado económico no descuenta abonos a capital; estos sí afectan el flujo de caja.", 15, countY + (month.financingInflows > 0 ? 8 : 4.5));
 
-  const tableStartY = countY + (month.incomes.some(item => item.kind === "loan") ? 10 : 5);
+  const tableStartY = countY + (month.financingInflows > 0 ? 13 : 9);
   doc.autoTable({
     startY: tableStartY,
     head: [["Fecha", "Categoría", "Descripción", "Tipo", "Monto"]],
@@ -307,7 +309,7 @@ A.reporte = () => {
   f.onclick = null; f.oninput = null; f.onsubmit = e => e.preventDefault();
   f.classList.remove("settings-panel", "help-panel", "category-panel");
   f.classList.add("report-panel");
-  f.innerHTML = `<header class="report-head"><h2>Reporte de ${esc(mLabel(key))}</h2><button type="button" id="x" class="settings-close" aria-label="Cerrar reporte">×</button></header>${row('Ingresos de dinero', month.incoming)}${row('Gastos y pagos', month.outgoing)}${row('Resultado del mes', month.result)}<h3>Salidas por categoría</h3>${Object.entries(categories).sort((a, b) => b[1] - a[1]).map(([c, v]) => row(c, v)).join('') || '<p>Sin salidas registradas.</p>'}<h3>Detalle de pagos de deudas</h3>${row('Capital que redujo tus deudas', capital)}${row('Intereses pagados', interest)}${row('Otros cargos', fees)}<p class="field-help">Este desglose ya está incluido en Gastos y pagos. No se suma otra vez. Los pagos antiguos sin desglose conservan su clasificación original.</p>`;
+  f.innerHTML = `<header class="report-head"><h2>Reporte de ${esc(mLabel(key))}</h2><button type="button" id="x" class="settings-close" aria-label="Cerrar reporte">×</button></header>${row('Ingresos propios', month.ownIncome)}${row('Préstamos recibidos (financiación)', month.financingInflows)}${row('Gastos ordinarios', month.ordinaryExpenses)}${row('Intereses y cargos pagados', month.interestPaid + month.debtFeesPaid)}${row('Resultado económico', month.economicResult)}${row('Salidas totales de dinero', month.cashOutflow)}${row('Abonos a capital (no son gasto)', month.debtPrincipalPaid)}${row('Cambio del flujo de caja', month.cashFlowChange)}<h3>Salidas por categoría</h3>${Object.entries(categories).sort((a, b) => b[1] - a[1]).map(([c, v]) => row(c, v)).join('') || '<p>Sin salidas registradas.</p>'}<h3>Detalle de pagos de deudas</h3>${row('Capital que redujo tus deudas', capital)}${row('Intereses pagados', interest)}${row('Otros cargos', fees)}<p class="field-help">Los intereses y cargos se incluyen en el resultado económico. El capital reduce la deuda y el efectivo, pero no es un gasto de consumo. Los pagos antiguos sin desglose conservan su clasificación compatible.</p>`;
 
   openModal(); $('x').onclick = () => closeForm(true);
 };
