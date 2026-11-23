@@ -13,7 +13,7 @@ function planHTML(ds, prof, gastos) {
   if (libre < oblig) return h + `<p class="bad">No alcanza para lo obligatorio: faltan ${cop(oblig - libre)}.</p></section>`;
   let rest = libre - oblig;
   const ab = [];
-  ds.filter((d) => d.act && d.monthlyInterest > 0).sort((a, b) => b.monthlyInterest / Math.max(1, b.bal) - a.monthlyInterest / Math.max(1, a.bal)).forEach((d) => {
+  ds.filter((d) => d.act && (d.estimatedMonthlyInterest || d.monthlyInterest) > 0).sort((a, b) => (b.estimatedMonthlyInterest || b.monthlyInterest) / Math.max(1, b.bal) - (a.estimatedMonthlyInterest || a.monthlyInterest) / Math.max(1, a.bal)).forEach((d) => {
     const v = Math.min(rest, d.bal);
     if (v > 0) { ab.push({ n: d.name, v }); rest -= v; }
   });
