@@ -3,6 +3,11 @@ function checkOpen(date) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date || "")) throw Error("Selecciona una fecha válida.");
   if ((S.closed || {})[date.slice(0, 7)]) throw Error("Ese mes está cerrado. Reábrelo antes de hacer cambios.");
 }
+const rateValue = value => {
+  const rate = Number(String(value ?? "").trim().replace(",", "."));
+  if (!Number.isFinite(rate) || rate < 0) throw Error("Escribe una tasa válida, por ejemplo 2,5 o 24.");
+  return rate;
+};
 const A = {
   addDebt: () => {
     const recordId = crypto.randomUUID();
@@ -22,8 +27,7 @@ const A = {
       async (v) => {
         if (!v.name.trim() || !num(v.ia))
           throw Error("Nombre y deuda inicial son obligatorios");
-        if (v.interestMode === "percentage" && num(v.rate) < 0)
-          throw Error("La tasa de interés no puede ser negativa.");
+        const interestRate = v.interestMode === "percentage" ? rateValue(v.rate) : 0;
         const installmentAmount = num(v.ca);
         const totalInstallments = num(v.tc);
         const dueDay = num(v.dd);
@@ -38,7 +42,7 @@ const A = {
             name: v.name.trim(),
             initialAmount: num(v.ia),
             interestMode: v.interestMode === "fixed" ? "fixed" : "percentage",
-            interestRate: v.interestMode === "fixed" ? 0 : num(v.rate),
+            interestRate,
             interestPeriod: v.period === "annual" ? "annual" : "monthly",
             monthlyInterest: v.interestMode === "fixed" ? num(v.mi) : 0,
             installmentAmount: installmentAmount || null,
@@ -69,7 +73,7 @@ const A = {
       const name = v.name.trim();
       const initialAmount = hasPayments ? d.initialAmount : num(v.ia);
       const interestMode = v.interestMode === "percentage" ? "percentage" : "fixed";
-      const interestRate = num(v.rate);
+      const interestRate = interestMode === "percentage" ? rateValue(v.rate) : 0;
       const monthlyInterest = num(v.mi);
       const installmentAmount = num(v.ca);
       const totalInstallments = num(v.tc);
