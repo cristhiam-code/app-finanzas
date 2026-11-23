@@ -374,10 +374,12 @@ A.exportDebtPdf = async () => {
 
     doc.autoTable({
       startY: 56,
-      head: [["Deuda", "Capital inicial", "Capital abonado", "Saldo actual", "Interés mensual", "Pagos"]],
+      head: [["Deuda", "Capital inicial", "Capital abonado", "Saldo actual", "Tasa / interés fijo", "Pagos"]],
       body: debts.map(debt => [
         debt.name, money(debt.initialAmount), money(debt.cap), money(debt.bal),
-        money(debt.monthlyInterest), String(payments.filter(payment => payment.debtId === debt.id).length)
+        debt.interestMode === "percentage"
+          ? (String(debt.interestRate || 0) + "% " + (debt.interestPeriod === "annual" ? "anual" : "mensual"))
+          : money(debt.monthlyInterest), String(payments.filter(payment => payment.debtId === debt.id).length)
       ]),
       theme: "grid",
       styles: { font: "helvetica", fontSize: 8, textColor: ink, cellPadding: 3, overflow: "linebreak" },
