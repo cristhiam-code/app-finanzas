@@ -7,7 +7,10 @@ function calc() {
       const p = S.payments.filter((x) => x.debtId === d.id),
         cap = p.reduce((s, x) => s + Finance.parts(x).capital, 0),
         int = p.reduce((s, x) => s + Finance.parts(x).interest, 0);
-      const bal = Math.max(0, d.initialAmount - cap),
+      const cardCharges = d.kind === "credit_card"
+        ? S.expenses.filter(x => x.paymentMethod === "credit_card" && x.debtId === d.id).reduce((s, x) => s + Number(x.amount || 0), 0)
+        : 0;
+      const bal = Math.max(0, d.initialAmount + cardCharges - cap),
         act = bal > 0;
       const intM = p.filter(x => x.date.startsWith(mkey)).reduce((s, x) => s + Finance.parts(x).interest, 0),
         cuM = p.filter(x => x.date.startsWith(mkey) && (x.type === "cuota" || x.parts)).reduce((s, x) => s + Finance.parts(x).capital, 0);
