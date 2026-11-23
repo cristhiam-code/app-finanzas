@@ -3,6 +3,11 @@ function checkOpen(date) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date || "")) throw Error("Selecciona una fecha válida.");
   if ((S.closed || {})[date.slice(0, 7)]) throw Error("Ese mes está cerrado. Reábrelo antes de hacer cambios.");
 }
+const rateValue = value => {
+  const rate = Number(String(value ?? "").trim().replace(",", "."));
+  if (!Number.isFinite(rate) || rate < 0) throw Error("Escribe una tasa válida, por ejemplo 2,5 o 24.");
+  return rate;
+};
 const A = {
   addDebt: () => {
     const recordId = crypto.randomUUID();
@@ -10,15 +15,20 @@ const A = {
       "Agregar deuda",
       [
         { k: "name", l: "¿A quién le debes?", t: "text" },
+        { k: "kind", l: "Tipo de obligación", opts: [["loan", "Préstamo u otra deuda"], ["credit_card", "Tarjeta de crédito"]], v: "loan", help: "Selecciona tarjeta para registrar compras a crédito y pagos sin duplicar gastos." },
         { k: "ia", l: "Capital pendiente al comenzar (COP)", help: "No genera un gasto. Las salidas se registran cuando pagas." },
-        { k: "mi", l: "Interés mensual (COP)" },
+        { k: "interestMode", l: "Cómo se calcula el interés", opts: [["percentage", "Porcentaje sobre el capital pendiente"], ["fixed", "Valor fijo mensual en pesos"]], v: "percentage" },
+        { k: "rate", l: "Tasa de interés (%)", help: "Se calcula sobre el capital pendiente. Si eliges tasa anual, se divide entre 12 para estimar el mes." },
+        { k: "period", l: "Período de la tasa", opts: [["monthly", "Mensual"], ["annual", "Anual"]], v: "monthly" },
+        { k: "mi", l: "Interés fijo mensual (COP, solo modo fijo)", help: "Se conserva para deudas con interés fijo expresado en pesos." },
         { k: "ca", l: "Capital a pagar cada mes (COP, opcional)", help: "Sin intereses. Los intereses mensuales se indican por separado." },
         { k: "tc", l: "N.º de cuotas (opcional)" },
         { k: "dd", l: "Día del mes en que se paga, 1 a 31 (opcional)" },
       ],
       async (v) => {
-        if (!v.name.trim() || !num(v.ia))
-          throw Error("Nombre y deuda inicial son obligatorios");
+        if (!v.name.trim() || (v.kind === "credit_card" ? num(v.ia) < 0 : !num(v.ia)))
+          throw Error("Escribe el nombre y un saldo inicial válido. Una tarjeta nueva puede comenzar en cero.");
+        const interestRate = v.interestMode === "percentage" ? rateValue(v.rate) : 0;
         const installmentAmount = num(v.ca);
         const totalInstallments = num(v.tc);
         const dueDay = num(v.dd);
@@ -31,8 +41,12 @@ const A = {
           .doc("debts/" + recordId)
           .set({
             name: v.name.trim(),
+            kind: v.kind === "credit_card" ? "credit_card" : "loan",
             initialAmount: num(v.ia),
-            monthlyInterest: num(v.mi),
+            interestMode: v.interestMode === "fixed" ? "fixed" : "percentage",
+            interestRate,
+            interestPeriod: v.period === "annual" ? "annual" : "monthly",
+            monthlyInterest: v.interestMode === "fixed" ? num(v.mi) : 0,
             installmentAmount: installmentAmount || null,
             totalInstallments: totalInstallments || null,
             dueDay: dueDay || null,
@@ -44,30 +58,43 @@ const A = {
   editDebt: (i) => {
     const d = S.debts.find((x) => x.id === i);
     if (!d) throw Error("No encontramos esa deuda.");
-    const hasPayments = S.payments.some(payment => payment.debtId === i);
+    const hasPayments = S.payments.some(payment => payment.debtId === i) || S.expenses.some(expense => expense.debtId === i && expense.paymentMethod === "credit_card");
     const fields = [
       { k: "name", l: "¿A quién le debes?", t: "text", v: d.name,
         help: hasPayments ? "El capital inicial está protegido porque esta deuda ya tiene pagos registrados." : "" },
+      { k: "kind", l: "Tipo de obligación", opts: [["loan", "Préstamo u otra deuda"], ["credit_card", "Tarjeta de crédito"]], v: d.kind || "loan", help: "No cambies el tipo si ya registraste compras o pagos asociados." },
       ...(!hasPayments ? [{ k: "ia", l: "Capital inicial registrado (COP)", v: d.initialAmount }] : []),
-      { k: "mi", l: "Interés mensual (COP)", v: d.monthlyInterest || "" },
+      { k: "interestMode", l: "Cómo se calcula el interés", opts: [["fixed", "Valor fijo mensual en pesos (formato anterior)"], ["percentage", "Porcentaje sobre el capital pendiente"]], v: d.interestMode || "fixed", help: "Las deudas antiguas conservan su modalidad fija hasta que decidas convertirlas." },
+      { k: "rate", l: "Tasa de interés (%)", v: d.interestRate || "", help: "Se aplica al capital pendiente. La tasa anual se divide entre 12 para estimar el mes." },
+      { k: "period", l: "Período de la tasa", opts: [["monthly", "Mensual"], ["annual", "Anual"]], v: d.interestPeriod || "monthly" },
+      { k: "mi", l: "Interés fijo mensual (COP, solo modo fijo)", v: d.monthlyInterest || "" },
       { k: "ca", l: "Capital a pagar cada mes (sin intereses)", v: d.installmentAmount || "" },
       { k: "tc", l: "N.º de cuotas (opcional)", v: d.totalInstallments || "" },
       { k: "dd", l: "Día del mes en que se paga (1 a 31)", v: d.dueDay || "" },
     ];
     form("Editar deuda", fields, async (v) => {
       const name = v.name.trim();
+      if ((d.kind || "loan") !== (v.kind === "credit_card" ? "credit_card" : "loan") && hasPayments) throw Error("No cambies el tipo de una obligación que ya tiene compras o pagos registrados.");
       const initialAmount = hasPayments ? d.initialAmount : num(v.ia);
+      const interestMode = v.interestMode === "percentage" ? "percentage" : "fixed";
+      const interestRate = interestMode === "percentage" ? rateValue(v.rate) : 0;
       const monthlyInterest = num(v.mi);
       const installmentAmount = num(v.ca);
       const totalInstallments = num(v.tc);
       const dueDay = num(v.dd);
-      if (!name || !initialAmount) throw Error("El nombre y el capital inicial deben ser válidos.");
+      if (!name || (v.kind === "credit_card" ? initialAmount < 0 : !initialAmount)) throw Error("El nombre y el saldo inicial deben ser válidos. Una tarjeta puede comenzar en cero.");
+      if (interestMode === "percentage" && interestRate < 0) throw Error("La tasa de interés no puede ser negativa.");
       if (totalInstallments && !installmentAmount)
         throw Error("Indica el capital mensual si vas a registrar el número de cuotas.");
       if (v.dd !== "" && (dueDay < 1 || dueDay > 31))
         throw Error("El día de pago debe estar entre 1 y 31.");
       const update = {
-        name, monthlyInterest,
+        name,
+        kind: v.kind === "credit_card" ? "credit_card" : "loan",
+        interestMode,
+        interestRate: interestMode === "percentage" ? interestRate : 0,
+        interestPeriod: v.period === "annual" ? "annual" : "monthly",
+        monthlyInterest: interestMode === "fixed" ? monthlyInterest : 0,
         installmentAmount: installmentAmount || null,
         totalInstallments: totalInstallments || null,
         dueDay: dueDay || null,
@@ -86,6 +113,9 @@ const A = {
             const saved = S.debts.find(debt => debt.id === i);
             const confirmed = saved &&
               saved.name === update.name &&
+              (saved.interestMode || "fixed") === update.interestMode &&
+              Number(saved.interestRate || 0) === update.interestRate &&
+              (saved.interestPeriod || "monthly") === update.interestPeriod &&
               saved.monthlyInterest === update.monthlyInterest &&
               (saved.installmentAmount ?? null) === update.installmentAmount &&
               (saved.totalInstallments ?? null) === update.totalInstallments &&

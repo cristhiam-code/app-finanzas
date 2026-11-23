@@ -26,16 +26,68 @@ const state = {
   ],
 };
 
-test("monthly totals preserve legacy payments and income costs", () => {
+test("monthly totals preserve legacy interest-only payments and income costs", () => {
   const month = Finance.month(state, "2026-06");
-
   assert.equal(month.incoming, 1000);
   assert.equal(month.outgoing, 180);
   assert.equal(month.result, 820);
   assert.equal(month.ownIncome, 1000);
   assert.equal(month.netIncome, 970);
   assert.equal(month.debtPaid, 100);
+  assert.equal(month.interestPaid, 100);
+  assert.equal(month.debtPrincipalPaid, 0);
   assert.equal(month.rows.length, 4);
+});
+
+test("loans are financing, not own income or economic profit", () => {
+  const month = Finance.month({
+    debts: [], expenses: [], payments: [],
+    incomes: [{ id: "loan", date: "2026-06-01", source: "Banco", gross: 500000, cost: 0, kind: "loan" }]
+  }, "2026-06");
+  assert.equal(month.incoming, 500000);
+  assert.equal(month.financingInflows, 500000);
+  assert.equal(month.ownIncome, 0);
+  assert.equal(month.result, 0);
+  assert.equal(month.cashFlowChange, 500000);
+});
+
+test("principal repayment reduces cash and debt but is not an economic expense", () => {
+  const month = Finance.month({
+    debts: [{ id: "d", name: "Banco" }], incomes: [],
+    expenses: [{ id: "rent", date: "2026-06-01", amount: 100000, cat: "Arriendo" }],
+    payments: [{ id: "p", debtId: "d", date: "2026-06-02", amount: 300000, parts: { capital: 250000, interest: 40000, fees: 10000 } }]
+  }, "2026-06");
+  assert.equal(month.debtPrincipalPaid, 250000);
+  assert.equal(month.interestPaid, 40000);
+  assert.equal(month.debtFeesPaid, 10000);
+  assert.equal(month.economicExpenses, 150000);
+  assert.equal(month.result, -150000);
+  assert.equal(month.cashOutflow, 400000);
+  assert.equal(month.cashFlowChange, -400000);
+});
+
+test("refinancing keeps new loan separate from old debt principal repayment", () => {
+  const month = Finance.month({
+    debts: [{ id: "old", name: "Deuda anterior" }], expenses: [],
+    incomes: [{ id: "new-loan", date: "2026-06-01", source: "Nuevo crédito", gross: 800000, kind: "loan" }],
+    payments: [{ id: "old-payment", debtId: "old", date: "2026-06-02", amount: 800000, parts: { capital: 800000, interest: 0, fees: 0 } }]
+  }, "2026-06");
+  assert.equal(month.ownIncome, 0);
+  assert.equal(month.financingInflows, 800000);
+  assert.equal(month.debtPrincipalPaid, 800000);
+  assert.equal(month.result, 0);
+  assert.equal(month.cashFlowChange, 0);
+});
+
+test("legacy payment without split remains compatible", () => {
+  const month = Finance.month({
+    debts: [{ id: "d", name: "Banco" }], incomes: [], expenses: [],
+    payments: [{ id: "p", debtId: "d", date: "2026-06-02", amount: 200, type: "cuota" }]
+  }, "2026-06");
+  assert.equal(month.debtPrincipalPaid, 200);
+  assert.equal(month.interestPaid, 0);
+  assert.equal(month.result, 0);
+  assert.equal(month.cashOutflow, 200);
 });
 
 test("monthly totals match when reusing movements across month queries", () => {
@@ -43,13 +95,94 @@ test("monthly totals match when reusing movements across month queries", () => {
   const withDefaultMovements = Finance.month(state, "2026-06");
   const withReusedMovements = Finance.month(state, "2026-06", allMovements);
   const followingMonth = Finance.month(state, "2026-07", allMovements);
-
-  assert.deepEqual(
-    JSON.parse(JSON.stringify(withReusedMovements)),
-    JSON.parse(JSON.stringify(withDefaultMovements)),
-  );
+  assert.deepEqual(JSON.parse(JSON.stringify(withReusedMovements)), JSON.parse(JSON.stringify(withDefaultMovements)));
   assert.equal(followingMonth.incoming, 0);
   assert.equal(followingMonth.outgoing, 900);
   assert.equal(followingMonth.result, -900);
   assert.equal(followingMonth.rows.length, 1);
+});
+
+
+test("percentage interest is estimated from the outstanding principal", () => {
+  context.S = {
+    debts: [{ id: "rate-monthly", name: "Crédito", initialAmount: 1000000, interestMode: "percentage", interestRate: 2, interestPeriod: "monthly" }],
+    payments: [], incomes: [], expenses: []
+  };
+  context.mk = () => "2026-11";
+  vm.runInNewContext(
+    fs.readFileSync(path.join(__dirname, "../js/core/calculations.js"), "utf8"),
+    context,
+  );
+  let debt = context.calc()[0];
+  assert.equal(debt.estimatedMonthlyInterest, 20000);
+  assert.equal(debt.intDue, 20000);
+
+  context.S.payments.push({
+    id: "partial-payment", debtId: "rate-monthly", date: "2026-11-10", amount: 255000,
+    parts: { capital: 250000, interest: 5000, fees: 0 }
+  });
+  debt = context.calc()[0];
+  assert.equal(debt.bal, 750000);
+  assert.equal(debt.estimatedMonthlyInterest, 15000);
+  assert.equal(debt.intDue, 10000);
+});
+
+test("annual percentage interest is divided by twelve for a monthly estimate", () => {
+  context.S = {
+    debts: [{ id: "rate-annual", name: "Crédito anual", initialAmount: 1000000, interestMode: "percentage", interestRate: 24, interestPeriod: "annual" }],
+    payments: [], incomes: [], expenses: []
+  };
+  const debt = context.calc()[0];
+  assert.equal(debt.estimatedMonthlyInterest, 20000);
+});
+
+test("legacy fixed-peso interest remains unchanged", () => {
+  context.S = {
+    debts: [{ id: "legacy", name: "Deuda anterior", initialAmount: 1000000, monthlyInterest: 45000 }],
+    payments: [], incomes: [], expenses: []
+  };
+  const debt = context.calc()[0];
+  assert.equal(debt.estimatedMonthlyInterest, 45000);
+  assert.equal(debt.intDue, 45000);
+});
+
+
+test("credit-card purchase is an economic expense but not an immediate cash outflow", () => {
+  const month = Finance.month({
+    debts: [{ id: "card", name: "Tarjeta", kind: "credit_card" }],
+    incomes: [],
+    payments: [],
+    expenses: [{ id: "purchase", date: "2026-06-10", amount: 300000, cat: "Mercado", paymentMethod: "credit_card", debtId: "card" }]
+  }, "2026-06");
+  assert.equal(month.ordinaryExpenses, 300000);
+  assert.equal(month.cardPurchases, 300000);
+  assert.equal(month.economicExpenses, 300000);
+  assert.equal(month.economicResult, -300000);
+  assert.equal(month.cashOutflow, 0);
+  assert.equal(month.cashFlowChange, 0);
+});
+
+test("credit-card repayment reduces cash and liability without repeating the purchase expense", () => {
+  const month = Finance.month({
+    debts: [{ id: "card", name: "Tarjeta", kind: "credit_card" }],
+    incomes: [],
+    expenses: [{ id: "purchase", date: "2026-06-10", amount: 300000, cat: "Mercado", paymentMethod: "credit_card", debtId: "card" }],
+    payments: [{ id: "payment", debtId: "card", date: "2026-06-20", amount: 100000, parts: { capital: 100000, interest: 0, fees: 0 } }]
+  }, "2026-06");
+  assert.equal(month.economicExpenses, 300000);
+  assert.equal(month.debtPrincipalPaid, 100000);
+  assert.equal(month.cashOutflow, 100000);
+  assert.equal(month.economicResult, -300000);
+  assert.equal(month.cashFlowChange, -100000);
+});
+
+test("credit-card balance adds purchases and subtracts principal repayments", () => {
+  context.S = {
+    debts: [{ id: "card", name: "Tarjeta", kind: "credit_card", initialAmount: 500000 }],
+    expenses: [{ id: "purchase", debtId: "card", paymentMethod: "credit_card", amount: 300000, date: "2026-11-10" }],
+    payments: [{ id: "payment", debtId: "card", amount: 100000, date: "2026-11-20", parts: { capital: 100000, interest: 0, fees: 0 } }],
+    incomes: []
+  };
+  const card = context.calc()[0];
+  assert.equal(card.bal, 700000);
 });

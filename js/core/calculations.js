@@ -7,11 +7,17 @@ function calc() {
       const p = S.payments.filter((x) => x.debtId === d.id),
         cap = p.reduce((s, x) => s + Finance.parts(x).capital, 0),
         int = p.reduce((s, x) => s + Finance.parts(x).interest, 0);
-      const bal = Math.max(0, d.initialAmount - cap),
+      const cardCharges = d.kind === "credit_card"
+        ? S.expenses.filter(x => x.paymentMethod === "credit_card" && x.debtId === d.id).reduce((s, x) => s + Number(x.amount || 0), 0)
+        : 0;
+      const bal = Math.max(0, d.initialAmount + cardCharges - cap),
         act = bal > 0;
       const intM = p.filter(x => x.date.startsWith(mkey)).reduce((s, x) => s + Finance.parts(x).interest, 0),
         cuM = p.filter(x => x.date.startsWith(mkey) && (x.type === "cuota" || x.parts)).reduce((s, x) => s + Finance.parts(x).capital, 0);
-      const intDue = act ? Math.max(0, (d.monthlyInterest || 0) - intM) : 0,
+      const estimatedMonthlyInterest = d.interestMode === "percentage"
+        ? bal * Math.max(0, Number(d.interestRate) || 0) / 100 / (d.interestPeriod === "annual" ? 12 : 1)
+        : Math.max(0, Number(d.monthlyInterest) || 0);
+      const intDue = act ? Math.max(0, estimatedMonthlyInterest - intM) : 0,
         cuDue =
           act && d.installmentAmount
             ? Math.max(0, Math.min(d.installmentAmount, bal) - cuM)
@@ -34,9 +40,10 @@ function calc() {
         cuDue,
         done,
         remainingInstallments,
-        rate: d.monthlyInterest && bal > 0
-          ? (d.monthlyInterest / bal) * 100
-          : 0,
+        estimatedMonthlyInterest,
+        rate: d.interestMode === "percentage"
+          ? Math.max(0, Number(d.interestRate) || 0)
+          : d.monthlyInterest && bal > 0 ? (d.monthlyInterest / bal) * 100 : 0,
       };
     });
   return ds;
