@@ -33,18 +33,20 @@ globalThis.Finance = (() => {
     const interestPaid = payments.reduce((total, payment) => total + parts(payment).interest, 0);
     const debtFeesPaid = payments.reduce((total, payment) => total + parts(payment).fees, 0);
     const incoming = ownIncome + financingInflows;
-    const outgoing = ordinaryExpenses + debtPrincipalPaid + interestPaid + debtFeesPaid;
+    const cardPurchases = sum(expenses.filter(e => e.paymentMethod === 'credit_card'));
+    const cashOrdinaryExpenses = ordinaryExpenses - cardPurchases;
+    const outgoing = cashOrdinaryExpenses + debtPrincipalPaid + interestPaid + debtFeesPaid;
     const economicExpenses = ordinaryExpenses + interestPaid + debtFeesPaid;
     const economicResult = ownIncome - economicExpenses;
 
     return {
-      rows, expenses, incomes, incoming, outgoing,
+      rows, expenses, incomes, incoming, outgoing, cardPurchases, cashOrdinaryExpenses,
       // "result" conserva la interfaz existente, pero ahora representa resultado económico.
       result: economicResult,
       ownIncome, financingInflows, ordinaryExpenses,
       debtPrincipalPaid, interestPaid, debtFeesPaid,
       economicExpenses, economicResult,
-      // Flujo de caja: incluye financiación recibida y devolución de capital.
+      // Flujo de caja: las compras a crédito son gasto económico, pero no salida de efectivo hasta pagar la tarjeta.
       cashInflow: incoming, cashOutflow: outgoing,
       cashFlowChange: incoming - outgoing,
       // Compatibilidad temporal con indicadores existentes.
