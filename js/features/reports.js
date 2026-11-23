@@ -207,7 +207,7 @@ async function exportarExtractoPDF() {
   ];
   cards.forEach((card, i) => {
     const x = 15 + i * (cardW + gap);
-    const isNet = i === 2;
+    const isNet = i === 4;
     doc.setFillColor(...(isNet ? blue : paper));
     doc.setDrawColor(...(isNet ? blue : line));
     doc.roundedRect(x, cardY, cardW, cardH, 2, 2, "FD");
@@ -232,7 +232,7 @@ async function exportarExtractoPDF() {
     doc.text("Préstamos recibidos (financiación, no ingreso propio): " + money(month.financingInflows), 15, countY + 4.5);
   }
   doc.setFontSize(7);
-  doc.text("El resultado económico no descuenta abonos a capital; estos sí afectan el flujo de caja.", 15, countY + (month.financingInflows > 0 ? 8 : 4.5));
+  doc.text("El capital pagado afecta el flujo de caja, no el resultado. Las compras con tarjeta son gasto, pero no salida de efectivo hasta su pago.", 15, countY + (month.financingInflows > 0 ? 8 : 4.5));
 
   const tableStartY = countY + (month.financingInflows > 0 ? 13 : 9);
   doc.autoTable({
