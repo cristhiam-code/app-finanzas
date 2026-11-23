@@ -145,3 +145,44 @@ test("legacy fixed-peso interest remains unchanged", () => {
   assert.equal(debt.estimatedMonthlyInterest, 45000);
   assert.equal(debt.intDue, 45000);
 });
+
+
+test("credit-card purchase is an economic expense but not an immediate cash outflow", () => {
+  const month = Finance.month({
+    debts: [{ id: "card", name: "Tarjeta", kind: "credit_card" }],
+    incomes: [],
+    payments: [],
+    expenses: [{ id: "purchase", date: "2026-06-10", amount: 300000, cat: "Mercado", paymentMethod: "credit_card", debtId: "card" }]
+  }, "2026-06");
+  assert.equal(month.ordinaryExpenses, 300000);
+  assert.equal(month.cardPurchases, 300000);
+  assert.equal(month.economicExpenses, 300000);
+  assert.equal(month.economicResult, -300000);
+  assert.equal(month.cashOutflow, 0);
+  assert.equal(month.cashFlowChange, 0);
+});
+
+test("credit-card repayment reduces cash and liability without repeating the purchase expense", () => {
+  const month = Finance.month({
+    debts: [{ id: "card", name: "Tarjeta", kind: "credit_card" }],
+    incomes: [],
+    expenses: [{ id: "purchase", date: "2026-06-10", amount: 300000, cat: "Mercado", paymentMethod: "credit_card", debtId: "card" }],
+    payments: [{ id: "payment", debtId: "card", date: "2026-06-20", amount: 100000, parts: { capital: 100000, interest: 0, fees: 0 } }]
+  }, "2026-06");
+  assert.equal(month.economicExpenses, 300000);
+  assert.equal(month.debtPrincipalPaid, 100000);
+  assert.equal(month.cashOutflow, 100000);
+  assert.equal(month.economicResult, -300000);
+  assert.equal(month.cashFlowChange, -100000);
+});
+
+test("credit-card balance adds purchases and subtracts principal repayments", () => {
+  context.S = {
+    debts: [{ id: "card", name: "Tarjeta", kind: "credit_card", initialAmount: 500000 }],
+    expenses: [{ id: "purchase", debtId: "card", paymentMethod: "credit_card", amount: 300000, date: "2026-11-10" }],
+    payments: [{ id: "payment", debtId: "card", amount: 100000, date: "2026-11-20", parts: { capital: 100000, interest: 0, fees: 0 } }],
+    incomes: []
+  };
+  const card = context.calc()[0];
+  assert.equal(card.bal, 700000);
+});
