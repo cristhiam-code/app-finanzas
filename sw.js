@@ -1,5 +1,5 @@
 // SERVICE WORKER: almacena solo la estructura estática de la app, nunca datos financieros.
-const CACHE_NAME = "nucleo-shell-v24";
+const CACHE_NAME = "nucleo-shell-v25";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -42,10 +42,23 @@ self.addEventListener("install", event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
       .then(async cache => {
-        await cache.addAll(APP_SHELL);
+        // Fuerza la descarga de la versión vigente de cada recurso del shell.
+        // Evita reutilizar respuestas HTTP antiguas al instalar una nueva caché en iOS.
+        await Promise.all(APP_SHELL.map(async path => {
+          const request = new Request(path, { cache: "reload" });
+          const response = await fetch(request);
+          if (!response.ok) throw new Error(`No se pudo actualizar el recurso ${path} (${response.status}).`);
+          await cache.put(request, response);
+        }));
         // La librería de Supabase también debe quedar disponible para abrir una sesión ya existente offline.
-        try { await cache.add(SUPABASE_LIB_URL); }
-        catch (error) { console.warn("No se pudo precargar la librería de Supabase:", error); }
+        try {
+          const request = new Request(SUPABASE_LIB_URL, { cache: "reload" });
+          const response = await fetch(request);
+          if (response.ok) await cache.put(request, response);
+          else throw new Error(`HTTP ${response.status}`);
+        } catch (error) {
+          console.warn("No se pudo precargar la librería de Supabase:", error);
+        }
       })
       .then(() => self.skipWaiting())
   );
