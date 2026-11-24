@@ -72,6 +72,9 @@ async function exportarExtractoPDF() {
     if (item.source === "payments") return "Pago de deuda";
     if (item.source === "incomeCost") return "Costo asociado";
     if (item.source === "incomes") return item.kind === "loan" ? "Préstamo recibido" : "Ingreso propio";
+    if (item.source === "creditTransactions") return item.transactionType === "disbursement"
+      ? "Desembolso de crédito"
+      : item.direction === "income" ? "Pago recibido de crédito" : "Pago de crédito";
     return "Gasto";
   };
   const rows = month.rows.map(item => {
@@ -83,6 +86,9 @@ async function exportarExtractoPDF() {
       description = item.note?.trim()
         ? item.note.trim() + " · Deuda: " + item.title
         : "Abono a deuda: " + item.title;
+    } else if (item.source === "creditTransactions") {
+      description = (item.transactionType === "disbursement" ? "Desembolso de crédito: " : "Pago de crédito: ") + item.title +
+        ` · Capital ${money(item.parts.capital)} · intereses ${money(item.parts.interest)} · cargos ${money(item.parts.fees)}`;
     } else if (item.source === "incomeCost") {
       description = "Costo de: " + String(item.title || "").replace(/^Costo · /, "");
     } else if (item.source === "incomes") {
@@ -197,15 +203,16 @@ async function exportarExtractoPDF() {
   const periodY = holderY + holderHeight;
 
   // Tres bloques de resumen, usando los mismos cálculos de la aplicación.
-  const cardY = periodY + 9, cardH = 27, gap = 4, cardW = (pageWidth - 30 - gap * 2) / 3;
+  const cardY = periodY + 9, cardH = 27, gap = 3, cardW = (pageWidth - 30 - gap * 3) / 4;
   const cards = [
-    { label: "INGRESOS", value: money(month.incoming), color: [53, 96, 77] },
-    { label: "GASTOS Y PAGOS", value: money(month.outgoing), color: [170, 78, 53] },
-    { label: "RESULTADO NETO", value: money(month.result), color: blue }
+    { label: "INGRESOS PROPIOS", value: money(month.ownIncome), color: [53, 96, 77] },
+    { label: "SALIDAS DE DINERO", value: money(month.outgoing), color: [170, 78, 53] },
+    { label: "FLUJO DE CAJA", value: money(month.cashFlow), color: [65, 92, 130] },
+    { label: "RESULTADO DEL MES", value: money(month.result), color: blue }
   ];
   cards.forEach((card, i) => {
     const x = 15 + i * (cardW + gap);
-    const isNet = i === 2;
+    const isNet = i === 3;
     doc.setFillColor(...(isNet ? blue : paper));
     doc.setDrawColor(...(isNet ? blue : line));
     doc.roundedRect(x, cardY, cardW, cardH, 2, 2, "FD");
@@ -214,7 +221,7 @@ async function exportarExtractoPDF() {
     doc.setTextColor(...(isNet ? [225, 233, 255] : muted));
     doc.text(card.label, x + 3, cardY + 7);
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(isNet ? 12 : 10);
+    doc.setFontSize(9);
     doc.setTextColor(...(isNet ? [255, 255, 255] : card.color));
     doc.text(card.value, x + 3, cardY + 18, { maxWidth: cardW - 6 });
   });
@@ -225,12 +232,15 @@ async function exportarExtractoPDF() {
   const countY = cardY + cardH + 7;
   doc.text("Movimientos incluidos: " + month.rows.length, 15, countY);
   doc.text("Valores expresados en pesos colombianos (COP)", pageWidth - 15, countY, { align: "right" });
-  if (month.incomes.some(item => item.kind === "loan")) {
+  const creditRows = month.rows.filter(item => item.source === "creditTransactions");
+  const hasLoan = month.incomes.some(item => item.kind === "loan");
+  const hasCreditCapital = creditRows.some(item => item.parts.capital > 0);
+  if (hasLoan || hasCreditCapital) {
     doc.setFontSize(7);
-    doc.text("* Los ingresos incluyen préstamos recibidos, según el resumen de NÚCLEO.", 15, countY + 4.5);
+    doc.text("* El flujo incluye capital de créditos; el capital nuevo no forma parte del resultado financiero.", 15, countY + 4.5);
   }
 
-  const tableStartY = countY + (month.incomes.some(item => item.kind === "loan") ? 10 : 5);
+  const tableStartY = countY + (hasLoan || hasCreditCapital ? 10 : 5);
   doc.autoTable({
     startY: tableStartY,
     head: [["Fecha", "Categoría", "Descripción", "Tipo", "Monto"]],
@@ -256,7 +266,8 @@ async function exportarExtractoPDF() {
       if (data.column.index === 4) { data.cell.styles.halign = "right"; data.cell.styles.cellPadding = { top: 2.5, right: 2, bottom: 2.5, left: 1 }; }
       if (data.section === "body" && data.column.index === 3) {
         const type = String(data.cell.raw);
-        data.cell.styles.textColor = ["Ingreso propio", "Préstamo recibido"].includes(type)
+        const item = month.rows[data.row.index];
+        data.cell.styles.textColor = item?.direction === "income"
           ? [53, 120, 78]
           : type === "Pago de deuda" ? [82, 101, 155] : [170, 78, 53];
         data.cell.styles.fontStyle = "bold";
@@ -302,12 +313,17 @@ A.reporte = () => {
   const interest = payments.reduce((s, p) => s + Finance.parts(p).interest, 0);
   const capital = payments.reduce((s, p) => s + Finance.parts(p).capital, 0);
   const fees = payments.reduce((s, p) => s + Finance.parts(p).fees, 0);
+  const creditRows = Finance.movements(S).filter(item => item.source === "creditTransactions" && item.date.startsWith(key));
+  const creditCapitalIn = creditRows.filter(item => item.direction === "income").reduce((sum, item) => sum + item.parts.capital, 0);
+  const creditCapitalOut = creditRows.filter(item => item.direction === "expense").reduce((sum, item) => sum + item.parts.capital, 0);
+  const creditFinanceIn = creditRows.filter(item => item.direction === "income").reduce((sum, item) => sum + item.parts.interest + item.parts.fees, 0);
+  const creditFinanceOut = creditRows.filter(item => item.direction === "expense").reduce((sum, item) => sum + item.parts.interest + item.parts.fees, 0);
   const row = (title, value) => `<div class="report-row"><span>${esc(title)}</span><strong>${cop(value)}</strong></div>`;
   const f = $('f');
   f.onclick = null; f.oninput = null; f.onsubmit = e => e.preventDefault();
   f.classList.remove("settings-panel", "help-panel", "category-panel");
   f.classList.add("report-panel");
-  f.innerHTML = `<header class="report-head"><h2>Reporte de ${esc(mLabel(key))}</h2><button type="button" id="x" class="settings-close" aria-label="Cerrar reporte">×</button></header>${row('Ingresos de dinero', month.incoming)}${row('Gastos y pagos', month.outgoing)}${row('Resultado del mes', month.result)}<h3>Salidas por categoría</h3>${Object.entries(categories).sort((a, b) => b[1] - a[1]).map(([c, v]) => row(c, v)).join('') || '<p>Sin salidas registradas.</p>'}<h3>Detalle de pagos de deudas</h3>${row('Capital que redujo tus deudas', capital)}${row('Intereses pagados', interest)}${row('Otros cargos', fees)}<p class="field-help">Este desglose ya está incluido en Gastos y pagos. No se suma otra vez. Los pagos antiguos sin desglose conservan su clasificación original.</p>`;
+  f.innerHTML = `<header class="report-head"><h2>Reporte de ${esc(mLabel(key))}</h2><button type="button" id="x" class="settings-close" aria-label="Cerrar reporte">×</button></header>${row('Ingresos propios', month.ownIncome)}${row('Salidas de dinero', month.outgoing)}${row('Flujo de caja', month.cashFlow)}${row('Resultado financiero del mes', month.result)}<h3>Salidas por categoría</h3>${Object.entries(categories).sort((a, b) => b[1] - a[1]).map(([c, v]) => row(c, v)).join('') || '<p>Sin gastos clasificados.</p>'}<h3>Detalle de pagos de deudas anteriores</h3>${row('Capital que redujo tus deudas', capital)}${row('Intereses pagados', interest)}${row('Otros cargos', fees)}<h3>Detalle de créditos nuevos</h3>${row('Capital recibido o recuperado (no ingreso)', creditCapitalIn)}${row('Capital entregado o devuelto (no gasto)', creditCapitalOut)}${row('Intereses y cargos financieros recibidos', creditFinanceIn)}${row('Intereses y cargos financieros pagados', creditFinanceOut)}<p class="field-help">El capital de créditos nuevos afecta el flujo de caja, no el resultado financiero. Los pagos históricos conservan su clasificación original.</p>`;
 
   openModal(); $('x').onclick = () => closeForm(true);
 };

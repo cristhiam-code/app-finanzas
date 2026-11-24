@@ -2677,3 +2677,89 @@ body.modal-open {
   #app .due-row .due-amount { grid-column:1; grid-row:2; justify-self:start; }
   #app .due-row .due-pay { grid-column:2; grid-row:1 / span 2; }
 }
+
+/* Créditos: cronogramas legibles y formularios utilizables en pantallas pequeñas. */
+#app .credit-cash-overview { grid-template-columns:minmax(0,1fr); }
+#app .credit-kpis { grid-template-columns:repeat(3,minmax(0,1fr)); }
+#app .credit-kpis .flow-card { min-width:0; }
+#app .credit-heading-actions,
+#app .credit-card-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+#app .credit-legend { display:flex; flex-wrap:wrap; gap:8px 18px; margin:4px 0 18px; color:var(--mu); font-size:12px; }
+#app .credit-card { margin:12px 0; padding:18px; }
+#app .credit-card-head { display:flex; align-items:flex-start; justify-content:space-between; gap:18px; }
+#app .credit-card-head h3 { margin:5px 0 2px; font-size:19px; overflow-wrap:anywhere; }
+#app .credit-card-head p { margin:0; color:var(--mu); font-size:12px; }
+#app .credit-direction { display:inline-flex; padding:4px 9px; border-radius:999px; background:color-mix(in srgb,var(--ac) 12%,var(--card)); color:var(--ac); font-size:11px; font-weight:700; }
+#app .credit-direction.receivable { background:#16a34a18; color:#16834b; }
+#app .credit-balance { display:grid; gap:2px; text-align:right; }
+#app .credit-balance small { color:var(--mu); font-size:11px; }
+#app .credit-balance strong { font-size:21px; font-variant-numeric:tabular-nums; }
+#app .credit-facts { display:flex; flex-wrap:wrap; gap:8px 22px; margin:14px 0; color:var(--mu); font-size:12px; }
+#app .credit-facts strong { display:block; margin-top:2px; color:var(--tx); font-size:13px; }
+#app .credit-overdue { flex-basis:100%; color:var(--rd); font-weight:650; }
+#app .credit-card-actions { margin:12px 0; }
+#app .credit-schedule { margin-top:10px; padding-top:10px; border-top:1px solid var(--bd); }
+#app .credit-schedule > summary,
+#app .credit-closed > summary { cursor:pointer; color:var(--ac); font-size:13px; font-weight:700; }
+#app .credit-table-wrap { max-width:100%; margin-top:8px; overflow:auto; overscroll-behavior-x:contain; }
+#app .credit-table,
+#m > form#f.credit-form .credit-table { width:100%; border-collapse:collapse; font-size:12px; font-variant-numeric:tabular-nums; }
+#app .credit-table th,
+#app .credit-table td,
+#m > form#f.credit-form .credit-table th,
+#m > form#f.credit-form .credit-table td { min-width:88px; padding:9px 8px; border-bottom:1px solid var(--bd); text-align:right; white-space:nowrap; }
+#app .credit-table th:first-child,
+#app .credit-table td:first-child,
+#m > form#f.credit-form .credit-table th:first-child,
+#m > form#f.credit-form .credit-table td:first-child { text-align:left; }
+#app .credit-table thead th,
+#m > form#f.credit-form .credit-table thead th { color:var(--mu); font-size:10px; text-transform:uppercase; }
+#app .credit-status { display:inline-block; padding:3px 7px; border-radius:999px; background:var(--bg); font-size:10px; }
+#app .credit-status.overdue { background:#dc262618; color:var(--rd); }
+#app .credit-status.partial { background:#d9770618; color:#a45b00; }
+#app .credit-status.paid { background:#16a34a18; color:#16834b; }
+#app .credit-unavailable { border-color:#d9770655; }
+#m > form#f.credit-form { display:flex; width:min(100%,850px); max-height:min(90dvh,900px); flex-direction:column; overflow:hidden; padding:14px 18px 0; }
+#m > form#f.credit-form .form-header { flex:0 0 auto; margin:-14px -18px 10px; padding:10px 18px; background:var(--card); }
+#m > form#f.credit-form .form-header h2 { margin:2px 0 0; font-size:20px; }
+#m > form#f.credit-form .credit-form-scroll { min-height:0; flex:1 1 auto; overflow-y:auto; overscroll-behavior:contain; padding:2px 2px 14px; }
+#m > form#f.credit-form .form-actions { flex:0 0 auto; margin:0 -18px; padding:10px 18px calc(10px + env(safe-area-inset-bottom,0px)); }
+#m > form#f.credit-form .form-actions button { flex:1 1 0; }
+#m > form#f.credit-form .credit-advanced { margin:12px 0; padding:11px 12px; border:1px solid var(--bd); border-radius:12px; }
+#m > form#f.credit-form .credit-advanced summary { cursor:pointer; color:var(--ac); font-size:13px; font-weight:700; }
+#m > form#f.credit-form .credit-preview { margin:14px 0; padding:12px; border:1px solid var(--bd); border-radius:14px; background:var(--bg); }
+#m > form#f.credit-form .credit-preview h3 { margin:0 0 8px; font-size:14px; }
+#m > form#f.credit-form .credit-preview p { margin:5px 0; color:var(--mu); font-size:12px; }
+#m > form#f.credit-form .credit-preview-summary { display:flex; flex-wrap:wrap; gap:6px 14px; margin-bottom:8px; font-size:11px; }
+#m > form#f.credit-form .credit-preview-summary strong { color:var(--ac); }
+#m > form#f.credit-form .credit-counterparty { margin:0 0 10px; color:var(--mu); font-size:13px; }
+#m > form#f.credit-form .credit-check-row { display:flex; align-items:center; gap:9px; margin:10px 0; cursor:pointer; }
+#m > form#f.credit-form .credit-check-row input { width:18px; min-height:18px; }
+#m > form#f.credit-form .credit-check-row span { font-size:13px; }
+#m > form#f.credit-form .credit-manual-table input { width:92px; min-height:36px; padding:5px; }
+#m > form#f.credit-form .credit-manual-table th small { display:block; color:var(--mu); font-size:10px; font-weight:400; }
+#m > form#f.credit-form #credit-form-message { min-height:0; margin:8px 0; }
+#m > form#f.credit-form #credit-form-message:empty { display:none; }
+#m > form#f.credit-form[hidden],
+#m > form#f.credit-form [hidden] { display:none !important; }
+@media (max-width:720px) {
+  #app .credit-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  #app .credit-kpis .flow-card:last-child { grid-column:1/-1; }
+  #app .credit-heading-actions { width:100%; }
+  #app .credit-card { padding:13px; }
+  #app .credit-card-head { flex-direction:column; gap:8px; }
+  #app .credit-balance { text-align:left; }
+  #m > form#f.credit-form { max-height:calc(100dvh - max(8px,env(safe-area-inset-top,0px))); padding:10px 16px 0; }
+  #m > form#f.credit-form .form-header { margin:-10px -16px 8px; padding:8px 16px; }
+  #m > form#f.credit-form .form-actions { margin:0 -16px; padding:9px 16px calc(9px + env(safe-area-inset-bottom,0px)); }
+  #m > form#f.credit-form .credit-form-scroll { padding-inline:1px; }
+  #m > form#f.credit-form .credit-manual-table input { width:78px; }
+}
+@media (max-width:380px) {
+  #app .credit-kpis { grid-template-columns:1fr; }
+  #app .credit-kpis .flow-card:last-child { grid-column:auto; }
+}
+:root[data-theme="dark"] #app .credit-direction.receivable { color:#72d6a2; }
+:root[data-theme="dark"] #app .credit-status.overdue { color:#ff8585; }
+:root[data-theme="dark"] #app .credit-status.partial { color:#ffc36a; }
+:root[data-theme="dark"] #app .credit-status.paid { color:#72d6a2; }

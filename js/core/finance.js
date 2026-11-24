@@ -1,28 +1,67 @@
 // Una sola definición de ingresos y salidas para toda la aplicación.
 globalThis.Finance = (() => {
   const sum = (rows, key = 'amount') => rows.reduce((total, row) => total + Number(row[key] || 0), 0);
+  const sumParts = (rows, key) => rows.reduce((total, row) => total + Number(row.parts?.[key] || 0), 0);
   function parts(payment) {
     if (payment.parts) return payment.parts;
     return { capital: payment.type === 'interes' ? 0 : Number(payment.amount || 0), interest: payment.type === 'interes' ? Number(payment.amount || 0) : 0, fees: 0 };
   }
   function movements(state) {
     const debtName = id => state.debts.find(d => d.id === id)?.name || 'Deuda archivada';
+    const creditName = id => state.creditContracts?.find(credit => credit.id === id)?.name || 'Crédito archivado';
     return [
       ...state.expenses.map(e => ({ ...e, uid: `expense:${e.id}`, title: e.note || e.cat, direction: 'expense', source: 'expenses', action: 'editExp', deleteAction: 'delExp' })),
       ...state.payments.map(p => ({ ...p, uid: `payment:${p.id}`, title: debtName(p.debtId), cat: 'Pagos de deudas', direction: 'expense', source: 'payments', action: 'editPay', deleteAction: 'delPay', parts: parts(p) })),
       ...state.incomes.map(i => ({ ...i, uid: `income:${i.id}`, title: i.source, cat: i.kind === 'loan' ? 'Préstamo recibido' : 'Ingreso', amount: Number(i.gross || 0), direction: 'income', source: 'incomes', action: 'editInc', deleteAction: 'delInc' })),
       ...state.incomes.filter(i => Number(i.cost) > 0).map(i => ({ ...i, uid: `cost:${i.id}`, title: `Costo · ${i.source}`, cat: 'Costos de ingresos', amount: Number(i.cost), direction: 'expense', source: 'incomeCost', action: 'editInc', deleteAction: null })),
+      ...(state.creditTransactions || []).map(transaction => ({
+        ...transaction,
+        uid: `credit:${transaction.id}`,
+        title: creditName(transaction.creditId),
+        cat: transaction.transactionType === 'disbursement' ? 'Desembolsos de créditos' : 'Pagos de créditos',
+        amount: Number(transaction.amount || 0),
+        direction: transaction.cashDirection === 'inflow' ? 'income' : 'expense',
+        source: 'creditTransactions',
+        parts: {
+          capital: Number(transaction.principalAmount || 0),
+          interest: Number(transaction.interestAmount || 0),
+          fees: Number(transaction.feesAmount || 0),
+        },
+        nonEditable: true,
+      })),
     ].sort((a, b) => b.date.localeCompare(a.date) || a.uid.localeCompare(b.uid));
   }
   function month(state, key, allMovements = movements(state)) {
     const rows = allMovements.filter(r => r.date.startsWith(key));
-    const expenses = rows.filter(r => r.direction === 'expense');
-    const incomes = rows.filter(r => r.direction === 'income');
-    const incoming = sum(incomes), outgoing = sum(expenses);
-    return { rows, expenses, incomes, incoming, outgoing, result: incoming - outgoing,
-      ownIncome: sum(incomes.filter(i => i.kind !== 'loan')),
-      netIncome: sum(incomes.filter(i => i.kind !== 'loan')) - sum(expenses.filter(e => e.source === 'incomeCost')),
-      debtPaid: sum(expenses.filter(e => e.source === 'payments')) };
+    const creditRows = rows.filter(row => row.source === 'creditTransactions');
+    const legacyRows = rows.filter(row => row.source !== 'creditTransactions');
+    const creditFinanceIncome = sumParts(creditRows.filter(row => row.direction === 'income'), 'interest');
+    const creditFinanceFeesIncome = sumParts(creditRows.filter(row => row.direction === 'income'), 'fees');
+    const creditFinanceExpense = sumParts(creditRows.filter(row => row.direction === 'expense'), 'interest');
+    const creditFinanceFeesExpense = sumParts(creditRows.filter(row => row.direction === 'expense'), 'fees');
+    const financeIncome = creditFinanceIncome + creditFinanceFeesIncome;
+    const financeExpense = creditFinanceExpense + creditFinanceFeesExpense;
+    const incomes = legacyRows.filter(r => r.direction === 'income');
+    const expenses = [
+      ...legacyRows.filter(r => r.direction === 'expense'),
+      ...creditRows.filter(row => row.direction === 'expense' && Number(row.parts.interest || 0) + Number(row.parts.fees || 0) > 0)
+        .map(row => ({ ...row, uid: `credit-expense:${row.id}`, cat: 'Intereses y cargos de créditos', amount: Number(row.parts.interest || 0) + Number(row.parts.fees || 0) })),
+    ];
+    const incoming = sum(rows.filter(r => r.direction === 'income'));
+    const outgoing = sum(rows.filter(r => r.direction === 'expense'));
+    const legacyIncoming = sum(incomes);
+    const legacyOutgoing = sum(legacyRows.filter(r => r.direction === 'expense'));
+    const ownIncome = sum(incomes.filter(i => i.kind !== 'loan')) + financeIncome;
+    const incomeCosts = sum(expenses.filter(e => e.source === 'incomeCost'));
+    const creditPayments = sum(creditRows.filter(row => row.transactionType === 'payment'));
+    return {
+      rows, expenses, incomes, incoming, outgoing,
+      result: legacyIncoming - legacyOutgoing + financeIncome - financeExpense,
+      cashFlow: incoming - outgoing,
+      ownIncome,
+      netIncome: ownIncome - incomeCosts - financeExpense,
+      debtPaid: sum(legacyRows.filter(e => e.source === 'payments')) + creditPayments,
+    };
   }
   function validatePayment(p) {
     const split = parts(p);

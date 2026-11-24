@@ -23,6 +23,9 @@ Mapa levantado sobre la rama `chore/fase2-consolidacion-inicial` y actualizado d
 | `addExp`, `editExp`, `delExp` | Formularios y eliminación de gastos cotidianos | `expenseForm`, `checkOpen`, escrituras en `expenses` |
 | `goal` | Configurar meta mensual | Formulario, `S.goal`, escritura en `settings/goal` |
 | `budget` | Configurar límites por categoría | Formulario, `S.budget`, escritura en `settings/budget` |
+| `creditCreate` | Crear un crédito con simulación | `CreditModule.openCreate`, `CreditEngine`, RPC transaccional e idempotente |
+| `creditPayment` | Registrar pago, anticipo o abono a capital | `CreditModule.openPayment`, asignaciones manuales/automáticas y recálculo |
+| `creditRefresh` | Actualizar contratos y movimientos de crédito | Lectura paginada de tablas protegidas por RLS |
 | `cats` | Administrar categorías | Modal, estado y configuración persistida |
 | `sim` | Configurar presupuesto del simulador | Formulario/estado `S.simB`; cálculo en `simulate` |
 | `tab` | Cambiar sección | `S.tab`, `render`; carga administrativa condicional |
@@ -71,6 +74,8 @@ Mapa levantado sobre la rama `chore/fase2-consolidacion-inicial` y actualizado d
 - `js/app/main.js`: despacha `data-a` y coordina eventos de la aplicación.
 - `js/ui/actions.js`: resuelve `data-set` desde el panel de ajustes y `data-quick` desde el menú rápido.
 - `js/features/reports.js`: comparte `A` para exportación/reporte y define funciones auxiliares PDF antes de su invocación por el usuario.
+- `js/features/credits.js`: registra `A.creditCreate`, `A.creditPayment`, `A.creditRefresh`; coordina simulación, presentación de cuotas y escrituras transaccionales.
+- `js/core/credit-engine.js`: calcula fechas, modalidades, asignaciones y recálculos de cronograma sin acceder al estado global.
 - `js/ui/movement-forms.js`: contiene los formularios de ingresos y gastos/pagos; conserva las escrituras y validaciones existentes.
 - `js/ui/navigation.js`: registra `A.more` y `A.quickAdd`, además de los listeners de cierre de los menús secundarios.
 - `js/ui/panels.js`: registra `A.cats` y `A.help`, separando paneles informativos de la fachada de acciones.

@@ -1,5 +1,5 @@
 // SERVICE WORKER: almacena solo la estructura estática de la app, nunca datos financieros.
-const CACHE_NAME = "nucleo-shell-v23";
+const CACHE_NAME = "nucleo-shell-v24";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -11,11 +11,13 @@ const APP_SHELL = [
   "./js/shared/version.js",
   "./js/core/state.js",
   "./js/core/finance.js",
+  "./js/core/credit-engine.js",
   "./js/core/calculations.js",
   "./js/data/local-storage.js",
   "./js/data/offline-store.js",
   "./js/data/supabase.js",
   "./js/features/debt-simulator.js",
+  "./js/features/credits.js",
   "./js/features/data-transfer.js",
   "./js/features/monthly-plan.js",
   "./js/features/payment-reminders.js",

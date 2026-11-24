@@ -2,7 +2,7 @@
 
 ## Objetivo
 
-Documentar la arquitectura que existe actualmente y facilitar su mantenimiento sin cambiar el framework, la interfaz, las reglas financieras ni el modelo de datos.
+Documentar la arquitectura actual de NÚCLEO Finanzas y sus contratos de persistencia, incluyendo el módulo nuevo de créditos.
 
 ## Principios
 
@@ -38,25 +38,27 @@ La aplicación no utiliza un bundler para estos scripts. `index.html` los carga 
 5. `js/data/local-storage.js`
 6. `js/data/offline-store.js`
 7. `js/data/supabase.js`
-8. `js/core/finance.js`
-9. `js/core/calculations.js`
-10. `js/features/debt-simulator.js`
-11. `js/ui/notifications.js`
-12. `js/ui/views.js`
-13. `js/app/admin.js`
-14. `js/ui/theme.js`
-15. `js/ui/modal.js`
-16. `js/ui/movement-forms.js`
-17. `js/ui/actions.js`
-18. `js/ui/navigation.js`
-19. `js/ui/settings.js`
-20. `js/ui/panels.js`
-21. `js/features/data-transfer.js`
-22. `js/features/payment-reminders.js`
-23. `js/features/monthly-plan.js`
-24. `js/features/reports.js`
-25. `js/app/auth.js`
-26. `js/app/main.js`
+8. `js/core/credit-engine.js`
+9. `js/core/finance.js`
+10. `js/core/calculations.js`
+11. `js/features/debt-simulator.js`
+12. `js/ui/notifications.js`
+13. `js/ui/views.js`
+14. `js/app/admin.js`
+15. `js/ui/theme.js`
+16. `js/ui/modal.js`
+17. `js/ui/movement-forms.js`
+18. `js/ui/actions.js`
+19. `js/features/credits.js`
+20. `js/ui/navigation.js`
+21. `js/ui/settings.js`
+22. `js/ui/panels.js`
+23. `js/features/data-transfer.js`
+24. `js/features/payment-reminders.js`
+25. `js/features/monthly-plan.js`
+26. `js/features/reports.js`
+27. `js/app/auth.js`
+28. `js/app/main.js`
 
 Los scripts exponen funciones y objetos globales que otros archivos consumen. No cambiar el orden, convertirlos a `type="module"` ni dividirlos en módulos sin una migración planificada y pruebas de regresión.
 
@@ -68,11 +70,11 @@ Después de estos scripts, `index.html` incluye un bloque de inicialización del
 
 ## Pruebas financieras
 
-Las pruebas nativas de Node se ejecutan con `node --test tests/*.test.cjs`. No requieren dependencias adicionales y cubren contratos de agregación mensual en `js/core/finance.js`.
+Las pruebas nativas de Node se ejecutan con `node --test tests/*.test.cjs`. No requieren dependencias adicionales y cubren agregados, compatibilidad histórica, modalidades de amortización, asignación de pagos y recálculos en `js/core/finance.js` y `js/core/credit-engine.js`.
 
 ## Persistencia y modelo de datos
 
-La aplicación utiliza Supabase para autenticación y persistencia remota. Los datos de la aplicación se almacenan en `public.app_data` y se organizan en las colecciones:
+La aplicación utiliza Supabase para autenticación y persistencia remota. Los registros tradicionales se almacenan en `public.app_data` y se organizan en las colecciones:
 
 - `debts`
 - `payments`
@@ -81,6 +83,16 @@ La aplicación utiliza Supabase para autenticación y persistencia remota. Los d
 - `settings`
 
 El acceso remoto depende de la sesión autenticada y de las políticas RLS configuradas en Supabase. `js/data/supabase.js` contiene lógica sensible de sincronización y restauración; `js/data/offline-store.js` participa en el almacenamiento/flujo offline. Los cambios en estos archivos requieren una revisión independiente y pruebas específicas de sincronización. La presencia de `js/data/local-storage.js` no implica que deba activarse como persistencia alternativa.
+
+### Créditos nuevos
+
+El motor puro `js/core/credit-engine.js` genera cuotas en pesos enteros, calcula las cuatro modalidades y distribuye pagos sin leer o mutar estado global. `js/features/credits.js` presenta créditos por pagar y por cobrar; los nuevos contratos, cuotas, transacciones y asignaciones se almacenan en tablas separadas mediante RPC transaccionales.
+
+La migración `supabase/migrations/20261124160000_credit_module.sql` crea esas tablas con RLS, acceso de lectura por propietario y escrituras únicamente por funciones `SECURITY DEFINER` que verifican `auth.uid()`. Los pagos y sus asignaciones se escriben conjuntamente, con claves de idempotencia. La restauración nueva incluye ambos modelos de datos en una transacción. Los respaldos antiguos que no incluyen la sección `credits` restauran las cinco colecciones tradicionales y conservan los créditos nuevos ya existentes.
+
+Los créditos requieren conexión; no se agregaron a la cola offline. La funcionalidad tradicional offline de ingresos y gastos permanece separada. No se ejecutan migraciones remotas desde el frontend ni desde esta rama.
+
+`Finance.month` conserva intactas las reglas históricas de movimientos existentes. Para los movimientos nuevos de crédito, el capital solo afecta entradas/salidas y flujo de caja; intereses y cargos afectan el resultado financiero y la clasificación de ingresos/gastos. Cada transacción de crédito se presenta una sola vez en el historial.
 
 ## Dependencias externas
 
@@ -102,16 +114,10 @@ Los cambios en scripts, CSS, iconos o manifest pueden requerir actualizar la ver
 
 La importación/restauración de respaldos puede reemplazar registros del usuario. No debe utilizarse para comprobar conectividad. Las pruebas en producción deben priorizar lecturas y operaciones con registros de prueba claramente identificables.
 
-Los cambios en autenticación, sincronización, restauración, esquema o políticas de base de datos no forman parte de una limpieza documental o visual y requieren un plan de validación separado.
+Los cambios en autenticación, sincronización, restauración, esquema o políticas de base de datos no forman parte de una limpieza documental o visual y requieren un plan de validación separado. La migración de créditos debe probarse en una base local aislada antes de aplicarse en cualquier proyecto Supabase autorizado; no debe aplicarse a producción sin aprobación expresa.
 
-## Alcance de la consolidación frontend
+## Alcance de mantenimiento
 
-La consolidación debe priorizar documentación, eliminación de duplicaciones inequívocas y mejoras internas que no alteren contratos ni comportamiento. No debe cambiar:
-
-- Fórmulas, reglas ni resultados financieros.
-- Autenticación, autorización ni aislamiento de datos.
-- Estructura de colecciones o esquema de Supabase.
-- Protocolo de sincronización, cola offline o restauración.
-- Comportamiento de instalación y actualización de la PWA.
+Las reglas de mantenimiento priorizan cambios acotados, compatibilidad histórica y pruebas de regresión. Las ampliaciones de reglas o esquema requieren pruebas específicas y documentación. En particular, el módulo de créditos es una funcionalidad aditiva: no reclasifica registros antiguos, no amplía la cola offline y requiere validar su migración de manera aislada antes de cualquier despliegue.
 
 La validación estática o de sintaxis no sustituye pruebas funcionales en navegador. Antes de publicar, comprobar al menos carga inicial, autenticación, navegación, operaciones de lectura/escritura, comportamiento offline/sincronización y visualización móvil/escritorio, según los archivos modificados.
