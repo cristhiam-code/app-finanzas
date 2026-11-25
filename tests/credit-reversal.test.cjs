@@ -21,7 +21,7 @@ test("anulled credit payments disappear from movements and monthly cash totals",
     ],
   };
   const movements = Finance.movements(state);
-  assert.deepEqual(movements.map(row => row.id), ["active"]);
+  assert.deepEqual(Array.from(movements, row => row.id), ["active"]);
   assert.equal(movements[0].deleteAction, "creditReversePayment");
   const month = Finance.month(state, "2026-11", movements);
   assert.equal(month.outgoing, 150);
