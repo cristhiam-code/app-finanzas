@@ -5,7 +5,7 @@ A.bk = async () => {
     ),
     a = document.createElement("a");
   a.href = u;
-  a.download = "deudas-" + today() + ".json";
+  a.download = "nucleo-backup-" + today() + ".json";
   a.click();
   setTimeout(() => URL.revokeObjectURL(u), 60_000);
   ls("cd_bk", String(Date.now()));
@@ -24,7 +24,7 @@ A.rs = () => {
         throw Error("Para restaurar una copia necesitas conexión a internet.");
       }
       if (!confirm(
-        "Restaurar reemplaza TODOS tus datos actuales. Primero se comprobará la sincronización y se descargará una copia de seguridad. ¿Continuar?"
+        "Restaurar reemplaza los datos incluidos en el archivo. Las copias nuevas incluyen créditos; una copia antigua sin esa sección conserva los créditos nuevos actuales. Primero se comprobará la sincronización y se descargará un respaldo previo. ¿Continuar?"
       )) return;
 
       const pendingBeforeRefresh = await S.db.pendingCount();
@@ -58,7 +58,7 @@ A.rs = () => {
       }
 
       if (!confirm(
-        "Se inició la descarga del respaldo actual. Comprueba que el archivo se haya guardado en tu dispositivo. ¿Confirmas que deseas continuar y reemplazar tus datos con la copia seleccionada?"
+        "Se inició la descarga del respaldo actual. Comprueba que el archivo se haya guardado en tu dispositivo. ¿Confirmas que deseas continuar y restaurar el archivo seleccionado?"
       )) return;
 
       await S.db.import(backupText);

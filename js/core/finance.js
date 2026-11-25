@@ -1,6 +1,7 @@
 // Una sola definición de ingresos, resultado económico y flujo de caja.
 globalThis.Finance = (() => {
   const sum = (rows, key = 'amount') => rows.reduce((total, row) => total + Number(row[key] || 0), 0);
+  const sumParts = (rows, key) => rows.reduce((total, row) => total + Number(row.parts?.[key] || 0), 0);
 
   function parts(payment) {
     if (payment.parts) return payment.parts;
@@ -13,45 +14,89 @@ globalThis.Finance = (() => {
 
   function movements(state) {
     const debtName = id => state.debts.find(d => d.id === id)?.name || 'Deuda archivada';
+    const creditName = id => state.creditContracts?.find(credit => credit.id === id)?.name || 'Crédito archivado';
     return [
       ...state.expenses.map(e => ({ ...e, uid: `expense:${e.id}`, title: e.note || e.cat, direction: 'expense', source: 'expenses', action: 'editExp', deleteAction: 'delExp' })),
       ...state.payments.map(p => ({ ...p, uid: `payment:${p.id}`, title: debtName(p.debtId), cat: 'Pagos de deudas', direction: 'expense', source: 'payments', action: 'editPay', deleteAction: 'delPay', parts: parts(p) })),
       ...state.incomes.map(i => ({ ...i, uid: `income:${i.id}`, title: i.source, cat: i.kind === 'loan' ? 'Préstamo recibido' : 'Ingreso', amount: Number(i.gross || 0), direction: 'income', source: 'incomes', action: 'editInc', deleteAction: 'delInc' })),
       ...state.incomes.filter(i => Number(i.cost) > 0).map(i => ({ ...i, uid: `cost:${i.id}`, title: `Costo · ${i.source}`, cat: 'Costos de ingresos', amount: Number(i.cost), direction: 'expense', source: 'incomeCost', action: 'editInc', deleteAction: null })),
+      ...(state.creditTransactions || []).map(transaction => ({
+        ...transaction,
+        uid: `credit:${transaction.id}`,
+        title: creditName(transaction.creditId),
+        cat: transaction.transactionType === 'disbursement' ? 'Desembolsos de créditos' : 'Pagos de créditos',
+        amount: Number(transaction.amount || 0),
+        direction: transaction.cashDirection === 'inflow' ? 'income' : 'expense',
+        source: 'creditTransactions',
+        parts: {
+          capital: Number(transaction.principalAmount || 0),
+          interest: Number(transaction.interestAmount || 0),
+          fees: Number(transaction.feesAmount || 0),
+        },
+        nonEditable: true,
+      })),
     ].sort((a, b) => b.date.localeCompare(a.date) || a.uid.localeCompare(b.uid));
   }
 
   function month(state, key, allMovements = movements(state)) {
     const rows = allMovements.filter(r => r.date.startsWith(key));
-    const expenses = rows.filter(r => r.direction === 'expense');
-    const incomes = rows.filter(r => r.direction === 'income');
-    const payments = expenses.filter(r => r.source === 'payments');
-    const ownIncome = sum(incomes.filter(i => i.kind !== 'loan'));
-    const financingInflows = sum(incomes.filter(i => i.kind === 'loan'));
-    const ordinaryExpenses = sum(expenses.filter(e => e.source !== 'payments'));
+    const creditRows = rows.filter(r => r.source === 'creditTransactions');
+    const legacyRows = rows.filter(r => r.source !== 'creditTransactions');
+    const legacyExpenses = legacyRows.filter(r => r.direction === 'expense');
+    const legacyIncomes = legacyRows.filter(r => r.direction === 'income');
+    const payments = legacyExpenses.filter(r => r.source === 'payments');
+    const creditInflows = creditRows.filter(r => r.direction === 'income');
+    const creditOutflows = creditRows.filter(r => r.direction === 'expense');
+
+    const creditInterestIncome = sumParts(creditInflows, 'interest');
+    const creditFeesIncome = sumParts(creditInflows, 'fees');
+    const creditInterestExpense = sumParts(creditOutflows, 'interest');
+    const creditFeesExpense = sumParts(creditOutflows, 'fees');
+    const creditPrincipalPaid = sumParts(creditRows.filter(row => row.transactionType === 'payment' && row.direction === 'expense'), 'capital');
+    const creditPrincipalLent = sumParts(creditRows.filter(row => row.transactionType === 'disbursement' && row.direction === 'expense'), 'capital');
+    const creditPrincipalRecovered = sumParts(creditRows.filter(row => row.transactionType === 'payment' && row.direction === 'income'), 'capital');
+    const creditPrincipalDisbursed = sumParts(creditRows.filter(row => row.transactionType === 'disbursement' && row.direction === 'income'), 'capital');
+    const creditPayments = sum(creditRows.filter(row => row.transactionType === 'payment' && row.direction === 'expense'));
+
     const debtPrincipalPaid = payments.reduce((total, payment) => total + parts(payment).capital, 0);
-    const interestPaid = payments.reduce((total, payment) => total + parts(payment).interest, 0);
-    const debtFeesPaid = payments.reduce((total, payment) => total + parts(payment).fees, 0);
-    const incoming = ownIncome + financingInflows;
-    const cardPurchases = sum(expenses.filter(e => e.paymentMethod === 'credit_card'));
+    const legacyInterestPaid = payments.reduce((total, payment) => total + parts(payment).interest, 0);
+    const legacyFeesPaid = payments.reduce((total, payment) => total + parts(payment).fees, 0);
+    const interestPaid = legacyInterestPaid + creditInterestExpense;
+    const debtFeesPaid = legacyFeesPaid + creditFeesExpense;
+
+    const ownIncome = sum(legacyIncomes.filter(i => i.kind !== 'loan')) + creditInterestIncome + creditFeesIncome;
+    const financingInflows = sum(legacyIncomes.filter(i => i.kind === 'loan')) +
+      creditPrincipalDisbursed;
+    const incoming = sum(rows.filter(r => r.direction === 'income'));
+    const ordinaryExpenses = sum(legacyExpenses.filter(e => e.source !== 'payments'));
+    const cardPurchases = sum(legacyExpenses.filter(e => e.paymentMethod === 'credit_card'));
     const cashOrdinaryExpenses = ordinaryExpenses - cardPurchases;
-    const outgoing = cashOrdinaryExpenses + debtPrincipalPaid + interestPaid + debtFeesPaid;
+    const outgoing = cashOrdinaryExpenses + debtPrincipalPaid + creditPrincipalPaid + creditPrincipalLent + interestPaid + debtFeesPaid;
     const economicExpenses = ordinaryExpenses + interestPaid + debtFeesPaid;
     const economicResult = ownIncome - economicExpenses;
+    const incomeCosts = sum(legacyExpenses.filter(e => e.source === 'incomeCost'));
+
+    const expenses = [
+      ...legacyExpenses,
+      ...creditOutflows.filter(row => Number(row.parts.interest || 0) + Number(row.parts.fees || 0) > 0)
+        .map(row => ({ ...row, uid: `credit-expense:${row.id}`, cat: 'Intereses y cargos de créditos', amount: Number(row.parts.interest || 0) + Number(row.parts.fees || 0) })),
+    ];
+    const incomes = [
+      ...legacyIncomes,
+      ...creditInflows.filter(row => Number(row.parts.interest || 0) + Number(row.parts.fees || 0) > 0)
+        .map(row => ({ ...row, uid: `credit-income:${row.id}`, cat: 'Ingresos financieros', amount: Number(row.parts.interest || 0) + Number(row.parts.fees || 0), kind: 'finance' })),
+    ];
 
     return {
       rows, expenses, incomes, incoming, outgoing, cardPurchases, cashOrdinaryExpenses,
-      // "result" conserva la interfaz existente, pero ahora representa resultado económico.
-      result: economicResult,
-      ownIncome, financingInflows, ordinaryExpenses,
-      debtPrincipalPaid, interestPaid, debtFeesPaid,
-      economicExpenses, economicResult,
-      // Flujo de caja: las compras a crédito son gasto económico, pero no salida de efectivo hasta pagar la tarjeta.
-      cashInflow: incoming, cashOutflow: outgoing,
-      cashFlowChange: incoming - outgoing,
-      // Compatibilidad temporal con indicadores existentes.
-      netIncome: ownIncome - sum(expenses.filter(e => e.source === 'incomeCost')),
-      debtPaid: sum(payments)
+      result: economicResult, ownIncome, financingInflows, ordinaryExpenses,
+      debtPrincipalPaid: debtPrincipalPaid + creditPrincipalPaid,
+      creditPrincipalLent, creditPrincipalRecovered, creditPrincipalDisbursed,
+      interestPaid, debtFeesPaid, economicExpenses, economicResult,
+      cashInflow: incoming, cashOutflow: outgoing, cashFlow: incoming - outgoing, cashFlowChange: incoming - outgoing,
+      netIncome: ownIncome - incomeCosts,
+      debtPaid: sum(payments) + creditPayments,
+      creditInterestIncome, creditFeesIncome, creditInterestExpense, creditFeesExpense,
     };
   }
 

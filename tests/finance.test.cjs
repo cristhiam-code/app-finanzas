@@ -102,6 +102,35 @@ test("monthly totals match when reusing movements across month queries", () => {
   assert.equal(followingMonth.rows.length, 1);
 });
 
+test("new credit principal affects cash flow but not income or expenses", () => {
+  const monthState = {
+    debts: [{ id: "debt-1", name: "Histórica" }],
+    payments: [{ id: "legacy-payment", debtId: "debt-1", date: "2026-06-03", amount: 50, type: "capital" }],
+    incomes: [
+      { id: "salary", date: "2026-06-04", source: "Salario", gross: 1000, cost: 0, kind: "own" },
+      { id: "legacy-loan", date: "2026-06-05", source: "Préstamo antiguo", gross: 500, cost: 0, kind: "loan" },
+    ],
+    expenses: [{ id: "market", date: "2026-06-06", amount: 100, cat: "Mercado" }],
+    creditContracts: [{ id: "payable", name: "Crédito recibido" }, { id: "receivable", name: "Préstamo entregado" }],
+    creditTransactions: [
+      { id: "disbursement", creditId: "payable", transactionType: "disbursement", date: "2026-06-07", amount: 80000, principalAmount: 80000, interestAmount: 0, feesAmount: 0, cashDirection: "inflow" },
+      { id: "payment-out", creditId: "payable", transactionType: "payment", date: "2026-06-08", amount: 1100, principalAmount: 1000, interestAmount: 80, feesAmount: 20, cashDirection: "outflow" },
+      { id: "payment-in", creditId: "receivable", transactionType: "payment", date: "2026-06-09", amount: 550, principalAmount: 500, interestAmount: 40, feesAmount: 10, cashDirection: "inflow" },
+    ],
+  };
+  const month = Finance.month(monthState, "2026-06");
+
+  assert.equal(month.incoming, 82050);
+  assert.equal(month.outgoing, 1250);
+  assert.equal(month.cashFlow, 80800);
+  assert.equal(month.result, 850);
+  assert.equal(month.ownIncome, 1050);
+  assert.equal(month.netIncome, 1050);
+  assert.equal(month.financingInflows, 80500);
+  assert.equal(month.expenses.reduce((total, row) => total + row.amount, 0), 250);
+  assert.equal(month.rows.filter(row => row.source === "creditTransactions").length, 3);
+});
+
 
 test("percentage interest is estimated from the outstanding principal", () => {
   context.S = {
@@ -185,4 +214,22 @@ test("credit-card balance adds purchases and subtracts principal repayments", ()
   };
   const card = context.calc()[0];
   assert.equal(card.bal, 700000);
+});
+
+
+test("principal recovered from a receivable credit is cash inflow, not income or debt paid", () => {
+  const month = Finance.month({
+    debts: [], expenses: [], incomes: [], payments: [],
+    creditContracts: [{ id: "receivable", name: "Préstamo entregado" }],
+    creditTransactions: [{
+      id: "recovery", creditId: "receivable", transactionType: "payment",
+      date: "2026-06-15", amount: 550, principalAmount: 500,
+      interestAmount: 40, feesAmount: 10, cashDirection: "inflow"
+    }]
+  }, "2026-06");
+  assert.equal(month.incoming, 550);
+  assert.equal(month.ownIncome, 50);
+  assert.equal(month.result, 50);
+  assert.equal(month.debtPaid, 0);
+  assert.equal(month.creditPrincipalRecovered, 500);
 });

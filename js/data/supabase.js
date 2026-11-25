@@ -108,6 +108,79 @@ async function supaDb() {
     emit();
     return snapshot;
   }
+  function throwSupabaseError(error, fallback) {
+    if (!error) return;
+    const wrapped = Error(error.message || fallback);
+    if (error.code) wrapped.code = error.code;
+    throw wrapped;
+  }
+  async function readCredits() {
+    const user = await sessionUser();
+    const tables = ["credit_contracts", "credit_installments", "credit_transactions", "credit_payment_allocations"];
+    const readTable = async table => {
+      const pageSize = 500, rows = [];
+      for (let offset = 0; ; offset += pageSize) {
+        const { data, error } = await client.from(table).select("*").eq("owner_id", user.id)
+          .order("id", { ascending: true }).range(offset, offset + pageSize - 1);
+        if (error) throwSupabaseError(error, `No se pudieron leer ${table}.`);
+        rows.push(...(data || []));
+        if (!data || data.length < pageSize) return rows;
+      }
+    };
+    const results = await Promise.all(tables.map(readTable));
+    const data = {
+      contracts: results[0],
+      installments: results[1],
+      transactions: results[2],
+      allocations: results[3],
+    };
+    if (globalThis.CreditModule) {
+      CreditModule.normalizeData(data);
+      if (typeof globalThis.scheduleRender === "function") scheduleRender();
+    }
+    return data;
+  }
+  async function createCredit(payload) {
+    await sessionUser();
+    const { data, error } = await client.rpc("create_credit_contract", {
+      p_credit: payload.credit,
+      p_schedule: payload.schedule,
+      p_record_disbursement: payload.recordDisbursement,
+      p_idempotency_key: payload.idempotencyKey,
+    });
+    if (error) throwSupabaseError(error, "No se pudo crear el crédito.");
+    return data;
+  }
+  async function recordCreditPayment(payload) {
+    await sessionUser();
+    const { data, error } = await client.rpc("record_credit_payment", {
+      p_credit_id: payload.creditId,
+      p_payment_date: payload.paymentDate,
+      p_amount: payload.amount,
+      p_allocation_mode: payload.allocationMode,
+      p_manual_allocations: payload.manualAllocations,
+      p_is_advance: payload.isAdvance,
+      p_extra_principal: payload.extraPrincipal,
+      p_reduction_mode: payload.reductionMode,
+      p_revised_installments: payload.revisedInstallments,
+      p_idempotency_key: payload.idempotencyKey,
+    });
+    if (error) throwSupabaseError(error, "No se pudo registrar el pago del crédito.");
+    return data;
+  }
+  async function exportSnapshot() {
+    await refresh();
+    const { data, error } = await client.rpc("export_user_snapshot");
+    if (!error) return JSON.stringify(data);
+    if (error.code !== "PGRST202") throwSupabaseError(error, "No se pudo exportar la copia.");
+    try {
+      await readCredits();
+    } catch (creditError) {
+      if (["PGRST205", "42P01"].includes(creditError.code)) return JSON.stringify(snapshot);
+      throw creditError;
+    }
+    throw Error("El esquema de créditos está habilitado, pero falta la función de exportación segura. No se generó una copia incompleta.");
+  }
   async function writeOperation(operation, user) {
     if (!operation) return;
     if (operation.action === "set") {
@@ -129,7 +202,8 @@ async function supaDb() {
     if (operation.action === "restore") {
       const incoming = operation.value;
       if (!incoming || typeof incoming !== "object" || Array.isArray(incoming)) throw Error("El archivo de respaldo no tiene un formato válido.");
-      const unexpected = Object.keys(incoming).filter(key => !SUPA_COLLECTIONS.includes(key));
+      const allowed = [...SUPA_COLLECTIONS, "credits"];
+      const unexpected = Object.keys(incoming).filter(key => !allowed.includes(key));
       if (unexpected.length) throw Error("El respaldo contiene secciones no reconocidas: " + unexpected.join(", "));
       const missing = SUPA_COLLECTIONS.filter(collection => !Object.prototype.hasOwnProperty.call(incoming, collection));
       if (missing.length) throw Error("El respaldo está incompleto. Faltan: " + missing.join(", "));
@@ -141,18 +215,32 @@ async function supaDb() {
             throw Error("El respaldo contiene un registro inválido en " + collection + ".");
         }
       }
+      if (Object.prototype.hasOwnProperty.call(incoming, "credits")) {
+        const credits = incoming.credits;
+        if (!credits || typeof credits !== "object" || Array.isArray(credits) ||
+            !["contracts", "installments", "transactions", "allocations"].every(key => Array.isArray(credits[key]))) {
+          throw Error("La sección de créditos del respaldo está incompleta o no es válida.");
+        }
+      }
       // No restaurar mientras existan operaciones offline: se volverían a aplicar
       // después del reemplazo y podrían alterar el contenido del respaldo.
       const queued = offlineStoreAvailable ? await NucleoOffline.countQueue(user.id) : 0;
       if (queued > 0) {
         throw Error("No se puede restaurar mientras haya movimientos pendientes de sincronizar. Conéctate a internet y sincronízalos primero.");
       }
-      const { error } = await client.rpc("restore_app_data", { p_snapshot: incoming });
-      if (error) throw Error(error.message || "No se pudo restaurar el respaldo.");
+      const rpcName = "restore_user_snapshot";
+      const { error } = await client.rpc(rpcName, { p_snapshot: incoming });
+      if (error?.code === "PGRST202" && !Object.prototype.hasOwnProperty.call(incoming, "credits")) {
+        const legacyResult = await client.rpc("restore_app_data", { p_snapshot: incoming });
+        if (legacyResult.error) throwSupabaseError(legacyResult.error, "No se pudo restaurar el respaldo.");
+      } else if (error) {
+        throwSupabaseError(error, "No se pudo restaurar el respaldo.");
+      }
 
       // La restauración reemplaza todas las colecciones. Volver a leer el servidor
       // antes de emitir el resultado evita conservar el snapshot anterior en memoria.
       await readSnapshot(user);
+      if (!error && incoming.credits) await readCredits();
       return;
     }
     throw Error("Operación de base de datos no reconocida.");
@@ -308,7 +396,12 @@ async function supaDb() {
       S.offlinePending = count;
       return count;
     },
-    async export() { await refresh(); return JSON.stringify(snapshot); },
+    credits: {
+      refresh: readCredits,
+      create: createCredit,
+      recordPayment: recordCreditPayment,
+    },
+    async export() { return exportSnapshot(); },
     async import(text) {
       let value;
       try { value = JSON.parse(text); } catch { throw Error("El archivo de respaldo no contiene JSON válido."); }

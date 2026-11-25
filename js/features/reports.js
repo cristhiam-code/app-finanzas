@@ -72,6 +72,9 @@ async function exportarExtractoPDF() {
     if (item.source === "payments") return "Pago de deuda";
     if (item.source === "incomeCost") return "Costo asociado";
     if (item.source === "incomes") return item.kind === "loan" ? "Préstamo recibido" : "Ingreso propio";
+    if (item.source === "creditTransactions") return item.transactionType === "disbursement"
+      ? "Desembolso de crédito"
+      : item.direction === "income" ? "Pago recibido de crédito" : "Pago de crédito";
     return "Gasto";
   };
   const rows = month.rows.map(item => {
@@ -83,6 +86,9 @@ async function exportarExtractoPDF() {
       description = item.note?.trim()
         ? item.note.trim() + " · Deuda: " + item.title
         : "Abono a deuda: " + item.title;
+    } else if (item.source === "creditTransactions") {
+      description = (item.transactionType === "disbursement" ? "Desembolso de crédito: " : "Movimiento de crédito: ") + item.title +
+        ` · Capital ${money(item.parts.capital)} · intereses ${money(item.parts.interest)} · cargos ${money(item.parts.fees)}`;
     } else if (item.source === "incomeCost") {
       description = "Costo de: " + String(item.title || "").replace(/^Costo · /, "");
     } else if (item.source === "incomes") {
@@ -311,7 +317,7 @@ A.reporte = () => {
   f.onclick = null; f.oninput = null; f.onsubmit = e => e.preventDefault();
   f.classList.remove("settings-panel", "help-panel", "category-panel");
   f.classList.add("report-panel");
-  f.innerHTML = `<header class="report-head"><h2>Reporte de ${esc(mLabel(key))}</h2><button type="button" id="x" class="settings-close" aria-label="Cerrar reporte">×</button></header>${row('Ingresos propios', month.ownIncome)}${row('Préstamos recibidos (financiación)', month.financingInflows)}${row('Gastos ordinarios', month.ordinaryExpenses)}${row('Intereses y cargos pagados', month.interestPaid + month.debtFeesPaid)}${row('Resultado económico', month.economicResult)}${row('Salidas totales de dinero', month.cashOutflow)}${row('Abonos a capital (no son gasto)', month.debtPrincipalPaid)}${row('Cambio del flujo de caja', month.cashFlowChange)}<h3>Salidas por categoría</h3>${Object.entries(categories).sort((a, b) => b[1] - a[1]).map(([c, v]) => row(c, v)).join('') || '<p>Sin salidas registradas.</p>'}<h3>Detalle de pagos de deudas</h3>${row('Capital que redujo tus deudas', capital)}${row('Intereses pagados', interest)}${row('Otros cargos', fees)}<p class="field-help">Los intereses y cargos se incluyen en el resultado económico. El capital reduce la deuda y el efectivo, pero no es un gasto de consumo. Los pagos antiguos sin desglose conservan su clasificación compatible.</p>`;
+  f.innerHTML = `<header class="report-head"><h2>Reporte de ${esc(mLabel(key))}</h2><button type="button" id="x" class="settings-close" aria-label="Cerrar reporte">×</button></header>${row('Ingresos propios', month.ownIncome)}${row('Préstamos recibidos (financiación)', month.financingInflows)}${row('Gastos ordinarios', month.ordinaryExpenses)}${row('Intereses y cargos pagados', month.interestPaid + month.debtFeesPaid)}${row('Resultado económico', month.economicResult)}${row('Salidas totales de dinero', month.cashOutflow)}${row('Abonos a capital (no son gasto)', month.debtPrincipalPaid)}${row('Cambio del flujo de caja', month.cashFlowChange)}<h3>Salidas por categoría</h3>${Object.entries(categories).sort((a, b) => b[1] - a[1]).map(([c, v]) => row(c, v)).join('') || '<p>Sin salidas registradas.</p>'}<h3>Detalle de pagos de deudas y créditos</h3>${row('Capital que redujo tus deudas', capital)}${row('Capital prestado a terceros (no gasto)', month.creditPrincipalLent || 0)}${row('Capital recuperado de préstamos (no ingreso)', month.creditPrincipalRecovered || 0)}${row('Intereses pagados', interest)}${row('Otros cargos', fees)}<p class="field-help">Los intereses y cargos se incluyen en el resultado económico. El capital reduce la deuda y el efectivo, pero no es un gasto de consumo. Los pagos antiguos sin desglose conservan su clasificación compatible.</p>`;
 
   openModal(); $('x').onclick = () => closeForm(true);
 };
