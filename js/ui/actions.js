@@ -216,9 +216,13 @@ A.delExp = async id => {
   checkOpen(expense.date);
   if (confirm("¿Eliminar este gasto?")) await S.db.doc("expenses/" + id).delete();
 };
-A.tab = tab => {
+A.tab = async tab => {
   S.tab = tab;
   render();
+  if (tab === "credits" && globalThis.CreditModule) {
+    await CreditModule.load({ quiet: true });
+    render();
+  }
   if (tab === "admin" && S.isAdmin) {
     // Primero muestra los datos en memoria y después actualiza el directorio.
     renderAdminUsers();

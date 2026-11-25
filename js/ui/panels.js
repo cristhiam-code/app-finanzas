@@ -58,7 +58,11 @@ A.help = () => {
       <h3>5. Deudas y obligaciones</h3>
       <p>En <strong>Deudas</strong>, registra cada obligación con su capital pendiente actual, no con el valor histórico original si ya has realizado abonos. Evita registrar otra vez pagos anteriores. Mantén separadas las obligaciones: cada pago debe asociarse a la deuda correcta.</p>
       <p>Una deuda representa dinero que debes. Recibir un préstamo aumenta el efectivo y la deuda; pagar capital reduce el efectivo y el saldo de la obligación. El abono a capital no es un gasto económico: es la devolución de dinero que previamente recibiste.</p>
-      <h3>6. Cómo funcionan los intereses</h3>
+      <h3>6. Módulo de créditos: obligaciones y préstamos por cobrar</h3>
+      <p>En <strong>Créditos</strong> registra los préstamos nuevos con cronograma de cuotas. Usa <strong>Por pagar</strong> cuando recibes dinero y debes devolverlo, y <strong>Por cobrar</strong> cuando entregas dinero y esperas recuperarlo. Indica capital, contraparte, fechas, periodicidad y condiciones que realmente aparecen en el acuerdo. Revisa la simulación antes de guardar; NÚCLEO no inventa condiciones contractuales ni calcula intereses de mora por su cuenta.</p>
+      <p>El módulo ofrece interés sobre saldo, interés fijo por período, cuota fija y pago único al vencimiento. Puedes registrar pagos completos, parciales o anticipados, asignarlos a cuotas y separar capital, intereses y cargos. Un abono extraordinario reduce capital y permite recalcular el plazo o el valor de las cuotas futuras. Los pagos quedan en el historial protegido y no se editan como gastos comunes.</p>
+      <p>Las deudas anteriores permanecen en <strong>Deudas</strong>; los contratos nuevos se gestionan en <strong>Créditos</strong>. No registres el mismo contrato en ambos módulos. El capital desembolsado o recuperado afecta el flujo de caja, no el resultado económico; los intereses y cargos sí afectan el resultado. Las cuotas contractuales nuevas se incorporan al Plan del mes y a los informes.</p>
+      <h3>7. Cómo funcionan los intereses</h3>
       <p>NÚCLEO contempla dos modalidades:</p>
       <ul>
         <li><strong>Interés porcentual:</strong> se aplica una tasa al capital pendiente. Si la tasa es mensual, la estimación mensual es capital pendiente × tasa ÷ 100. Si la tasa es anual, la estimación mensual simplificada es capital pendiente × tasa ÷ 100 ÷ 12.</li>

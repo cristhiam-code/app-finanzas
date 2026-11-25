@@ -105,6 +105,7 @@ async function init() {
     S.closed = snapshot.exists ? snapshot.data() : {};
     scheduleRender();
   });
+  if (globalThis.CreditModule) await CreditModule.load({ quiet: true });
 }
 
 A.toggleDebtCardValues = () => { debtCardValuesVisible = !debtCardValuesVisible; render(); };
@@ -124,6 +125,7 @@ async function refreshData() {
   if (!S.db) return;
   try {
     await S.db.refresh();
+    if (globalThis.CreditModule) await CreditModule.load({ quiet: true });
     if (S.warn) {
       S.warn = "";
       scheduleRender();
