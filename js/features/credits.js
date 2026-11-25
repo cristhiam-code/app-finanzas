@@ -69,6 +69,7 @@ globalThis.CreditModule = (() => {
       creditId: row.credit_id,
       transactionType: row.transaction_type,
       date: row.transaction_date,
+      createdAt: row.created_at,
       amount: Number(row.amount),
       principalAmount: Number(row.principal_amount),
       interestAmount: Number(row.interest_amount),
@@ -90,6 +91,18 @@ globalThis.CreditModule = (() => {
       interest: Number(row.interest_amount),
       fees: Number(row.fees_amount),
     }));
+    const extraPrincipalTransactions = new Set(allocations
+      .filter(row => row.allocationType === "extra_principal")
+      .map(row => row.transactionId));
+    const activePayments = transactions
+      .filter(row => row.transactionType === "payment" && !row.isVoided)
+      .sort((a, b) => (a.createdAt || "").localeCompare(b.createdAt || "") || a.id.localeCompare(b.id));
+    const latestActivePaymentId = activePayments.at(-1)?.id;
+    transactions.forEach(row => {
+      row.hasExtraPrincipal = extraPrincipalTransactions.has(row.id);
+      row.canReverse = row.transactionType === "payment" && !row.isVoided
+        && !row.hasExtraPrincipal && row.id === latestActivePaymentId;
+    });
     S.creditContracts = contracts;
     S.creditInstallments = installments;
     S.creditTransactions = transactions;
@@ -548,7 +561,7 @@ globalThis.CreditModule = (() => {
       <div class="credit-facts"><span>Capital inicial <strong>${cop(credit.principal)}</strong></span><span>${next ? `Próximo vencimiento <strong>${esc(shortDate(next.row.dueDate))} · ${cop(next.state.remainingAmount)}</strong>` : `<strong>Sin saldo de cuotas pendientes</strong>`}</span><span>Pagos registrados <strong>${totals.length}</strong></span>${overdue ? `<span class="credit-overdue">${overdue} cuota(s) vencida(s); no se agregan intereses de mora automáticamente</span>` : ""}</div>
       <div class="credit-card-actions">${credit.status === "active" ? `<button class="p s" data-a="creditPayment" data-i="${esc(credit.id)}">Registrar pago</button>` : '<span class="tag g">Liquidado</span>'}<button class="s" type="button" data-credit-schedule="${esc(credit.id)}">Ver cuotas</button></div>
       <details class="credit-schedule"><summary>Historial de pagos (${paymentHistory.length})</summary>
-        ${paymentHistory.length ? paymentHistory.map(payment => `<div class="transaction-row"><div class="transaction-info"><strong>${esc(shortDate(payment.date))} · ${cop(payment.amount)}</strong><small>Capital ${cop(payment.principalAmount)} · intereses ${cop(payment.interestAmount)} · cargos ${cop(payment.feesAmount)}</small>${payment.isVoided ? `<small class="bad">Anulado · ${esc(payment.voidReason || "Sin motivo")}</small>` : ""}</div>${payment.isVoided ? '<span class="tag">Anulado</span>' : S.closed?.[payment.date.slice(0, 7)] ? '<span class="tag">Mes cerrado</span>' : `<button class="s" data-a="creditReversePayment" data-i="${esc(payment.id)}">Anular pago</button>`}</div>`).join("") : '<p class="field-help">Aún no hay pagos registrados.</p>'}
+        ${paymentHistory.length ? paymentHistory.map(payment => `<div class="transaction-row"><div class="transaction-info"><strong>${esc(shortDate(payment.date))} · ${cop(payment.amount)}</strong><small>Capital ${cop(payment.principalAmount)} · intereses ${cop(payment.interestAmount)} · cargos ${cop(payment.feesAmount)}</small>${payment.isVoided ? `<small class="bad">Anulado · ${esc(payment.voidReason || "Sin motivo")}</small>` : ""}</div>${payment.isVoided ? '<span class="tag">Anulado</span>' : S.closed?.[payment.date.slice(0, 7)] ? '<span class="tag">Mes cerrado</span>' : payment.hasExtraPrincipal ? '<span class="tag">Abono extra · revisión manual</span>' : payment.canReverse ? `<button class="s" data-a="creditReversePayment" data-i="${esc(payment.id)}">Anular pago</button>` : '<span class="tag">Anula primero los pagos posteriores</span>'}</div>`).join("") : '<p class="field-help">Aún no hay pagos registrados.</p>'}
       </details>
       <details class="credit-schedule" id="credit-schedule-${esc(credit.id)}"><summary>Cronograma y estado de cuotas</summary>
         ${oldSchedule ? `<p class="field-help">${oldSchedule} cuota(s) anterior(es) se conservan para el historial de recálculos.</p>` : ""}

@@ -92,7 +92,7 @@ function transactionsHTML(rows) {
     const split = r.parts ? `Capital ${cop(r.parts.capital)} · intereses ${cop(r.parts.interest)}${r.parts.fees ? ` · cargos ${cop(r.parts.fees)}` : ''}` : '';
     const locked = !!S.closed?.[r.date.slice(0, 7)];
     const actions = r.source === 'creditTransactions' && r.transactionType === 'payment'
-      ? locked ? '<span class="tag">Cerrado</span>' : `<button class="s" data-a="creditReversePayment" data-i="${esc(r.id)}">Anular pago</button>`
+      ? locked ? '<span class="tag">Cerrado</span>' : r.hasExtraPrincipal ? '<span class="tag">Abono extra · revisión manual</span>' : r.canReverse ? `<button class="s" data-a="creditReversePayment" data-i="${esc(r.id)}">Anular pago</button>` : '<span class="tag">Anula primero los pagos posteriores</span>'
       : r.source === 'creditTransactions' && r.transactionType === 'disbursement' && r.canDeleteCreditContract
         ? locked ? '<span class="tag">Cerrado</span>' : `<button class="s" data-a="creditDeleteContract" data-i="${esc(r.id)}">Eliminar crédito</button>`
         : r.nonEditable ? '<span class="tag">Crédito protegido</span>' : locked ? '<span class="tag">Cerrado</span>' : `<div class="movement-actions"><button class="icon-action" data-a="${r.action}" data-i="${esc(r.id)}" aria-label="Editar ${esc(r.title)}" title="Editar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button>${r.deleteAction ? `<button class="icon-action delete-action" data-a="${r.deleteAction}" data-i="${esc(r.id)}" aria-label="Eliminar ${esc(r.title)}" title="Eliminar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/></svg></button>` : ''}</div>`;
