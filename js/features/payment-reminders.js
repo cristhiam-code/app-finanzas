@@ -1,16 +1,23 @@
 // RECORDATORIOS: qué vence pronto y avisos del teléfono
 function dueList(ds) {
-  const now = new Date(),
-    last = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const todayDate = new Date();
+  const today = new Date(todayDate.getFullYear(), todayDate.getMonth(), todayDate.getDate());
   return ds
-    .filter((d) => d.act && d.dueDay && d.intDue + d.cuDue > 0)
-    .map((d) => ({
-      id: d.id,
-      name: d.name,
-      amount: d.intDue + d.cuDue,
-      diff: Math.min(d.dueDay, last) - now.getDate(),
-    }))
-    .sort((a, b) => a.diff - b.diff);
+    .filter(d => d.act && d.intDue + d.cuDue > 0)
+    .map(d => {
+      let dueDate = null;
+      if (d.firstDueDate && window.DebtSchedule) {
+        dueDate = DebtSchedule.next(d, today);
+      } else if (d.dueDay) {
+        const last = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+        dueDate = new Date(today.getFullYear(), today.getMonth(), Math.min(d.dueDay, last));
+      }
+      if (!dueDate) return null;
+      const diff = Math.round((dueDate - today) / 86400000);
+      return { id: d.id, name: d.name, amount: d.intDue + d.cuDue, diff, dueDate };
+    })
+    .filter(Boolean)
+    .sort((a,b) => a.diff - b.diff);
 }
 const dueText = (r) =>
   r.diff < 0
