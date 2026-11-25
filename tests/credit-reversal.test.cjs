@@ -41,3 +41,24 @@ test("credit disbursements remain protected and cannot be presented as payment r
   assert.equal(row.nonEditable, true);
   assert.equal(row.deleteAction, null);
 });
+
+test("changed application scripts parse without syntax errors", () => {
+  for (const file of [
+    "../js/features/credits.js",
+    "../js/core/finance.js",
+    "../js/data/supabase.js",
+    "../js/ui/actions.js",
+    "../js/ui/views.js",
+  ]) {
+    const source = fs.readFileSync(path.join(__dirname, file), "utf8");
+    assert.doesNotThrow(() => new Function(source), file);
+  }
+});
+
+test("reversal migration keeps an audit snapshot and enforces latest-payment ordering", () => {
+  const sql = fs.readFileSync(path.join(__dirname, "../supabase/migrations/20261125120000_credit_payment_reversal.sql"), "utf8");
+  assert.match(sql, /credit_payment_reversals/);
+  assert.match(sql, /allocations_snapshot/);
+  assert.match(sql, /later\.created_at, later\.id/);
+  assert.match(sql, /is_voided = true/);
+});
