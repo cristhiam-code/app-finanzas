@@ -40,7 +40,7 @@ function planHTML(ds, prof, gastos, creditData = {}) {
     h += `<p class="notice">No pudimos verificar las cuotas de créditos nuevos. Actualiza los datos antes de confiar en este plan.</p>`;
   }
   if (libre <= 0) return h + `<p class="mu">Este mes todavía no queda dinero libre. No pasa nada: registra tus ingresos y vuelve a mirar. Lo importante es no dejar vencer lo obligatorio.</p>${deben.length ? fila("Obligatorio pendiente", cop(oblig)) : ""}</section>`;
-  h += `<p class="b">1. Paga esto primero</p>` + (deben.map(x => fila(esc(x.n), cop(x.m))).join("") || '<p class="mu">Nada obligatorio pendiente.</p>');
+  h += `<p class="b">1. Paga esto primero</p>` + (deben.map(x => fila(x.n, cop(x.m))).join("") || '<p class="mu">Nada obligatorio pendiente.</p>');
   if (libre < oblig) return h + `<p class="bad">No alcanza para lo obligatorio: faltan ${cop(oblig - libre)}.</p></section>`;
   let rest = libre - oblig;
   const ab = [];
@@ -48,6 +48,6 @@ function planHTML(ds, prof, gastos, creditData = {}) {
     const v = Math.min(rest, d.bal);
     if (v > 0) { ab.push({ n: d.name, v }); rest -= v; }
   });
-  h += `<p class="b">2. Abona esto a capital</p>` + (ab.map(x => fila(esc(x.n), cop(x.v), "ok")).join("") || '<p class="mu">No hay sobrante para abonar.</p>');
+  h += `<p class="b">2. Abona esto a capital</p>` + (ab.map(x => fila(x.n, cop(x.v), "ok")).join("") || '<p class="mu">No hay sobrante para abonar.</p>');
   return h + fila("Total sugerido", cop(oblig + ab.reduce((s, x) => s + x.v, 0))) + "</section>";
 }
