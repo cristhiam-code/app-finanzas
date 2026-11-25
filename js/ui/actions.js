@@ -163,6 +163,20 @@ async function mv(i, dir) {
   await S.db.doc("debts/" + a.id).update({ priority: pb });
   await S.db.doc("debts/" + b.id).update({ priority: pa });
 }
+A.creditReversePayment = async id => {
+  const payment = S.creditTransactions?.find(row => row.id === id);
+  if (!payment || payment.transactionType !== "payment") throw Error("No encontramos ese pago de crédito.");
+  if (payment.isVoided) throw Error("Este pago ya fue anulado.");
+  checkOpen(payment.date);
+  const reason = prompt("Indica por qué necesitas anular este pago (mínimo 5 caracteres):");
+  if (reason === null) return;
+  if (reason.trim().length < 5) throw Error("Escribe un motivo de al menos 5 caracteres.");
+  if (!confirm("¿Anular este pago? Se revertirán sus asignaciones y se recalcularán el saldo y el cronograma del crédito.")) return;
+  await S.db.credits.reversePayment({ transactionId: id, reason: reason.trim(), idempotencyKey: crypto.randomUUID() });
+  await CreditModule.load();
+  render();
+  toast("Pago anulado; saldo y cronograma actualizados.");
+};
 A.addExp = () => expenseForm();
 A.editExp = id => expenseForm(S.expenses.find(e => e.id === id));
 A.delExp = async id => {

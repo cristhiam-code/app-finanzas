@@ -76,6 +76,9 @@ globalThis.CreditModule = (() => {
       cashDirection: row.cash_direction,
       allocationMode: row.allocation_mode,
       isAdvance: row.is_advance,
+      isVoided: row.is_voided === true,
+      voidedAt: row.voided_at || null,
+      voidReason: row.void_reason || "",
     }));
     const allocations = data.allocations.map(row => ({
       id: row.id,
@@ -522,7 +525,7 @@ globalThis.CreditModule = (() => {
 
   function currentBalance(credit) {
     const paidPrincipal = S.creditTransactions
-      .filter(row => row.creditId === credit.id && row.transactionType === "payment")
+      .filter(row => row.creditId === credit.id && row.transactionType === "payment" && !row.isVoided)
       .reduce((sum, row) => sum + row.principalAmount, 0);
     return Math.max(0, credit.principal - paidPrincipal);
   }
@@ -537,11 +540,16 @@ globalThis.CreditModule = (() => {
     const overdue = states.filter(item => item.state.status === "overdue").length;
     const oldSchedule = S.creditInstallments.filter(row => row.creditId === credit.id && !row.isCurrent).length;
     const displayed = states.length > 12 ? [...states.slice(0, 11), states.at(-1)] : states;
-    const totals = S.creditTransactions.filter(row => row.creditId === credit.id && row.transactionType === "payment");
+    const paymentHistory = S.creditTransactions.filter(row => row.creditId === credit.id && row.transactionType === "payment")
+      .sort((a, b) => b.date.localeCompare(a.date));
+    const totals = paymentHistory.filter(row => !row.isVoided);
     return `<article class="panel-card credit-card">
       <div class="credit-card-head"><div><span class="credit-direction ${credit.direction}">${credit.direction === "payable" ? "Por pagar" : "Por cobrar"}</span><h3>${esc(credit.name)}</h3><p>${esc(MODES[credit.interestMode].label)} · ${esc(FREQUENCIES[credit.frequency])} · ${credit.installmentCount} ${credit.installmentCount === 1 ? "cuota" : "cuotas"}</p></div><div class="credit-balance"><small>Capital pendiente</small><strong>${cop(balance)}</strong></div></div>
       <div class="credit-facts"><span>Capital inicial <strong>${cop(credit.principal)}</strong></span><span>${next ? `Próximo vencimiento <strong>${esc(shortDate(next.row.dueDate))} · ${cop(next.state.remainingAmount)}</strong>` : `<strong>Sin saldo de cuotas pendientes</strong>`}</span><span>Pagos registrados <strong>${totals.length}</strong></span>${overdue ? `<span class="credit-overdue">${overdue} cuota(s) vencida(s); no se agregan intereses de mora automáticamente</span>` : ""}</div>
       <div class="credit-card-actions">${credit.status === "active" ? `<button class="p s" data-a="creditPayment" data-i="${esc(credit.id)}">Registrar pago</button>` : '<span class="tag g">Liquidado</span>'}<button class="s" type="button" data-credit-schedule="${esc(credit.id)}">Ver cuotas</button></div>
+      <details class="credit-schedule"><summary>Historial de pagos (${paymentHistory.length})</summary>
+        ${paymentHistory.length ? paymentHistory.map(payment => `<div class="transaction-row"><div class="transaction-info"><strong>${esc(shortDate(payment.date))} · ${cop(payment.amount)}</strong><small>Capital ${cop(payment.principalAmount)} · intereses ${cop(payment.interestAmount)} · cargos ${cop(payment.feesAmount)}</small>${payment.isVoided ? `<small class="bad">Anulado · ${esc(payment.voidReason || "Sin motivo")}</small>` : ""}</div>${payment.isVoided ? '<span class="tag">Anulado</span>' : `<button class="s" data-a="creditReversePayment" data-i="${esc(payment.id)}">Anular pago</button>`}</div>`).join("") : '<p class="field-help">Aún no hay pagos registrados.</p>'}
+      </details>
       <details class="credit-schedule" id="credit-schedule-${esc(credit.id)}"><summary>Cronograma y estado de cuotas</summary>
         ${oldSchedule ? `<p class="field-help">${oldSchedule} cuota(s) anterior(es) se conservan para el historial de recálculos.</p>` : ""}
         <div class="credit-table-wrap"><table class="credit-table"><thead><tr><th>Cuota</th><th>Vence</th><th>Estado</th><th>Capital pendiente</th><th>Interés pendiente</th><th>Total pendiente</th></tr></thead><tbody>${displayed.map(({ row, state }) => `<tr><th>${row.installmentNo}</th><td>${esc(shortDate(row.dueDate))}</td><td><span class="credit-status ${state.status}">${STATUS[state.status]}${state.status === "overdue" ? ` · ${Math.max(1, CreditEngine.daysBetween(row.dueDate, todayDate))} d` : ""}</span></td><td>${cop(state.remaining.principal)}</td><td>${cop(state.remaining.interest + state.remaining.fees)}</td><td>${cop(state.remainingAmount)}</td></tr>`).join("")}</tbody></table></div>
