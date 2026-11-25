@@ -3,7 +3,7 @@ const NUCLEO_RELEASE_KEY = "nucleo_seen_release";
 const NUCLEO_RELEASE_FALLBACK = Object.freeze({
   version: "0.13.0",
   updatedAt: "2026-11-25",
-  channel: "preview"
+  channel: "production"
 });
 let NUCLEO_RELEASE = { ...NUCLEO_RELEASE_FALLBACK };
 let NUCLEO_RELEASE_NOTICE = false;
