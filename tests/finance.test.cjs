@@ -214,3 +214,21 @@ test("credit-card balance adds purchases and subtracts principal repayments", ()
   const card = context.calc()[0];
   assert.equal(card.bal, 700000);
 });
+
+
+test("principal recovered from a receivable credit is cash inflow, not income or debt paid", () => {
+  const month = Finance.month({
+    debts: [], expenses: [], incomes: [], payments: [],
+    creditContracts: [{ id: "receivable", name: "Préstamo entregado" }],
+    creditTransactions: [{
+      id: "recovery", creditId: "receivable", transactionType: "payment",
+      date: "2026-06-15", amount: 550, principalAmount: 500,
+      interestAmount: 40, feesAmount: 10, cashDirection: "inflow"
+    }]
+  }, "2026-06");
+  assert.equal(month.incoming, 550);
+  assert.equal(month.ownIncome, 50);
+  assert.equal(month.result, 50);
+  assert.equal(month.debtPaid, 0);
+  assert.equal(month.creditPrincipalRecovered, 500);
+});

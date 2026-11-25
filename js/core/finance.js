@@ -93,7 +93,7 @@ globalThis.Finance = (() => {
       debtPrincipalPaid: debtPrincipalPaid + creditPrincipalPaid,
       creditPrincipalLent, creditPrincipalRecovered, creditPrincipalDisbursed,
       interestPaid, debtFeesPaid, economicExpenses, economicResult,
-      cashInflow: incoming, cashOutflow: outgoing, cashFlowChange: incoming - outgoing,
+      cashInflow: incoming, cashOutflow: outgoing, cashFlow: incoming - outgoing, cashFlowChange: incoming - outgoing,
       netIncome: ownIncome - incomeCosts,
       debtPaid: sum(payments) + creditPayments,
       creditInterestIncome, creditFeesIncome, creditInterestExpense, creditFeesExpense,

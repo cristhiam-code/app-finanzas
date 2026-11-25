@@ -30,8 +30,8 @@ test("monthly plan reserves 10 percent of surplus after required payments", () =
   });
   assert.match(html, /Crédito banco/);
   assert.match(html, /Reserva sugerida \(10% del excedente\)/);
-  assert.match(html, /83800/);
-  assert.match(html, /754200/);
+  assert.match(html, /78800/);
+  assert.match(html, /709200/);
 });
 
 test("monthly plan deducts partial credit allocations and excludes receivables and future months", () => {
