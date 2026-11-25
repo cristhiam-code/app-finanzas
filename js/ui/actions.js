@@ -325,31 +325,55 @@ A.profileEdit = async () => {
         if (reauthError) throw Error("La contraseña actual no es válida.");
       }
       const displayName = [firstName, lastName].filter(Boolean).join(" ");
-      const { error: metadataError } = await client.auth.updateUser({
-        data: { full_name: displayName },
-      });
-      if (metadataError) throw metadataError;
-
+      // El correo de user_profiles representa únicamente el correo confirmado en Auth.
+      // Un correo nuevo queda pendiente hasta que Supabase confirme el cambio.
       const profilePayload = {
         id: user.id,
         first_name: firstName,
         last_name: lastName,
         phone,
-        email,
+        email: user.email || "",
         updated_at: new Date().toISOString(),
       };
+      const { data: previousProfile, error: previousProfileError } = await client
+        .from("user_profiles")
+        .select("id,first_name,last_name,phone,email,updated_at")
+        .eq("id", user.id)
+        .maybeSingle();
+      if (previousProfileError) throw previousProfileError;
+
       const { error: profileSaveError } = await client.from("user_profiles").upsert(profilePayload, {
         onConflict: "id",
       });
       if (profileSaveError) throw profileSaveError;
 
+      const { error: metadataError } = await client.auth.updateUser({
+        data: { full_name: displayName },
+      });
+      if (metadataError) {
+        // Compensa la escritura del perfil si Auth rechaza el cambio de nombre.
+        const rollback = previousProfile
+          ? await client.from("user_profiles").upsert(previousProfile, { onConflict: "id" })
+          : await client.from("user_profiles").delete().eq("id", user.id);
+        if (rollback.error) {
+          throw Error("El perfil se guardó, pero Auth rechazó el nombre y no se pudo revertir el perfil. No repitas el cambio; contacta soporte.");
+        }
+        throw metadataError;
+      }
+
+      let emailPending = false;
       if (email !== (user.email || "").toLowerCase()) {
         const { error: emailError } = await client.auth.updateUser({ email });
-        if (emailError) throw emailError;
+        if (emailError) {
+          throw Error("El nombre y los datos del perfil se guardaron, pero no se pudo iniciar el cambio de correo: " + (emailError.message || "error de Auth"));
+        }
+        emailPending = true;
       }
       if (newPassword) {
         const { error: passwordError } = await client.auth.updateUser({ password: newPassword });
-        if (passwordError) throw passwordError;
+        if (passwordError) {
+          throw Error("El perfil se guardó, pero no se pudo cambiar la contraseña: " + (passwordError.message || "error de Auth"));
+        }
       }
       S.profileName = displayName;
       closeForm(true);
