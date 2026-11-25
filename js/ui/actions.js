@@ -361,13 +361,11 @@ A.profileEdit = async () => {
         throw metadataError;
       }
 
-      let emailPending = false;
       if (email !== (user.email || "").toLowerCase()) {
         const { error: emailError } = await client.auth.updateUser({ email });
         if (emailError) {
           throw Error("El nombre y los datos del perfil se guardaron, pero no se pudo iniciar el cambio de correo: " + (emailError.message || "error de Auth"));
         }
-        emailPending = true;
       }
       if (newPassword) {
         const { error: passwordError } = await client.auth.updateUser({ password: newPassword });
