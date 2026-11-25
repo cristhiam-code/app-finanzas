@@ -65,6 +65,16 @@ function expenseForm(existing = null, selectedDebt = false) {
   if (existing) {
     const fixed = document.createElement("input"); fixed.type = "hidden"; fixed.name = "mode"; fixed.value = isPayment ? "debt" : "normal"; $("f").appendChild(fixed);
   }
+  // Al editar un pago histórico, su deuda de origen queda protegida.
+  // Cambiarla aquí movería capital entre dos saldos y reescribiría la historia financiera.
+  if (existing && isPayment) {
+    $("field-d").disabled = true;
+    const fixedDebt = document.createElement("input");
+    fixedDebt.type = "hidden";
+    fixedDebt.name = "d";
+    fixedDebt.value = existing.debtId;
+    $("f").appendChild(fixedDebt);
+  }
   function preview() {
     const debtMode = $("field-mode").value === "debt";
     for (const key of ["d", "interest", "fees"]) {
