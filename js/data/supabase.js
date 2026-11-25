@@ -178,6 +178,16 @@ async function supaDb() {
     if (error) throwSupabaseError(error, "No se pudo anular el pago del crédito.");
     return data;
   }
+  async function deleteCreditContract(payload) {
+    await sessionUser();
+    const { data, error } = await client.rpc("delete_credit_contract", {
+      p_credit_id: payload.creditId,
+      p_reason: payload.reason,
+      p_idempotency_key: payload.idempotencyKey,
+    });
+    if (error) throwSupabaseError(error, "No se pudo eliminar el crédito.");
+    return data;
+  }
   async function exportSnapshot() {
     await refresh();
     const { data, error } = await client.rpc("export_user_snapshot");
@@ -411,6 +421,7 @@ async function supaDb() {
       create: createCredit,
       recordPayment: recordCreditPayment,
       reversePayment: reverseCreditPayment,
+      deleteContract: deleteCreditContract,
     },
     async export() { return exportSnapshot(); },
     async import(text) {

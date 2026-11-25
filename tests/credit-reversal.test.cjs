@@ -39,7 +39,8 @@ test("credit disbursements remain protected and cannot be presented as payment r
   const row = Finance.movements(state)[0];
   assert.equal(row.transactionType, "disbursement");
   assert.equal(row.nonEditable, true);
-  assert.equal(row.deleteAction, null);
+  assert.equal(row.canDeleteCreditContract, true);
+  assert.equal(row.deleteAction, "creditDeleteContract");
 });
 
 test("changed application scripts parse without syntax errors", () => {
@@ -61,4 +62,17 @@ test("reversal migration keeps an audit snapshot and enforces latest-payment ord
   assert.match(sql, /allocations_snapshot/);
   assert.match(sql, /later\.created_at, later\.id/);
   assert.match(sql, /is_voided = true/);
+});
+
+test("a credit contract with payment history cannot be deleted from its disbursement", () => {
+  const state = {
+    debts: [], expenses: [], payments: [], incomes: [], creditContracts: [],
+    creditTransactions: [
+      { id: "disbursement", creditId: "c1", transactionType: "disbursement", date: "2026-11-01", amount: 500, principalAmount: 500, interestAmount: 0, feesAmount: 0, cashDirection: "inflow" },
+      { id: "payment", creditId: "c1", transactionType: "payment", date: "2026-11-05", amount: 100, principalAmount: 100, interestAmount: 0, feesAmount: 0, cashDirection: "outflow" },
+    ],
+  };
+  const row = Finance.movements(state).find(item => item.id === "disbursement");
+  assert.equal(row.canDeleteCreditContract, false);
+  assert.equal(row.deleteAction, "creditDeleteContract");
 });

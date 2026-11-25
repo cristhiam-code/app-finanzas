@@ -23,7 +23,8 @@ globalThis.Finance = (() => {
         direction: transaction.cashDirection === 'inflow' ? 'income' : 'expense',
         source: 'creditTransactions',
         transactionType: transaction.transactionType,
-        deleteAction: transaction.transactionType === 'payment' ? 'creditReversePayment' : null,
+        deleteAction: transaction.transactionType === 'payment' ? 'creditReversePayment' : transaction.transactionType === 'disbursement' ? 'creditDeleteContract' : null,
+        canDeleteCreditContract: transaction.transactionType === 'disbursement' && !(state.creditTransactions || []).some(item => item.creditId === transaction.creditId && item.transactionType === 'payment'),
         parts: {
           capital: Number(transaction.principalAmount || 0),
           interest: Number(transaction.interestAmount || 0),

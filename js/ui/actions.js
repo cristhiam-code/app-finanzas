@@ -177,6 +177,20 @@ A.creditReversePayment = async id => {
   render();
   toast("Pago anulado; saldo y cronograma actualizados.");
 };
+A.creditDeleteContract = async transactionId => {
+  const transaction = S.creditTransactions?.find(row => row.id === transactionId);
+  if (!transaction || transaction.transactionType !== "disbursement") throw Error("No encontramos el desembolso inicial de ese crédito.");
+  if (S.creditTransactions.some(row => row.creditId === transaction.creditId && row.transactionType === "payment")) throw Error("Este crédito ya tiene pagos registrados; no se puede eliminar el contrato completo.");
+  checkOpen(transaction.date);
+  const reason = prompt("Indica por qué necesitas eliminar este crédito (mínimo 5 caracteres):");
+  if (reason === null) return;
+  if (reason.trim().length < 5) throw Error("Escribe un motivo de al menos 5 caracteres.");
+  if (!confirm("¿Eliminar el crédito completo? Se retirarán su contrato, cronograma y desembolso inicial de los movimientos. La operación quedará registrada en auditoría.")) return;
+  await S.db.credits.deleteContract({ creditId: transaction.creditId, reason: reason.trim(), idempotencyKey: crypto.randomUUID() });
+  await CreditModule.load();
+  render();
+  toast("Crédito eliminado y operación archivada en auditoría.");
+};
 A.addExp = () => expenseForm();
 A.editExp = id => expenseForm(S.expenses.find(e => e.id === id));
 A.delExp = async id => {
