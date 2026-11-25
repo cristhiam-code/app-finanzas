@@ -91,7 +91,7 @@ function expenseForm(existing = null, selectedDebt = false) {
     for (const key of ["d", "paymentKind", "interest", "fees"]) {
       const input = $("field-" + key);
       input.hidden = !debtMode;
-      input.disabled = !debtMode;
+      input.disabled = !debtMode || (existing && isPayment && (key === "d" || key === "paymentKind"));
       $("f").querySelector(`label[for="field-${key}"]`).hidden = !debtMode;
       if (input.nextElementSibling?.classList.contains("field-help")) input.nextElementSibling.hidden = !debtMode;
     }

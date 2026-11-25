@@ -21,6 +21,7 @@ test("a debt with payment history cannot be deleted", () => {
 test("editing a payment preserves and locks its original debt association", () => {
   assert.match(movementForms, /if \(existing && isPayment\) \{\s*\$\("field-d"\)\.disabled = true;/);
   assert.match(movementForms, /fixedDebt\.name = "d";\s*fixedDebt\.value = existing\.debtId;/);
+  assert.match(movementForms, /input\.disabled = !debtMode \|\| \(existing && isPayment && \(key === "d" \|\| key === "paymentKind"\)\)/);
 });
 
 test("payment edits retain date locks and exact capital-interest-fee validation", () => {
