@@ -1,8 +1,12 @@
 // SERVICE WORKER: almacena solo la estructura estática de la app, nunca datos financieros.
-const CACHE_NAME = "nucleo-shell-v24";
+const CACHE_NAME = "nucleo-shell-v25";
 const APP_SHELL = [
   "./",
   "./index.html",
+  "./terms.html",
+  "./privacy.html",
+  "./data-rights.html",
+  "./regulatory.html",
   "./manifest.webmanifest",
   "./css/styles.css",
   "./css/liquid-glass.css",
@@ -36,7 +40,8 @@ const APP_SHELL = [
   "./js/app/main.js",
   "./icons/apple-touch-icon.png",
   "./icons/icon-192.png",
-  "./icons/icon-512.png"
+  "./icons/icon-512.png",
+  "./icons/icon-maskable-512.png"
 ];
 const SUPABASE_LIB_URL = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2";
 

@@ -121,3 +121,15 @@ Los cambios en autenticación, sincronización, restauración, esquema o políti
 Las reglas de mantenimiento priorizan cambios acotados, compatibilidad histórica y pruebas de regresión. Las ampliaciones de reglas o esquema requieren pruebas específicas y documentación. En particular, el módulo de créditos es una funcionalidad aditiva: no reclasifica registros antiguos, no amplía la cola offline y requiere validar su migración de manera aislada antes de cualquier despliegue.
 
 La validación estática o de sintaxis no sustituye pruebas funcionales en navegador. Antes de publicar, comprobar al menos carga inicial, autenticación, navegación, operaciones de lectura/escritura, comportamiento offline/sincronización y visualización móvil/escritorio, según los archivos modificados.
+
+## Evolución de cuenta y privacidad
+
+La Fase 6 separa tres tipos de datos:
+
+- Datos mínimos de perfil en `public.user_profiles`, protegidos por RLS y vinculados a `auth.users`.
+- Evidencia de aceptación de términos y tratamiento en `public.consent_acceptances`, creada mediante una RPC autenticada y no por una escritura directa desde el navegador.
+- Datos financieros existentes en `public.app_data` y las tablas de créditos.
+
+El correo electrónico permanece como identidad de Supabase Auth. El perfil puede guardar una copia informativa del correo, pero no concede permisos ni debe utilizarse para autorización.
+
+La eliminación de cuenta se implementa mediante una Edge Function que valida el JWT y usa la API administrativa solo en servidor. El borrado de `auth.users` activa un trigger transaccional que elimina `app_data`, contratos de crédito y datos de perfil/consentimiento. Los datos locales se limpian por `ownerId` en IndexedDB. Los respaldos JSON descargados no se pueden borrar desde el navegador.

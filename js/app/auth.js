@@ -1,6 +1,8 @@
 // ACCESO NÚCLEO: inicio de sesión, registro validado y recuperación.
 const AUTH_REDIRECT = new URL("/", window.location.origin).toString();
 let authMode = "login";
+const NUCLEO_TERMS_VERSION = "2026-11-25";
+const NUCLEO_PRIVACY_VERSION = "2026-11-25";
 
 function authMessage(message, isError = false) {
   const node = $("le");
@@ -45,6 +47,11 @@ function showAuthForm(mode = "login") {
   $("signup-consents").hidden = mode !== "signup";
   $("forgot").hidden = mode !== "login";
   $("signup").hidden = mode === "signup";
+  if (mode === "signup") {
+    $("age-confirm").checked = false;
+    $("terms-confirm").checked = false;
+    $("privacy-confirm").checked = false;
+  }
   $("lb").textContent = mode === "signup" ? "Crear mi cuenta" : "Entrar a mi cuenta";
   $("pw").autocomplete = mode === "signup" ? "new-password" : "current-password";
   $("pw").value = "";
@@ -105,6 +112,7 @@ async function signUp() {
   if (!validEmail(email)) return authMessage("Escribe un correo electrónico válido.", true);
   if (password.length < 10) return authMessage("Crea una contraseña de al menos 10 caracteres.", true);
   if (!$("age-confirm").checked) return authMessage("Debes confirmar que tienes 18 años o más.", true);
+  if (!$("terms-confirm").checked) return authMessage("Acepta los términos y condiciones para continuar.", true);
   if (!$("privacy-confirm").checked) return authMessage("Acepta el tratamiento de datos para continuar.", true);
   setBusy(button, true, "Crear mi cuenta");
   try {
@@ -114,7 +122,15 @@ async function signUp() {
       password,
       options: {
         emailRedirectTo: AUTH_REDIRECT,
-        data: { full_name: name, age_confirmed: true, age_confirmed_at: new Date().toISOString() }
+        data: {
+          full_name: name,
+          age_confirmed: true,
+          age_confirmed_at: new Date().toISOString(),
+          terms_version: NUCLEO_TERMS_VERSION,
+          privacy_version: NUCLEO_PRIVACY_VERSION,
+          terms_accepted: true,
+          treatment_authorized: true,
+        }
       }
     });
     if (error) throw error;

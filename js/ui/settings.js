@@ -15,8 +15,10 @@ A.settings = () => {
     ]},
     { title: "AYUDA Y CUENTA", rows: [
       ["profileEdit", "●", "Información personal", "Consulta y actualiza tu nombre"],
+      ["privacyCenter", "⌁", "Privacidad y datos personales", "Consulta documentos, versiones y derechos"],
       ["help", "?", "Centro de ayuda", "Consulta cómo funciona cada módulo"],
       ...(S.isAdmin ? [["admin", "⌘", "Administración", "Herramientas de administración"]] : []),
+      ["accountDelete", "!", "Eliminar mi cuenta", "Elimina la cuenta y los datos asociados de forma permanente"],
       ["out", "↪", "Cerrar sesión", "Salir de tu cuenta en este dispositivo"],
     ]},
   ];
@@ -51,7 +53,7 @@ A.settings = () => {
     const b = e.target.closest("[data-set]");
     if (!b) return;
     const action = b.dataset.set;
-    const keepsModalOpen = ["reporte", "cats", "budget", "help", "admin", "profileEdit"].includes(action);
+    const keepsModalOpen = ["reporte", "cats", "budget", "help", "admin", "profileEdit", "privacyCenter", "accountDelete"].includes(action);
     if (!keepsModalOpen) closeModal();
     try {
       await A[action]();

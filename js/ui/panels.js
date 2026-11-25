@@ -43,35 +43,58 @@ A.help = () => {
   f.onsubmit = e => e.preventDefault();
   f.onclick = null;
   f.oninput = null;
+  const sections = [
+    ["Primeros pasos", "primera cuenta registro navegar resumen movimientos ingreso gasto"],
+    ["Mi cuenta y perfil", "perfil nombre apellido correo teléfono contraseña cerrar sesión"],
+    ["Ingresos y gastos", "ingreso gasto movimiento fecha categoría costo"],
+    ["Deudas anteriores", "deuda antigua capital pendiente pago interés cuota"],
+    ["Créditos nuevos", "crédito por pagar por cobrar desembolso cuota cronograma"],
+    ["Intereses y pagos", "interés fijo saldo cuota pago parcial anticipado abono extraordinario mora"],
+    ["Presupuestos", "presupuesto mensual límite categoría gasto excedido"],
+    ["Reportes e indicadores", "resultado flujo caja ingreso propio salida extracto PDF"],
+    ["Copias de seguridad", "backup respaldo JSON restaurar sincronización offline"],
+    ["Privacidad y eliminación", "privacidad consentimiento eliminar cuenta datos perfil offline"],
+    ["Marco normativo", "Ley 1581 Decreto 1074 SIC protección datos"],
+    ["Preguntas frecuentes", "pregunta frecuencia préstamo ingreso capital interés reversión"],
+  ];
+  const content = {
+    "Primeros pasos": "<p>Registra ingresos y gastos desde los botones principales. Usa Movimientos para revisarlos y el Mes para consultar periodos anteriores.</p>",
+    "Mi cuenta y perfil": "<p>Ajustes permite actualizar nombre, apellidos, teléfono y correo. El cambio de contraseña exige la contraseña actual. El correo requiere confirmación de Supabase.</p>",
+    "Ingresos y gastos": "<p>Un ingreso propio aumenta resultado y caja. Un préstamo recibido aumenta caja y deuda, pero no ingreso propio. Un gasto cotidiano reduce resultado y caja.</p>",
+    "Deudas anteriores": "<p>La deuda inicial representa el capital pendiente al comenzar. Registrar pagos reduce el capital cuando el movimiento contiene capital aplicado.</p>",
+    "Créditos nuevos": "<p>Crea créditos por pagar o por cobrar con nombre, capital, modalidad, fechas y periodicidad. Revisa la vista previa antes de guardar.</p>",
+    "Intereses y pagos": "<p>Los pagos pueden ser parciales o anticipados. Los abonos extraordinarios reducen capital y recalculan las cuotas futuras. NÚCLEO no calcula mora automática.</p>",
+    "Presupuestos": "<p>Define límites por categoría desde Ajustes. Los límites se comparan con los gastos y conceptos financieros clasificados del mes.</p>",
+    "Reportes e indicadores": "<p>Resultado financiero y flujo de caja se muestran por separado. El capital recibido, entregado o recuperado no se considera ingreso o gasto propio.</p>",
+    "Copias de seguridad": "<p>Las copias JSON incluyen datos autorizados disponibles. Restaurar reemplaza el respaldo actual y no puede usarse mientras existan movimientos offline pendientes.</p>",
+    "Privacidad y eliminación": "<p>Consulta los documentos desde Ajustes y elimina la cuenta mediante el flujo con contraseña y frase de confirmación. Los respaldos ya descargados no se eliminan automáticamente.</p>",
+    "Marco normativo": "<p>Esta sección reúne referencias oficiales y marcadores pendientes. No reemplaza asesoría jurídica ni confirma cumplimiento normativo.</p>",
+    "Preguntas frecuentes": "<p><strong>¿Puedo borrar un pago de crédito?</strong> Esta fase no incorpora reversión. <strong>¿Un préstamo recibido es ingreso?</strong> No. <strong>¿El capital recuperado es ingreso?</strong> Tampoco.</p>",
+  };
   f.innerHTML = `
-    <header class="help-head"><div><span class="settings-kicker">NÚCLEO FINANZAS</span><h2>Centro de ayuda</h2><p>Guías de movimientos, deudas y créditos.</p></div><button type="button" id="x" class="settings-close" aria-label="Cerrar centro de ayuda">×</button></header>
+    <header class="help-head"><div><span class="settings-kicker">NÚCLEO FINANZAS · ACTUALIZADO 25 NOV 2026</span><h2>Centro de ayuda</h2><p>Encuentra respuestas sobre tu cuenta y tus finanzas.</p></div><button type="button" id="help-close" class="settings-close" aria-label="Cerrar centro de ayuda">×</button></header>
     <div class="help-content">
-    <h3>1. Deudas anteriores y créditos nuevos</h3>
-    <p><strong>Deudas</strong> conserva el registro histórico existente. No vuelvas a sumar pagos anteriores al capital pendiente inicial. <strong>Créditos</strong> es el módulo nuevo para crear obligaciones por pagar o préstamos por cobrar con cronograma, cuotas y movimientos protegidos. No migra ni cambia los registros históricos.</p>
-    <h3>2. Crear un crédito</h3>
-    <p>Indica si recibes dinero y lo pagarás (<strong>por pagar</strong>) o si entregas dinero y esperas recuperarlo (<strong>por cobrar</strong>). Registra contraparte, capital, fechas y plazo conocidos. El desembolso se registra una sola vez: como entrada si recibes el crédito y salida si prestas el dinero. Revisa la simulación antes de guardar.</p>
-    <h3>3. Modalidades de interés</h3>
-    <p><strong>Interés sobre saldo:</strong> cada período aplica la tasa efectiva al capital pendiente; al bajar el capital, normalmente baja el interés. Ejemplo: con $1.200.000 y tasa efectiva mensual del 1%, el primer interés es $12.000. Si se amortizan $200.000, el siguiente saldo es $1.000.000 y su interés es $10.000.</p>
-    <p><strong>Interés fijo por período:</strong> se cobra el mismo monto de interés en cada cuota y el capital se reparte en partes iguales, con ajuste de pesos en la última. Ejemplo: $1.200.000 en 6 cuotas y $12.000 de interés fijo por período generan $200.000 de capital más $12.000 de interés por cuota, antes de cargos.</p>
-    <p><strong>Cuota fija:</strong> cada cuota mantiene un total similar de capital más intereses; al comienzo predomina el interés y después el capital. El motor calcula la cuota con las fechas y tasas efectivas y ajusta la última por redondeo.</p>
-    <p><strong>Pago único al vencimiento:</strong> capital e interés se pagan en una fecha. Interés simple: capital × tasa efectiva anual × días / 365. Compuesto: capital × ((1 + tasa efectiva anual)^(días / 365) − 1). Ejemplo: $1.200.000 al 12% efectivo anual durante 365 días genera $144.000 de interés; total $1.344.000, sin cargos.</p>
-    <h3>4. Tasas, fechas y periodicidad</h3>
-    <p>La tasa se ingresa como porcentaje y se puede expresar efectiva anual, mensual o por período. Para una tasa efectiva anual, el motor deriva la tasa del intervalo real entre fechas: (1 + tasa anual)^(días / 365) − 1. Las cuotas pueden ser mensuales, cada 15 días, semanales o de pago único. La cuota mensual conserva el día de anclaje y usa el último día del mes cuando ese día no existe. Valores y redondeos se expresan en pesos enteros COP.</p>
-    <h3>5. Pagos completos, parciales y anticipados</h3>
-    <p>Al registrar un movimiento, indica el total realmente pagado o recibido. La asignación automática prioriza la cuota vencida más antigua y aplica cargos, intereses y capital pendientes en ese orden. En asignación manual puedes escoger los componentes y cuotas. Un pago parcial deja la cuota en estado parcial; el resto permanece pendiente o vencido. Para aplicar dinero a una cuota futura, activa <strong>Pago anticipado</strong>.</p>
-    <h3>6. Abonos extraordinarios a capital</h3>
-    <p>El abono extra reduce capital y no se trata como gasto o ingreso. Puedes mantener el plazo y recalcular cuotas menores, o conservar aproximadamente la cuota y reducir el plazo. Las cuotas con asignaciones previas quedan conservadas para mantener trazabilidad; el nuevo cronograma sustituye solo cuotas futuras sin pagos asignados. En un pago único se mantiene el vencimiento y se recalcula el interés futuro.</p>
-    <h3>7. Vencimientos, mora y saldo</h3>
-    <p>Una cuota sin pagar queda pendiente hasta su fecha y se marca vencida al día siguiente. Un abono parcial cambia su estado a parcial; cuando todos sus componentes se cubren, aparece pagada. NÚCLEO muestra días de atraso, pero <strong>no inventa ni cobra intereses de mora</strong>: registra únicamente los cargos que indiquen las condiciones del crédito.</p>
-    <h3>8. Indicadores financieros</h3>
-    <p><strong>Resultado del mes</strong> incluye ingresos y gastos reconocidos; el capital de créditos nuevos se excluye. <strong>Ingresos propios</strong> incluye intereses recibidos, no capital recuperado. <strong>Salidas de dinero</strong> muestra todos los pagos reales, incluidos abonos de capital. <strong>Flujo de caja</strong> resta salidas reales a entradas reales. Los movimientos antiguos conservan su tratamiento original y cada pago nuevo aparece una sola vez.</p>
-    <h3>9. Ingresos, gastos, presupuestos y respaldo</h3>
-    <p>En <strong>+ Ingreso</strong> indica fuente, fecha y valor. En <strong>+ Gasto</strong> registra salidas cotidianas. El presupuesto clasifica gastos e intereses/cargos financieros, no el capital de créditos nuevos. En Ajustes puedes descargar un respaldo JSON que incluye créditos cuando la base de datos tenga habilitado el nuevo esquema; restaura solo un archivo confiable y conserva una copia antes de hacerlo.</p>
-    <h3>10. Preguntas frecuentes</h3>
-    <p><strong>¿Un préstamo recibido es ingreso propio?</strong> No. Su desembolso aumenta el flujo de caja, pero no el resultado del crédito; devolver capital tampoco es gasto. <strong>¿El interés sí cuenta?</strong> Sí: interés recibido es ingreso financiero e interés pagado es gasto financiero. <strong>¿Puedo borrar pagos del crédito?</strong> No; se mantienen en el historial y no se editan desde Movimientos. <strong>¿Se calcula mora automáticamente?</strong> No, solo se indica el atraso. <strong>¿Se necesitan migraciones?</strong> Sí, el esquema aditivo debe estar aplicado en el entorno autorizado; sin él, Créditos avisa que no está disponible.</p>
-    <h3>11. Otros módulos</h3>
-    <p>En <strong>Movimientos</strong> revisa entradas y salidas reales; <strong>Presupuesto</strong> establece límites por categoría. Puedes consultar meses anteriores y cerrar un mes para proteger movimientos tradicionales. Los valores se muestran en COP. El resultado y el flujo de caja no son el saldo de una cuenta bancaria ni sustituyen extractos.</p>
+      <label for="help-search">Buscar ayuda</label><input id="help-search" type="search" placeholder="Ej. cambiar contraseña">
+      <nav id="help-index" class="help-index" aria-label="Categorías de ayuda">${sections.map(([title]) => `<button type="button" data-help-category="${esc(title)}">${esc(title)}</button>`).join("")}</nav>
+      <div id="help-results"></div>
+      <p class="field-help"><a href="./terms.html" target="_blank" rel="noopener">Términos</a> · <a href="./privacy.html" target="_blank" rel="noopener">Privacidad</a> · <a href="./regulatory.html" target="_blank" rel="noopener">Marco normativo</a></p>
     </div>`;
   openModal();
-  $("x").onclick = closeForm;
+  $("help-close").onclick = closeForm;
+  const renderHelp = query => {
+    const needle = String(query || "").trim().toLowerCase();
+    $("help-results").innerHTML = sections
+      .filter(([title, keywords]) => !needle || (title + " " + keywords + " " + content[title]).toLowerCase().includes(needle))
+      .map(([title]) => `<section class="help-result" data-help-section="${esc(title)}"><h3>${esc(title)}</h3>${content[title]}</section>`).join("") || "<p>No encontramos esa pregunta. Prueba con otra palabra.</p>";
+  };
+  $("help-search").oninput = event => renderHelp(event.target.value);
+  f.querySelectorAll("[data-help-category]").forEach(button => {
+    button.onclick = () => {
+      const title = button.dataset.helpCategory;
+      $("help-search").value = "";
+      renderHelp("");
+      f.querySelector(`[data-help-section="${CSS.escape(title)}"]`)?.scrollIntoView({ block: "start" });
+    };
+  });
+  renderHelp("");
 };

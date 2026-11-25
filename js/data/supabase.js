@@ -168,6 +168,25 @@ async function supaDb() {
     if (error) throwSupabaseError(error, "No se pudo registrar el pago del crédito.");
     return data;
   }
+  async function recordConsentAcceptances(termsVersion, privacyVersion) {
+    await sessionUser();
+    const { data, error } = await client.rpc("record_consent_acceptance", {
+      p_terms_version: termsVersion,
+      p_privacy_version: privacyVersion,
+      p_terms_accepted: true,
+      p_treatment_authorized: true,
+    });
+    if (error) throwSupabaseError(error, "No se pudo registrar la aceptación de documentos.");
+    return data;
+  }
+  async function deleteAccount(confirmation) {
+    await sessionUser();
+    const { data, error } = await client.functions.invoke("delete-account", {
+      body: { confirmation },
+    });
+    if (error) throwSupabaseError(error, "No se pudo eliminar la cuenta.");
+    return data;
+  }
   async function exportSnapshot() {
     await refresh();
     const { data, error } = await client.rpc("export_user_snapshot");
@@ -401,6 +420,8 @@ async function supaDb() {
       create: createCredit,
       recordPayment: recordCreditPayment,
     },
+    recordConsentAcceptances,
+    deleteAccount,
     async export() { return exportSnapshot(); },
     async import(text) {
       let value;

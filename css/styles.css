@@ -2763,3 +2763,28 @@ body.modal-open {
 :root[data-theme="dark"] #app .credit-status.overdue { color:#ff8585; }
 :root[data-theme="dark"] #app .credit-status.partial { color:#ffc36a; }
 :root[data-theme="dark"] #app .credit-status.paid { color:#72d6a2; }
+
+/* Documentación pública de privacidad y marco normativo */
+.legal-page {
+  min-height:100vh;
+  background:var(--bg);
+  color:var(--tx);
+  padding:24px 16px;
+}
+.legal-document {
+  width:min(760px,100%);
+  margin:0 auto;
+  padding:28px;
+  border:1px solid var(--bd);
+  border-radius:18px;
+  background:var(--card);
+  line-height:1.65;
+}
+.legal-document h1 { margin:12px 0 8px; }
+.legal-document h2 { margin-top:24px; font-size:18px; }
+.legal-document p, .legal-document li { color:var(--mu); }
+.legal-document a { color:var(--ac); }
+@media (max-width:680px) {
+  .legal-page { padding:10px; }
+  .legal-document { padding:20px 16px; border-radius:14px; }
+}

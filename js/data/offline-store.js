@@ -37,6 +37,13 @@
     enqueue: (ownerId, operation) => transact("queue", "readwrite", store => store.add({ ownerId, operation, createdAt: Date.now() })),
     listQueue: ownerId => transact("queue", "readonly", store => store.index("ownerId").getAll(ownerId)),
     removeQueue: id => transact("queue", "readwrite", store => store.delete(id)),
-    countQueue: ownerId => transact("queue", "readonly", store => store.index("ownerId").count(ownerId))
+    countQueue: ownerId => transact("queue", "readonly", store => store.index("ownerId").count(ownerId)),
+    clearUserData: async ownerId => {
+      if (!ownerId) throw Error("Falta el identificador de la cuenta.");
+      await transact("snapshots", "readwrite", store => store.delete(ownerId));
+      await transact("queue", "readonly", store => store.index("ownerId").getAllKeys(ownerId)).then(keys =>
+        Promise.all(keys.map(id => transact("queue", "readwrite", store => store.delete(id))))
+      );
+    }
   };
 })();

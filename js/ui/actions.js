@@ -253,18 +253,207 @@ A.out = async () => {
 // Panel de ajustes: opciones agrupadas, visuales y adaptables.
 A.profileEdit = async () => {
   const client = await supaClient();
-  return form(
-    "Información personal",
-    [{ k: "name", l: "Nombre para mostrar", t: "text", v: S.profileName || "", help: "Este nombre aparece en el perfil de NÚCLEO." }],
-    async values => {
-      const name = String(values.name || "").trim().replace(/\\s+/g, " ");
-      if (name.length < 2) throw Error("Escribe un nombre de al menos 2 caracteres.");
-      if (name.length > 80) throw Error("El nombre no puede superar 80 caracteres.");
-      const { error } = await client.auth.updateUser({ data: { full_name: name } });
-      if (error) throw error;
-      S.profileName = name;
+  const { data: sessionData, error: sessionError } = await client.auth.getSession();
+  if (sessionError) throw sessionError;
+  const user = sessionData.session?.user;
+  if (!user) throw Error("Tu sesión ya no está activa.");
+
+  let profile = {};
+  const { data: profileRows, error: profileError } = await client
+    .from("user_profiles")
+    .select("first_name,last_name,phone,email")
+    .eq("id", user.id)
+    .maybeSingle();
+  if (profileError && !["PGRST205", "42P01"].includes(profileError.code)) throw profileError;
+  profile = profileRows || {};
+  const metadataName = String(user.user_metadata?.full_name || "").trim();
+  const nameParts = metadataName.split(/\s+/);
+  const firstName = profile.first_name || nameParts[0] || "";
+  const lastName = profile.last_name || nameParts.slice(1).join(" ") || "";
+
+  const f = $("f");
+  f.className = "settings-panel";
+  f.dataset.dirty = "1";
+  f.onsubmit = async event => {
+    event.preventDefault();
+  };
+  f.innerHTML = `
+    <header class="settings-head"><div><span class="settings-kicker">MI CUENTA</span><h2>Información personal</h2><p>Actualiza los datos necesarios para usar tu cuenta.</p></div><button type="button" id="profile-close" class="settings-close" aria-label="Cerrar perfil">×</button></header>
+    <div class="settings-group">
+      <label for="profile-first">Nombre</label><input id="profile-first" name="first_name" type="text" maxlength="80" autocomplete="given-name" value="${esc(firstName)}">
+      <label for="profile-last">Apellido</label><input id="profile-last" name="last_name" type="text" maxlength="80" autocomplete="family-name" value="${esc(lastName)}">
+      <label for="profile-phone">Teléfono opcional</label><input id="profile-phone" name="phone" type="tel" maxlength="30" autocomplete="tel" value="${esc(profile.phone || "")}" placeholder="Ej. 300 000 0000">
+      <label for="profile-email">Correo electrónico</label><input id="profile-email" name="email" type="email" maxlength="254" autocomplete="email" value="${esc(user.email || "")}">
+      <p class="field-help">Al cambiar el correo, Supabase enviará una confirmación al nuevo correo.</p>
+      <details class="credit-advanced"><summary>Cambiar contraseña</summary>
+        <label for="profile-current-password">Contraseña actual</label><input id="profile-current-password" name="current_password" type="password" autocomplete="current-password">
+        <label for="profile-new-password">Nueva contraseña</label><input id="profile-new-password" name="new_password" type="password" minlength="10" autocomplete="new-password">
+      </details>
+      <p id="profile-message" class="auth-message" role="alert" aria-live="polite"></p>
+    </div>
+    <div class="form-actions"><button type="button" id="profile-cancel">Cancelar</button><button type="button" class="p" id="profile-save">Guardar cambios</button></div>`;
+  openModal();
+  $("profile-close").onclick = closeForm;
+  $("profile-cancel").onclick = closeForm;
+  const message = $("profile-message");
+  $("profile-save").onclick = async () => {
+    const button = $("profile-save");
+    if (button.disabled) return;
+    const firstName = $("profile-first").value.trim().replace(/\s+/g, " ");
+    const lastName = $("profile-last").value.trim().replace(/\s+/g, " ");
+    const phone = $("profile-phone").value.trim().replace(/\s+/g, " ");
+    const email = $("profile-email").value.trim().toLowerCase();
+    const currentPassword = $("profile-current-password").value;
+    const newPassword = $("profile-new-password").value;
+    message.textContent = "";
+    if (firstName.length < 2) { message.textContent = "Escribe un nombre válido."; return; }
+    if (lastName.length > 80) { message.textContent = "El apellido es demasiado largo."; return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { message.textContent = "Escribe un correo válido."; return; }
+    if (phone && !/^[0-9+\s()-]{7,30}$/.test(phone)) { message.textContent = "Escribe un teléfono válido."; return; }
+    if (newPassword && (!currentPassword || newPassword.length < 10)) {
+      message.textContent = "Para cambiar la contraseña, indica la contraseña actual y una nueva de al menos 10 caracteres.";
+      return;
+    }
+    button.disabled = true;
+    button.textContent = "Guardando…";
+    try {
+      if (email !== (user.email || "").toLowerCase() || newPassword) {
+        const { error: reauthError } = await client.auth.signInWithPassword({
+          email: user.email,
+          password: currentPassword,
+        });
+        if (reauthError) throw Error("La contraseña actual no es válida.");
+      }
+      const displayName = [firstName, lastName].filter(Boolean).join(" ");
+      const { error: metadataError } = await client.auth.updateUser({
+        data: { full_name: displayName },
+      });
+      if (metadataError) throw metadataError;
+
+      const profilePayload = {
+        id: user.id,
+        first_name: firstName,
+        last_name: lastName,
+        phone,
+        email,
+        updated_at: new Date().toISOString(),
+      };
+      const { error: profileSaveError } = await client.from("user_profiles").upsert(profilePayload, {
+        onConflict: "id",
+      });
+      if (profileSaveError) throw profileSaveError;
+
+      if (email !== (user.email || "").toLowerCase()) {
+        const { error: emailError } = await client.auth.updateUser({ email });
+        if (emailError) throw emailError;
+      }
+      if (newPassword) {
+        const { error: passwordError } = await client.auth.updateUser({ password: newPassword });
+        if (passwordError) throw passwordError;
+      }
+      S.profileName = displayName;
+      closeForm(true);
+      toast(email !== (user.email || "").toLowerCase()
+        ? "Perfil guardado. Confirma el nuevo correo desde el enlace enviado."
+        : "Información personal actualizada");
       render();
-    },
-    "Información personal actualizada"
-  );
+    } catch (error) {
+      message.textContent = error.message || "No se pudieron guardar los cambios.";
+    } finally {
+      button.disabled = false;
+      button.textContent = "Guardar cambios";
+    }
+  };
+};
+
+A.privacyCenter = () => {
+  const f = $("f");
+  f.className = "help-panel";
+  f.onsubmit = event => event.preventDefault();
+  f.onclick = null;
+  f.oninput = null;
+  f.innerHTML = `
+    <header class="help-head"><div><span class="settings-kicker">DATOS PERSONALES</span><h2>Privacidad y protección de datos</h2><p>Documentos consultables y marco normativo.</p></div><button type="button" id="privacy-close" class="settings-close" aria-label="Cerrar privacidad">×</button></header>
+    <div class="help-content">
+      <h3>Documentos vigentes</h3>
+      <p><a href="./terms.html" target="_blank" rel="noopener">Términos y condiciones de uso</a> · versión 2026-11-25</p>
+      <p><a href="./privacy.html" target="_blank" rel="noopener">Política de tratamiento y autorización de datos</a> · versión 2026-11-25</p>
+      <p><a href="./data-rights.html" target="_blank" rel="noopener">Consultas, reclamos y derechos</a></p>
+      <p><a href="./regulatory.html" target="_blank" rel="noopener">Marco normativo y protección de datos</a></p>
+      <h3>Versiones aceptadas</h3>
+      <p>El servidor registra por separado las versiones de términos y tratamiento que aceptaste en el registro.</p>
+      <h3>Información pendiente</h3>
+      <p>Los documentos contienen marcadores pendientes hasta que el propietario proporcione razón social, NIT, domicilio, canales oficiales y plazos aplicables. No se presentan como aprobados ni como asesoría jurídica personalizada.</p>
+    </div>`;
+  openModal();
+  $("privacy-close").onclick = closeForm;
+};
+
+A.accountDelete = async () => {
+  const client = await supaClient();
+  const { data: sessionData, error: sessionError } = await client.auth.getSession();
+  if (sessionError) throw sessionError;
+  const user = sessionData.session?.user;
+  if (!user) throw Error("Tu sesión ya no está activa.");
+
+  const f = $("f");
+  f.className = "settings-panel";
+  f.dataset.dirty = "1";
+  f.onsubmit = event => event.preventDefault();
+  f.onclick = null;
+  f.oninput = null;
+  f.innerHTML = `
+    <header class="settings-head"><div><span class="settings-kicker">ELIMINACIÓN PERMANENTE</span><h2>Eliminar mi cuenta</h2><p>Esta acción no se puede deshacer.</p></div><button type="button" id="delete-close" class="settings-close" aria-label="Cerrar eliminación">×</button></header>
+    <div class="settings-group">
+      <p><strong>Al continuar:</strong></p>
+      <ul>
+        <li>Tu cuenta dejará de estar disponible.</li>
+        <li>Se eliminarán tus datos financieros, créditos, perfil y consentimientos asociados.</li>
+        <li>Los respaldos JSON que descargaste tú mismo no pueden borrarse automáticamente.</li>
+        <li>Una copia offline puede permanecer en otro dispositivo desconectado hasta que inicies sesión allí y sincronices o borres sus datos.</li>
+        <li>La aplicación no garantiza conservar ni divulgar información por obligación legal hasta que exista una política aprobada y documentada.</li>
+      </ul>
+      <label for="delete-password">Contraseña actual</label><input id="delete-password" type="password" autocomplete="current-password">
+      <label for="delete-confirmation">Escribe <strong>ELIMINAR MI CUENTA</strong></label><input id="delete-confirmation" type="text" autocomplete="off">
+      <p id="delete-message" class="bad" role="alert" aria-live="polite"></p>
+    </div>
+    <div class="form-actions"><button type="button" id="delete-cancel">Cancelar</button><button type="button" class="p" id="delete-confirm">Eliminar definitivamente</button></div>`;
+  openModal();
+  $("delete-close").onclick = closeForm;
+  $("delete-cancel").onclick = closeForm;
+  $("delete-confirm").onclick = async () => {
+    const button = $("delete-confirm");
+    if (button.disabled) return;
+    const password = $("delete-password").value;
+    const phrase = $("delete-confirmation").value.trim();
+    const message = $("delete-message");
+    message.textContent = "";
+    if (!password) { message.textContent = "Ingresa tu contraseña actual."; return; }
+    if (phrase !== "ELIMINAR MI CUENTA") { message.textContent = "Escribe exactamente la frase de confirmación."; return; }
+    if (!confirm("Confirmación final: ¿eliminar permanentemente tu cuenta y todos los datos asociados?")) return;
+
+    button.disabled = true;
+    button.textContent = "Eliminando…";
+    try {
+      const { error: reauthError } = await client.auth.signInWithPassword({
+        email: user.email,
+        password,
+      });
+      if (reauthError) throw Error("La contraseña actual no es válida.");
+      await S.db.deleteAccount(phrase);
+      if (globalThis.NucleoOffline) {
+        await NucleoOffline.clearUserData(user.id);
+      }
+      try { localStorage.removeItem("nucleo_last_login_email"); } catch {}
+      await client.auth.signOut();
+      closeForm(true);
+      alert("Tu cuenta fue eliminada.");
+      location.reload();
+    } catch (error) {
+      message.textContent = error.message || "No se pudo eliminar la cuenta.";
+    } finally {
+      button.disabled = false;
+      button.textContent = "Eliminar definitivamente";
+    }
+  };
 };
