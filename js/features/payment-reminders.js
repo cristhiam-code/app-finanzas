@@ -1,14 +1,14 @@
 // RECORDATORIOS: qué vence pronto y avisos del teléfono
 function dueList(ds) {
-  const now = new Date(),
-    last = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   return ds
-    .filter((d) => d.act && d.dueDay && d.intDue + d.cuDue > 0)
+    .filter((d) => d.act && d.dueDate && d.intDue + d.cuDue > 0)
     .map((d) => ({
       id: d.id,
       name: d.name,
       amount: d.intDue + d.cuDue,
-      diff: Math.min(d.dueDay, last) - now.getDate(),
+      diff: Math.round((new Date(d.dueDate + "T00:00:00").getTime() - todayStart) / 86400000),
     }))
     .sort((a, b) => a.diff - b.diff);
 }

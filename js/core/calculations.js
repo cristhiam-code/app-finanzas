@@ -1,4 +1,24 @@
 // CÁLCULOS: saldo, interés y cuotas pendientes de cada deuda
+function monthlyDebtDueDate(debt, monthKey) {
+  if (!/^\d{4}-\d{2}$/.test(monthKey || "")) return null;
+  const [year, month] = monthKey.split("-").map(Number);
+  if (month < 1 || month > 12) return null;
+  let anchorDay;
+  if (debt.firstDueDate) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(debt.firstDueDate)) return null;
+    const [firstYear, firstMonth, firstDay] = debt.firstDueDate.split("-").map(Number);
+    const firstDate = new Date(Date.UTC(firstYear, firstMonth - 1, firstDay));
+    if (firstDate.getUTCFullYear() !== firstYear || firstDate.getUTCMonth() !== firstMonth - 1 || firstDate.getUTCDate() !== firstDay) return null;
+    if (monthKey < debt.firstDueDate.slice(0, 7)) return null;
+    anchorDay = firstDay;
+  } else {
+    anchorDay = Number(debt.dueDay);
+    if (!Number.isInteger(anchorDay) || anchorDay < 1 || anchorDay > 31) return null;
+  }
+  const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  return monthKey + "-" + String(Math.min(anchorDay, lastDay)).padStart(2, "0");
+}
+
 function calc() {
   const mkey = mk();
   const ds = [...S.debts]
@@ -11,9 +31,11 @@ function calc() {
         act = bal > 0;
       const intM = p.filter(x => x.date.startsWith(mkey)).reduce((s, x) => s + Finance.parts(x).interest, 0),
         cuM = p.filter(x => x.date.startsWith(mkey) && (x.type === "cuota" || x.parts)).reduce((s, x) => s + Finance.parts(x).capital, 0);
-      const intDue = act ? Math.max(0, (d.monthlyInterest || 0) - intM) : 0,
+      const dueDate = monthlyDebtDueDate(d, mkey);
+      const beforeFirstDue = !!(d.firstDueDate && /^\d{4}-\d{2}-\d{2}$/.test(d.firstDueDate) && mkey < d.firstDueDate.slice(0, 7));
+      const intDue = act && !beforeFirstDue ? Math.max(0, (d.monthlyInterest || 0) - intM) : 0,
         cuDue =
-          act && d.installmentAmount
+          act && !beforeFirstDue && d.installmentAmount
             ? Math.max(0, Math.min(d.installmentAmount, bal) - cuM)
             : 0;
       const done = d.totalInstallments
@@ -32,6 +54,7 @@ function calc() {
         act,
         intDue,
         cuDue,
+        dueDate,
         done,
         remainingInstallments,
         rate: d.monthlyInterest && bal > 0

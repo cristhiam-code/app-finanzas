@@ -3,6 +3,12 @@ function checkOpen(date) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date || "")) throw Error("Selecciona una fecha válida.");
   if ((S.closed || {})[date.slice(0, 7)]) throw Error("Ese mes está cerrado. Reábrelo antes de hacer cambios.");
 }
+function validISODate(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value || "")) return false;
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
 const A = {
   addDebt: () => {
     const recordId = crypto.randomUUID();
@@ -14,14 +20,17 @@ const A = {
         { k: "mi", l: "Interés mensual (COP)" },
         { k: "ca", l: "Capital a pagar cada mes (COP, opcional)", help: "Sin intereses. Los intereses mensuales se indican por separado." },
         { k: "tc", l: "N.º de cuotas (opcional)" },
-        { k: "dd", l: "Día del mes en que se paga, 1 a 31 (opcional)" },
+        { k: "fd", l: "Primer vencimiento real (opcional)", t: "date", help: "Se repetirá mensualmente. No modifica pagos históricos." },
+        { k: "dd", l: "Día de pago mensual (1 a 31, si no defines una fecha exacta)" },
       ],
       async (v) => {
         if (!v.name.trim() || !num(v.ia))
           throw Error("Nombre y deuda inicial son obligatorios");
         const installmentAmount = num(v.ca);
         const totalInstallments = num(v.tc);
-        const dueDay = num(v.dd);
+        const firstDueDate = String(v.fd || "").trim();
+        if (firstDueDate && !validISODate(firstDueDate)) throw Error("El primer vencimiento debe ser una fecha válida.");
+        const dueDay = firstDueDate ? 0 : num(v.dd);
         if (totalInstallments && !installmentAmount)
           throw Error("Indica el capital mensual si vas a registrar el número de cuotas.");
         if (v.dd !== "" && (dueDay < 1 || dueDay > 31))
@@ -35,7 +44,8 @@ const A = {
             monthlyInterest: num(v.mi),
             installmentAmount: installmentAmount || null,
             totalInstallments: totalInstallments || null,
-            dueDay: dueDay || null,
+            firstDueDate: firstDueDate || null,
+            dueDay: firstDueDate ? null : dueDay || null,
             priority: mx + 1,
           });
       },
@@ -52,7 +62,8 @@ const A = {
       { k: "mi", l: "Interés mensual (COP)", v: d.monthlyInterest || "" },
       { k: "ca", l: "Capital a pagar cada mes (sin intereses)", v: d.installmentAmount || "" },
       { k: "tc", l: "N.º de cuotas (opcional)", v: d.totalInstallments || "" },
-      { k: "dd", l: "Día del mes en que se paga (1 a 31)", v: d.dueDay || "" },
+      { k: "fd", l: "Primer vencimiento real (se repite mensualmente)", t: "date", v: d.firstDueDate || "", help: "Cambiar esta fecha reprograma vencimientos futuros; no altera pagos registrados." },
+      { k: "dd", l: "Día de pago mensual (si no defines una fecha exacta)", v: d.firstDueDate ? "" : d.dueDay || "" },
     ];
     form("Editar deuda", fields, async (v) => {
       const name = v.name.trim();
@@ -60,7 +71,9 @@ const A = {
       const monthlyInterest = num(v.mi);
       const installmentAmount = num(v.ca);
       const totalInstallments = num(v.tc);
-      const dueDay = num(v.dd);
+      const firstDueDate = String(v.fd || "").trim();
+      if (firstDueDate && !validISODate(firstDueDate)) throw Error("El primer vencimiento debe ser una fecha válida.");
+      const dueDay = firstDueDate ? 0 : num(v.dd);
       if (!name || !initialAmount) throw Error("El nombre y el capital inicial deben ser válidos.");
       if (totalInstallments && !installmentAmount)
         throw Error("Indica el capital mensual si vas a registrar el número de cuotas.");
@@ -70,7 +83,8 @@ const A = {
         name, monthlyInterest,
         installmentAmount: installmentAmount || null,
         totalInstallments: totalInstallments || null,
-        dueDay: dueDay || null,
+        firstDueDate: firstDueDate || null,
+        dueDay: firstDueDate ? null : dueDay || null,
       };
       if (!hasPayments) update.initialAmount = initialAmount;
       try {
