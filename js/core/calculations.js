@@ -25,12 +25,14 @@ function calc() {
     .sort((a, b) => a.priority - b.priority)
     .map((d) => {
       const p = S.payments.filter((x) => x.debtId === d.id),
+        fixedPayments = p.filter(x => x.paymentKind !== "extra_principal"),
         cap = p.reduce((s, x) => s + Finance.parts(x).capital, 0),
+        fixedCap = fixedPayments.reduce((s, x) => s + Finance.parts(x).capital, 0),
         int = p.reduce((s, x) => s + Finance.parts(x).interest, 0);
       const bal = Math.max(0, d.initialAmount - cap),
         act = bal > 0;
       const intM = p.filter(x => x.date.startsWith(mkey)).reduce((s, x) => s + Finance.parts(x).interest, 0),
-        cuM = p.filter(x => x.date.startsWith(mkey) && (x.type === "cuota" || x.parts)).reduce((s, x) => s + Finance.parts(x).capital, 0);
+        cuM = fixedPayments.filter(x => x.date.startsWith(mkey) && (x.type === "cuota" || x.parts)).reduce((s, x) => s + Finance.parts(x).capital, 0);
       const dueDate = monthlyDebtDueDate(d, mkey);
       const beforeFirstDue = !!(d.firstDueDate && /^\d{4}-\d{2}-\d{2}$/.test(d.firstDueDate) && mkey < d.firstDueDate.slice(0, 7));
       const intDue = act && !beforeFirstDue ? Math.max(0, (d.monthlyInterest || 0) - intM) : 0,
@@ -41,7 +43,7 @@ function calc() {
       const done = d.totalInstallments
         ? (bal === 0
             ? d.totalInstallments
-            : Math.min(d.totalInstallments, Math.floor(cap / (d.installmentAmount || Infinity))))
+            : Math.min(d.totalInstallments, Math.floor(fixedCap / (d.installmentAmount || Infinity))))
         : 0;
       const remainingInstallments = d.totalInstallments
         ? Math.max(0, d.totalInstallments - done)
