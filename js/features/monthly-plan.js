@@ -7,7 +7,7 @@ function planHTML(ds, prof, gastos) {
       .sort((a, b) => (a.dueDate || "9999-12-31").localeCompare(b.dueDate || "9999-12-31")),
     oblig = deben.reduce((s, x) => s + x.m, 0),
     fila = (t, v, c = "") => `<div class="transaction-row"><div class="transaction-info"><strong>${t}</strong></div><strong class="${c}">${v}</strong></div>`;
-  let h = `<section class="panel-card"><div class="panel-heading"><div><h2>Plan del mes</h2><p>Resultado registrado: ${cop(libre)} (ingresos − gastos y pagos)</p></div></div>`;
+  let h = `<section class="panel-card"><div class="panel-heading"><div><h2>Plan del mes</h2><p>Dinero propio disponible tras gastos y pagos: ${cop(libre)}</p></div></div>`;
   if (libre <= 0) return h + `<p class="mu">Este mes todavía no queda dinero libre. No pasa nada: registra tus ingresos y vuelve a mirar. Lo importante es no dejar vencer lo obligatorio.</p>${deben.length ? fila("Obligatorio pendiente", cop(oblig)) : ""}</section>`;
   h += `<p class="b">1. Paga esto primero</p>` + (deben.map((x) => fila(
     x.dueDate ? esc(x.n) + " · vence " + shortDate(x.dueDate) : esc(x.n) + " · fecha pendiente",

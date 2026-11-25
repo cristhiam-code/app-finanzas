@@ -76,7 +76,7 @@ function render() {
     ${dueHTML(debts)}
     <section class="panel-card"><div class="panel-heading"><div><h2>Últimos movimientos</h2><p>${month.rows.length} movimientos</p></div><button class="s" data-a="tab" data-i="movements">Ver todos</button></div>${transactionsHTML(month.rows.slice(0, 6))}</section>
     <section class="dashboard-grid dashboard-charts">${expenseTrendHTML(movements)}${expenseCategoriesHTML(month.expenses, Finance.sum(month.expenses))}</section>
-    <details class="panel-card"><summary>Meta de ingresos y plan del mes</summary>${goalHTML(month)}${key === mk() ? planHTML(debts, month.incoming, month.outgoing) : '<p>El plan de pagos está disponible para el mes actual.</p>'}</details>` : ''}
+    <details class="panel-card"><summary>Meta de ingresos y plan del mes</summary>${goalHTML(month)}${key === mk() ? planHTML(debts, month.ownIncome, month.outgoing) : '<p>El plan de pagos está disponible para el mes actual.</p>'}</details>` : ''}
     ${tab === 'movements' ? `<section class="panel-card"><div class="panel-heading"><div><span class="eyebrow">ENTRADAS Y SALIDAS</span><h2>Todos tus movimientos</h2><p>${month.rows.length} movimientos · ${esc(mLabel(key))}</p></div><div class="movement-heading-actions"><button class="s" data-a="reporte">Ver reporte</button><button class="s" data-a="exportPdf">Descargar extracto PDF</button></div></div>${transactionsHTML(month.rows)}</section>` : ''}
     ${tab === 'debts' ? debtsHTML(debts, balance, pending) : ''}
     ${tab === 'credits' ? CreditModule.html() : ''}
@@ -113,9 +113,18 @@ function expenseCategoriesHTML(expenses, total) {
 }
 function moneyHTML() {
   const month = Finance.month(S, S.viewM || mk());
-  const categories = [...new Set([...(S.cats || CATS), 'Pagos de deudas', 'Costos de ingresos', ...month.expenses.map(e => e.cat), ...Object.keys(S.budget || {})])];
+  const categories = [...new Set([
+    ...(S.cats || CATS),
+    'Pagos de deudas',
+    'Costos de ingresos',
+    ...month.expenses.map(e => e.cat).filter(category => category !== 'Intereses y cargos de créditos'),
+    ...Object.keys(S.budget || {}).filter(category => category !== 'Intereses y cargos de créditos')
+  ])];
   const rows = categories.map(c => {
-    const spent = Finance.sum(month.expenses.filter(e => e.cat === c)), limit = S.budget?.[c] || 0;
+    const spent = c === 'Pagos de deudas'
+      ? month.debtPaid
+      : Finance.sum(month.expenses.filter(e => e.cat === c));
+    const limit = S.budget?.[c] || 0;
     return { active: !!limit || spent > 0, html: `<article class="budget-row"><div class="row"><strong>${esc(c)}</strong><span>${cop(spent)}${limit ? ` <small>de ${cop(limit)}</small>` : ''}</span></div>${limit ? `<div class="bar"><i style="width:${Math.min(100, spent / limit * 100)}%;${spent > limit ? 'background:var(--rd)' : ''}"></i></div><small class="${spent > limit ? 'bad' : 'mu'}">${spent > limit ? `Excedido en ${cop(spent - limit)}` : `Quedan ${cop(limit - spent)}`}</small>` : ''}</article>` };
   });
   const activeRows = rows.filter(row => row.active).map(row => row.html).join('');

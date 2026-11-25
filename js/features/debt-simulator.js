@@ -41,9 +41,15 @@ function simulate(ds, B) {
   return { m: months, ti: totalInterest, order, left: debts.length };
 }
 function simHTML(ds) {
-  const B = S.simB || 0;
-  let h = '<div class="row"><h2>¿Cuándo terminarías de pagar?</h2><button class="s" data-a="sim">Simular</button></div>';
-  if (!B) return h + '<p class="mu">Ingresa cuánto puedes destinar cada mes al pago de todas tus deudas.</p>';
+  const hasDebtBudget = Object.prototype.hasOwnProperty.call(S.budget || {}, "Pagos de deudas");
+  const B = hasDebtBudget ? Number(S.budget["Pagos de deudas"]) || 0 : Number(S.simB) || 0;
+  const month = Finance.month(S, mk());
+  const availableBeforeDebt = Math.max(0, month.ownIncome - (month.outgoing - month.debtPaid));
+  let h = '<div class="row"><h2>¿Cuándo terminarías de pagar?</h2><button class="s" data-a="sim">Definir presupuesto</button></div>';
+  h += `<p class="mu">Presupuesto mensual asignado a pagos de deudas: <strong>${cop(B)}</strong>.</p>`;
+  h += `<p class="mu">Dinero propio disponible este mes antes de pagar deudas: <strong>${cop(availableBeforeDebt)}</strong>.</p>`;
+  if (B > availableBeforeDebt) h += `<p class="bad">El presupuesto de deudas supera en ${cop(B - availableBeforeDebt)} el dinero propio disponible este mes. Revisa tus límites y gastos antes de asumir ese compromiso.</p>`;
+  if (!B) return h + '<p class="mu">Define el límite mensual de “Pagos de deudas” en tu presupuesto para ejecutar la simulación.</p>';
   h += '<div class="c">';
   [B, B + 200000, B + 500000].forEach(budget => {
     const result = simulate(ds, budget);

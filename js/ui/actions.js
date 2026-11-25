@@ -233,21 +233,28 @@ A.budget = () =>
       await S.db.doc("settings/budget").set(o);
     },
   );
-A.sim = () =>
-  form(
-    "Simulador",
-    [
-      {
-        k: "b",
-        l: "¿Cuánto puedes pagar al mes en total a tus deudas?",
-        v: S.simB || "",
-      },
-    ],
+A.sim = () => {
+  const currentBudget = Object.prototype.hasOwnProperty.call(S.budget || {}, "Pagos de deudas")
+    ? S.budget["Pagos de deudas"]
+    : S.simB || "";
+  return form(
+    "Presupuesto para pagos de deudas",
+    [{
+      k: "b",
+      l: "¿Cuánto puedes destinar cada mes al pago de todas tus deudas?",
+      v: currentBudget,
+      help: "Este valor se guarda en tu presupuesto mensual, en la categoría Pagos de deudas, y alimenta el simulador."
+    }],
     async (v) => {
-      S.simB = num(v.b);
+      const amount = num(v.b);
+      const nextBudget = { ...(S.budget || {}), "Pagos de deudas": amount };
+      await S.db.doc("settings/budget").set(nextBudget);
+      S.budget = nextBudget;
+      S.simB = amount;
       render();
     },
   );
+};
 
 A.admin = () => {
   if (!S.isAdmin) return;

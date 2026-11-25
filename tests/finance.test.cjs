@@ -80,4 +80,7 @@ test("new credit principal affects cash flow but not income or expenses", () => 
   assert.equal(month.netIncome, 950);
   assert.equal(month.expenses.reduce((total, row) => total + row.amount, 0), 250);
   assert.equal(month.rows.filter(row => row.source === "creditTransactions").length, 3);
+  // Solo los pagos salientes reducen el presupuesto de deudas; los abonos recibidos
+  // de créditos por cobrar son entradas de caja, no pagos a acreedores.
+  assert.equal(month.debtPaid, 1150);
 });

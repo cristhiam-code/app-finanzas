@@ -53,7 +53,7 @@ globalThis.Finance = (() => {
     const legacyOutgoing = sum(legacyRows.filter(r => r.direction === 'expense'));
     const ownIncome = sum(incomes.filter(i => i.kind !== 'loan')) + financeIncome;
     const incomeCosts = sum(expenses.filter(e => e.source === 'incomeCost'));
-    const creditPayments = sum(creditRows.filter(row => row.transactionType === 'payment'));
+    const creditPayments = sum(creditRows.filter(row => row.transactionType === 'payment' && row.direction === 'expense'));
     return {
       rows, expenses, incomes, incoming, outgoing,
       result: legacyIncoming - legacyOutgoing + financeIncome - financeExpense,
