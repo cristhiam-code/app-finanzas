@@ -7,7 +7,8 @@
 - Commit base de referencia: `55e5aa0255eb7badbb39bd8b90ba0a8f9165e1ad`
 - No se aplicaron migraciones remotas.
 - No se desplegó a producción.
-- No se creó ningún commit.
+- Commit de implementación inicial: `68999e6d0c77357f3dc8efbf70ddeb471e2e7242`.
+- Esta rama sigue siendo de validación (`preview`); no representa producción.
 
 ## Qué existía antes
 
@@ -25,8 +26,8 @@
 - Cambio de contraseña con reautenticación mediante la contraseña actual.
 - Actualización de correo mediante el flujo de confirmación de Supabase Auth.
 - Tabla propuesta `user_profiles` con RLS.
-- Tabla propuesta `consent_acceptances` y RPC autenticada.
-- Flujo de eliminación con reautenticación, frase de confirmación y Edge Function.
+- Tabla propuesta `consent_acceptances`, RPC restringida a versiones publicadas y trigger de registro en el alta.
+- Flujo de eliminación con reautenticación reciente validada en servidor, frase de confirmación y Edge Function.
 - Trigger transaccional propuesto para borrar datos públicos asociados al borrar `auth.users`.
 - Limpieza de snapshot y cola IndexedDB por `ownerId`.
 - Documentos públicos con marcadores explícitos pendientes.
@@ -118,3 +119,25 @@ Los documentos actuales no están aprobados jurídicamente y no deben presentars
 7. Revisar manualmente documentos y enlaces.
 8. Completar datos jurídicos pendientes.
 9. Obtener autorización antes de migrar o desplegar producción.
+
+
+## Correcciones de auditoría aplicadas en la rama
+
+- La Edge Function valida que el JWT tenga un `auth_time` de máximo cinco minutos; la comprobación no depende únicamente del formulario cliente.
+- La RPC de consentimiento rechaza versiones distintas a las publicadas y exige que la cuenta contenga las declaraciones correspondientes.
+- Un trigger `AFTER INSERT` registra el consentimiento del alta con fecha de PostgreSQL.
+- El cliente ya no intenta reconstruir el consentimiento en cada inicio de sesión a partir de metadatos.
+- La interfaz distingue la confirmación de eliminación remota de un fallo posterior de limpieza IndexedDB.
+- `version.json` identifica esta rama como `preview`, no como `production`.
+
+## Pendientes que no se declaran resueltos
+
+- Los usuarios creados antes de instalar esta migración requieren un flujo explícito de nueva aceptación; no se deben marcar retroactivamente como aceptantes.
+- Validar la disponibilidad de `auth_time` y `getClaims` en el runtime real de Edge Functions.
+- Probar la migración completa y las relaciones de créditos en una instancia Supabase aislada.
+- Probar RLS con dos usuarios, eliminación completa y fallos inducidos de IndexedDB.
+- Definir finalidad y necesidad antes de recopilar identificación, fecha de nacimiento o género. Esos campos no se añaden por defecto para evitar tratamiento de datos personales sin justificación documentada.
+- Resolver la consistencia del correo de perfil cuando el cambio de correo de Auth esté pendiente de confirmación.
+- Completar y aprobar jurídicamente los documentos antes de publicarlos como definitivos.
+
+Las correcciones de esta rama no han sido desplegadas ni aplicadas a ningún proyecto Supabase.

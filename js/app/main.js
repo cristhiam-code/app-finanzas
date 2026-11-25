@@ -81,19 +81,8 @@ async function init() {
   }
 
   S.ready = true;
-  try {
-    const client = await supaClient();
-    const { data } = await client.auth.getSession();
-    const metadata = data.session?.user?.user_metadata || {};
-    if (metadata.terms_accepted === true && metadata.treatment_authorized === true) {
-      await S.db.recordConsentAcceptances(
-        String(metadata.terms_version || "2026-11-25"),
-        String(metadata.privacy_version || "2026-11-25"),
-      );
-    }
-  } catch (error) {
-    console.warn("No se pudo registrar la aceptación de documentos:", error);
-  }
+  // La evidencia de consentimiento se registra mediante el trigger de auth.users
+  // durante el alta. No se reconstruye desde metadatos del cliente al iniciar sesión.
   const sub = (name, key) => S.db.collection(name).onSnapshot(snapshot => {
     S[key] = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
     scheduleRender();

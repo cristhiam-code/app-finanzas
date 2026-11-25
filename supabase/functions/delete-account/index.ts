@@ -37,9 +37,25 @@ Deno.serve(async request => {
       global: { headers: { Authorization: authHeader } },
       auth: { persistSession: false },
     });
-    const { data: userData, error: userError } = await userClient.auth.getUser();
+    const accessToken = authHeader.slice("Bearer ".length).trim();
+    const { data: userData, error: userError } = await userClient.auth.getUser(accessToken);
     if (userError || !userData.user) {
       return new Response(JSON.stringify({ error: "Sesión no válida." }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // La función exige una autenticación reciente, comprobada en el JWT validado
+    // por Supabase. La validación del formulario del navegador no es suficiente.
+    const { data: claimsData, error: claimsError } = await userClient.auth.getClaims(accessToken);
+    const authTime = Number(claimsData?.claims?.auth_time);
+    const ageSeconds = Math.floor(Date.now() / 1000) - authTime;
+    if (claimsError || !Number.isFinite(authTime) || ageSeconds < 0 || ageSeconds > 300) {
+      return new Response(JSON.stringify({
+        error: "Por seguridad, vuelve a confirmar tu contraseña antes de eliminar la cuenta.",
+        code: "RECENT_AUTH_REQUIRED",
+      }), {
         status: 401,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });

@@ -441,13 +441,26 @@ A.accountDelete = async () => {
       });
       if (reauthError) throw Error("La contraseña actual no es válida.");
       await S.db.deleteAccount(phrase);
+
+      // Desde este punto el servidor ya confirmó la eliminación. Un fallo de
+      // IndexedDB no debe presentarse como si la cuenta siguiera existiendo.
+      let localCleanupSucceeded = true;
       if (globalThis.NucleoOffline) {
-        await NucleoOffline.clearUserData(user.id);
+        try { await NucleoOffline.clearUserData(user.id); }
+        catch (cleanupError) {
+          localCleanupSucceeded = false;
+          console.error("La cuenta fue eliminada, pero quedó pendiente la limpieza local:", cleanupError);
+        }
       }
       try { localStorage.removeItem("nucleo_last_login_email"); } catch {}
-      await client.auth.signOut();
+      try { await client.auth.signOut(); }
+      catch (signOutError) {
+        console.warn("La cuenta fue eliminada; no se pudo limpiar la sesión local:", signOutError);
+      }
       closeForm(true);
-      alert("Tu cuenta fue eliminada.");
+      alert(localCleanupSucceeded
+        ? "Tu cuenta fue eliminada. Se limpió la copia local de este dispositivo."
+        : "El servidor confirmó la eliminación de tu cuenta, pero no se pudo limpiar la copia local de este dispositivo. Cierra la aplicación y elimina sus datos locales antes de volver a usar el dispositivo.");
       location.reload();
     } catch (error) {
       message.textContent = error.message || "No se pudo eliminar la cuenta.";

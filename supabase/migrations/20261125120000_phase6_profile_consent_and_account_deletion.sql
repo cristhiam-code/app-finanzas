@@ -79,9 +79,23 @@ begin
   end if;
   if coalesce(p_terms_accepted, false) is distinct from true
      or coalesce(p_treatment_authorized, false) is distinct from true
-     or length(btrim(coalesce(p_terms_version, ''))) = 0
-     or length(btrim(coalesce(p_privacy_version, ''))) = 0 then
-    raise exception 'El consentimiento debe incluir términos y tratamiento de datos aceptados.';
+     or btrim(coalesce(p_terms_version, '')) <> '2026-11-25'
+     or btrim(coalesce(p_privacy_version, '')) <> '2026-11-25' then
+    raise exception 'La aceptación debe corresponder a las versiones publicadas y a ambas declaraciones expresas.';
+  end if;
+
+  -- Solo se registra si la declaración original existe en los metadatos
+  -- recibidos durante el alta. La fecha se genera en el servidor.
+  if not exists (
+    select 1
+    from auth.users u
+    where u.id = v_owner_id
+      and u.raw_user_meta_data ->> 'terms_accepted' = 'true'
+      and u.raw_user_meta_data ->> 'treatment_authorized' = 'true'
+      and u.raw_user_meta_data ->> 'terms_version' = '2026-11-25'
+      and u.raw_user_meta_data ->> 'privacy_version' = '2026-11-25'
+  ) then
+    raise exception 'No existe una declaración de aceptación válida para esta cuenta.';
   end if;
 
   insert into public.consent_acceptances (
@@ -134,3 +148,37 @@ before delete on auth.users
 for each row execute function public.handle_auth_user_before_delete();
 
 revoke all on function public.handle_auth_user_before_delete() from public, anon, authenticated;
+
+
+-- Evidencia del consentimiento en el alta: el evento y su fecha se generan
+-- dentro de PostgreSQL, no mediante una escritura directa del navegador.
+create or replace function public.handle_auth_user_consent_after_insert()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  if new.raw_user_meta_data ->> 'terms_accepted' = 'true'
+     and new.raw_user_meta_data ->> 'treatment_authorized' = 'true'
+     and new.raw_user_meta_data ->> 'terms_version' = '2026-11-25'
+     and new.raw_user_meta_data ->> 'privacy_version' = '2026-11-25' then
+    insert into public.consent_acceptances (
+      owner_id, terms_version, privacy_version,
+      terms_accepted, treatment_authorized, accepted_at
+    )
+    values (
+      new.id, '2026-11-25', '2026-11-25', true, true, now()
+    )
+    on conflict (owner_id, terms_version, privacy_version) do nothing;
+  end if;
+  return new;
+end;
+$function$;
+
+drop trigger if exists nucleo_record_auth_user_consent on auth.users;
+create trigger nucleo_record_auth_user_consent
+after insert on auth.users
+for each row execute function public.handle_auth_user_consent_after_insert();
+
+revoke all on function public.handle_auth_user_consent_after_insert() from public, anon, authenticated;
