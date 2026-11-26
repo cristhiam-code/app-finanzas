@@ -44,6 +44,11 @@ function planHTML(ds, prof, gastos, creditData = {}) {
     (debt.interestStatus === "accruing" && debt.interestEstimateKnown === false)
   ))))
     return h + `<p class="notice">No podemos preparar un plan fiable todavía: hay deudas con condiciones de interés, composición de cuotas o pagos sin confirmar. Confirma cómo se compone cada saldo y cuál es el valor contractual de sus vencimientos antes de recomendar abonos extraordinarios.</p></section>`;
+  if (creditContracts.some(credit => credit.direction === "payable" && credit.status === "active")) {
+    return h + `<p class="b">Compromisos del mes</p>` +
+      (deben.map(item => fila(item.n, cop(item.m))).join("") || '<p class="mu">No hay cuotas pendientes identificadas para este mes.</p>') +
+      `<p class="notice">Las cuotas de créditos relacionales ya están incluidas en los compromisos, pero este plan todavía no compara sus tasas con las deudas tradicionales para distribuir abonos extraordinarios. No recomendamos pagos adicionales hasta completar esa comparación.</p></section>`;
+  }
   if (libre <= 0) return h + `<p class="mu">Con los movimientos registrados no queda margen estimado para nuevas obligaciones. No comprometas dinero que no tienes disponible; revisa tus gastos y vencimientos.</p>${deben.length ? fila("Compromisos pendientes", cop(oblig)) : ""}</section>`;
   h += `<p class="b">1. Prioriza los compromisos del mes</p>` +
     (deben.map(x => fila(x.n + (x.estimated ? " · estimado" : ""), cop(x.m))).join("") || '<p class="mu">No hay cuotas pendientes identificadas para este mes.</p>');
