@@ -38,3 +38,23 @@ test('informes y recordatorios muestran la diferencia entre estimado y confirmad
   assert.match(reminders, /Interés confirmado · soporte registrado/);
   assert.match(reminders, /Interés estimado · pendiente de verificación/);
 });
+
+
+test('los recordatorios integran cuotas de créditos y evitan duplicar deudas migradas', () => {
+  const reminders = read('js/features/payment-reminders.js');
+  const credits = read('js/features/credits.js');
+  assert.match(reminders, /function reminderList\(ds\)/);
+  assert.match(reminders, /linkedLegacyIds/);
+  assert.match(reminders, /CreditModule\.reminders\(\)/);
+  assert.match(reminders, /data-a=\"\$\{r\.kind === \"credit\" \? \"creditPayment\"/);
+  assert.match(credits, /function reminders\(\)/);
+  assert.match(credits, /CreditEngine\.installmentState\(installment, allocations, asOfDate\)/);
+  assert.match(credits, /sourceLegacyDebtId: row\.source_legacy_debt_id/);
+});
+
+test('la restauración conserva clasificación y soporte, con compatibilidad para respaldos antiguos', () => {
+  const sql = read('supabase/migrations/20261127000200_restore_credit_interest_classification.sql');
+  assert.match(sql, /interest_status, interest_evidence/);
+  assert.match(sql, /coalesce\(x\.interest_status, 'estimated'\)/);
+  assert.match(sql, /coalesce\(x\.interest_evidence, ''\)/);
+});
