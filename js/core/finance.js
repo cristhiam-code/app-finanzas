@@ -2,6 +2,12 @@
 globalThis.Finance = (() => {
   const sum = (rows, key = 'amount') => rows.reduce((total, row) => total + Number(row[key] || 0), 0);
   const sumParts = (rows, key) => rows.reduce((total, row) => total + Number(row.parts?.[key] || 0), 0);
+  const normalized = value => String(value || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().trim();
+  const isStandaloneInterest = row => {
+    const category = normalized(row.cat || row.category);
+    return category === 'interes' || category === 'intereses' ||
+      category.startsWith('interes ') || category.startsWith('intereses ');
+  };
 
   function parts(payment) {
     if (payment.parts) return payment.parts;
@@ -68,16 +74,21 @@ globalThis.Finance = (() => {
     const financingInflows = sum(legacyIncomes.filter(i => i.kind === 'loan')) +
       creditPrincipalDisbursed;
     const incoming = sum(rows.filter(r => r.direction === 'income'));
-    const ordinaryExpenses = sum(legacyExpenses.filter(e => e.source !== 'payments'));
-    const cardPurchases = sum(legacyExpenses.filter(e => e.paymentMethod === 'credit_card'));
+    const standaloneInterestRows = legacyExpenses.filter(e => e.source !== 'payments' && isStandaloneInterest(e));
+    const standaloneInterestPaid = sum(standaloneInterestRows);
+    const ordinaryExpenseRows = legacyExpenses.filter(e => e.source !== 'payments' && !isStandaloneInterest(e));
+    const ordinaryExpenses = sum(ordinaryExpenseRows);
+    const cardPurchases = sum(ordinaryExpenseRows.filter(e => e.paymentMethod === 'credit_card'));
     const cashOrdinaryExpenses = ordinaryExpenses - cardPurchases;
-    const outgoing = cashOrdinaryExpenses + debtPrincipalPaid + creditPrincipalPaid + creditPrincipalLent + interestPaid + debtFeesPaid;
-    const economicExpenses = ordinaryExpenses + interestPaid + debtFeesPaid;
+    const totalInterestPaid = interestPaid + standaloneInterestPaid;
+    const outgoing = cashOrdinaryExpenses + debtPrincipalPaid + creditPrincipalPaid + creditPrincipalLent + totalInterestPaid + debtFeesPaid;
+    const economicExpenses = ordinaryExpenses + totalInterestPaid + debtFeesPaid;
     const economicResult = ownIncome - economicExpenses;
     const incomeCosts = sum(legacyExpenses.filter(e => e.source === 'incomeCost'));
 
     const expenses = [
-      ...legacyExpenses,
+      ...ordinaryExpenseRows,
+      ...standaloneInterestRows,
       ...creditOutflows.filter(row => Number(row.parts.interest || 0) + Number(row.parts.fees || 0) > 0)
         .map(row => ({ ...row, uid: `credit-expense:${row.id}`, cat: 'Intereses y cargos de créditos', amount: Number(row.parts.interest || 0) + Number(row.parts.fees || 0) })),
     ];
@@ -92,7 +103,8 @@ globalThis.Finance = (() => {
       result: economicResult, ownIncome, financingInflows, ordinaryExpenses,
       debtPrincipalPaid: debtPrincipalPaid + creditPrincipalPaid,
       creditPrincipalLent, creditPrincipalRecovered, creditPrincipalDisbursed,
-      interestPaid, debtFeesPaid, economicExpenses, economicResult,
+      interestPaid: totalInterestPaid, embeddedInterestPaid: interestPaid, standaloneInterestPaid,
+      debtFeesPaid, economicExpenses, economicResult,
       cashInflow: incoming, cashOutflow: outgoing, cashFlow: incoming - outgoing, cashFlowChange: incoming - outgoing,
       netIncome: ownIncome - incomeCosts,
       debtPaid: sum(payments) + creditPayments,
