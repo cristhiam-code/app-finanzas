@@ -867,3 +867,22 @@ test("month close is blocked when the financial result or credit cash flow is in
   assert.equal(closeWrites, 0);
   assert.ok(alerts[0].includes("información financiera está incompleta"));
 });
+
+
+test("global refresh reloads relational credits as well as legacy financial data", async () => {
+  const calls = [];
+  const actionsContext = {
+    S: { db: { refresh: async () => { calls.push("legacy"); } } },
+    CreditModule: { load: async () => { calls.push("credits"); } },
+    render: () => calls.push("render"),
+    alert: () => calls.push("alert"),
+    globalThis: null,
+  };
+  actionsContext.globalThis = actionsContext;
+  vm.runInNewContext(
+    fs.readFileSync(path.join(__dirname, "../js/ui/actions.js"), "utf8"),
+    actionsContext,
+  );
+  await vm.runInNewContext("A.refresh()", actionsContext);
+  assert.deepEqual(calls, ["legacy", "credits", "render", "alert"]);
+});
