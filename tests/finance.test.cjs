@@ -277,6 +277,7 @@ test("credit-card repayment reduces cash and liability without repeating the pur
   assert.equal(month.economicExpenses, 300000);
   assert.equal(month.debtPrincipalPaid, 100000);
   assert.equal(month.cashOutflow, 100000);
+  assert.equal(month.planningOutflow, 100000);
   assert.equal(month.economicResult, -300000);
   assert.equal(month.cashFlowChange, -100000);
 });
