@@ -75,3 +75,86 @@ A.help = () => {
   openModal();
   $("x").onclick = closeForm;
 };
+
+
+// PERFIL PERSONAL: solo datos útiles para identificar y contactar al titular.
+// Se guarda en user_metadata de la cuenta autenticada; nunca en app_data financiero.
+A.profileEdit = async () => {
+  const f = $("f");
+  f.classList.remove("settings-panel", "help-panel", "category-panel", "report-panel");
+  f.classList.add("profile-panel");
+  f.onsubmit = e => e.preventDefault();
+  f.onclick = null;
+  f.oninput = null;
+
+  const client = await supaClient();
+  const { data, error } = await client.auth.getUser();
+  if (error || !data?.user) throw Error("No pudimos verificar tu sesión. Vuelve a iniciar sesión.");
+  const user = data.user;
+  const meta = user.user_metadata || {};
+  const fullName = String(meta.full_name || meta.name || "").trim();
+  const firstName = String(meta.first_name || (fullName.split(/\s+/)[0] || ""));
+  const lastName = String(meta.last_name || fullName.split(/\s+/).slice(1).join(" "));
+  const phone = String(meta.phone || "");
+  const birthDate = String(meta.birth_date || "");
+  const gender = String(meta.gender || "");
+
+  f.innerHTML = `
+    <header class="profile-head">
+      <div><span class="settings-kicker">TU CUENTA NÚCLEO</span><h2>Información personal</h2>
+      <p>Administra los datos básicos de tu perfil. Tú decides qué información opcional compartir.</p></div>
+      <button type="button" id="x" class="settings-close" aria-label="Cerrar información personal">×</button>
+    </header>
+    <div class="profile-intro"><span class="profile-avatar" aria-hidden="true">${esc((firstName[0] || "N").toUpperCase())}</span>
+      <div><strong>Tu perfil personal</strong><small>La información se guarda en tu cuenta, separada de tus movimientos financieros.</small></div></div>
+    <section class="profile-section"><div class="profile-section-title"><span>01</span><div><h3>Datos de identificación</h3><p>Cómo quieres que NÚCLEO se dirija a ti.</p></div></div>
+      <div class="profile-grid">
+        <label>Nombre(s)<input id="profile-first" type="text" maxlength="60" autocomplete="given-name" value="${esc(firstName)}" required placeholder="Tus nombres"></label>
+        <label>Apellido(s)<input id="profile-last" type="text" maxlength="60" autocomplete="family-name" value="${esc(lastName)}" placeholder="Tus apellidos"></label>
+      </div>
+    </section>
+    <section class="profile-section"><div class="profile-section-title"><span>02</span><div><h3>Datos de contacto</h3><p>Para identificar tu cuenta y facilitar comunicaciones relacionadas con el servicio.</p></div></div>
+      <label>Correo electrónico de la cuenta<input type="email" value="${esc(user.email || "")}" readonly aria-describedby="profile-email-help"></label>
+      <small id="profile-email-help" class="profile-help">El correo de acceso se administra desde la configuración de autenticación; aquí no se modifica.</small>
+      <label>Número de celular <em>Opcional</em><input id="profile-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" value="${esc(phone)}" placeholder="+57 300 000 0000"></label>
+    </section>
+    <section class="profile-section"><div class="profile-section-title"><span>03</span><div><h3>Información adicional</h3><p>Estos datos son opcionales y puedes dejarlos en blanco.</p></div></div>
+      <div class="profile-grid">
+        <label>Fecha de nacimiento <em>Opcional</em><input id="profile-birth" type="date" autocomplete="bday" max="${new Date().toISOString().slice(0,10)}" value="${esc(birthDate)}"></label>
+        <label>Género <em>Opcional</em><select id="profile-gender"><option value="">Prefiero no indicarlo</option><option value="female" ${gender==="female"?"selected":""}>Mujer</option><option value="male" ${gender==="male"?"selected":""}>Hombre</option><option value="non_binary" ${gender==="non_binary"?"selected":""}>No binario</option><option value="self_described" ${gender==="self_described"?"selected":""}>Otra identidad</option></select></label>
+      </div>
+    </section>
+    <div class="profile-privacy"><strong>Privacidad y control</strong><p>No solicitamos número de identificación ni datos financieros en este formulario. Los campos opcionales no son necesarios para utilizar NÚCLEO. Puedes actualizar o dejar vacíos estos datos cuando quieras.</p></div>
+    <p id="profile-feedback" class="profile-feedback" role="status" aria-live="polite"></p>
+    <div class="profile-actions"><button type="button" id="profile-cancel">Cancelar</button><button type="button" class="p" id="profile-save">Guardar información</button></div>`;
+  openModal();
+  $("x").onclick = () => closeForm(true);
+  $("profile-cancel").onclick = () => closeForm(true);
+  $("profile-save").onclick = async () => {
+    const button = $("profile-save"), feedback = $("profile-feedback");
+    const first = $("profile-first").value.trim(), last = $("profile-last").value.trim();
+    const phoneValue = $("profile-phone").value.trim();
+    const birth = $("profile-birth").value;
+    const genderValue = $("profile-gender").value;
+    if (first.length < 2) { feedback.textContent = "Escribe al menos 2 caracteres en el nombre."; feedback.className = "profile-feedback is-error"; $("profile-first").focus(); return; }
+    if (phoneValue && !/^\+?[0-9\s().-]{7,24}$/.test(phoneValue)) { feedback.textContent = "Revisa el número de celular. Usa solo números y símbolos telefónicos."; feedback.className = "profile-feedback is-error"; $("profile-phone").focus(); return; }
+    if (birth && (Number.isNaN(Date.parse(birth)) || birth > new Date().toISOString().slice(0,10))) { feedback.textContent = "La fecha de nacimiento no puede ser futura."; feedback.className = "profile-feedback is-error"; $("profile-birth").focus(); return; }
+    button.disabled = true; button.textContent = "Guardando…"; feedback.textContent = "";
+    try {
+      const { error: saveError } = await client.auth.updateUser({ data: {
+        ...meta, first_name: first, last_name: last, full_name: [first,last].filter(Boolean).join(" "),
+        phone: phoneValue, birth_date: birth, gender: genderValue
+      }});
+      if (saveError) throw saveError;
+      S.profileName = [first,last].filter(Boolean).join(" ");
+      feedback.textContent = "Tu información personal se guardó correctamente.";
+      feedback.className = "profile-feedback is-success";
+      button.textContent = "Guardado";
+      setTimeout(() => { closeForm(true); render(); }, 850);
+    } catch (saveError) {
+      feedback.textContent = saveError.message || "No se pudo guardar la información. Inténtalo de nuevo.";
+      feedback.className = "profile-feedback is-error";
+      button.disabled = false; button.textContent = "Guardar información";
+    }
+  };
+};
