@@ -515,3 +515,38 @@ test("unclassified legacy payment suppresses unreliable installment amount due",
   assert.equal(debt.installmentDueKnown, false);
   assert.equal(debt.cuDue, 0);
 });
+
+
+test("unavailable credit data marks monthly economic result and cash flow as incomplete", () => {
+  const month = Finance.month({
+    debts: [], payments: [], expenses: [],
+    incomes: [{ id: "salary", date: "2026-06-01", source: "Salario", gross: 1000, cost: 0, kind: "own" }],
+    creditReady: false,
+    creditError: "No se pudieron actualizar los créditos.",
+    creditContracts: [],
+    creditTransactions: [],
+  }, "2026-06");
+
+  assert.equal(month.ownIncome, 1000);
+  assert.equal(month.economicResult, 1000);
+  assert.equal(month.economicResultComplete, false);
+  assert.equal(month.cashFlowComplete, false);
+  assert.equal(month.creditDataComplete, false);
+  assert.ok(month.completenessNotes.some(note => note.includes("módulo de créditos")));
+});
+
+test("successfully loaded empty credit module does not make monthly totals incomplete", () => {
+  const month = Finance.month({
+    debts: [], payments: [], expenses: [],
+    incomes: [{ id: "salary", date: "2026-06-01", source: "Salario", gross: 1000, cost: 0, kind: "own" }],
+    creditReady: true,
+    creditError: "",
+    creditContracts: [],
+    creditTransactions: [],
+  }, "2026-06");
+
+  assert.equal(month.economicResultComplete, true);
+  assert.equal(month.cashFlowComplete, true);
+  assert.equal(month.creditDataComplete, true);
+  assert.deepEqual(plain(month.completenessNotes), []);
+});
