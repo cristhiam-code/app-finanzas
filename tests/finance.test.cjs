@@ -873,7 +873,7 @@ test("global refresh reloads relational credits as well as legacy financial data
   const calls = [];
   const actionsContext = {
     S: { db: { refresh: async () => { calls.push("legacy"); } } },
-    CreditModule: { load: async () => { calls.push("credits"); } },
+    CreditModule: { load: async () => { calls.push("credits"); return true; } },
     render: () => calls.push("render"),
     alert: () => calls.push("alert"),
     globalThis: null,
