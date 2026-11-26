@@ -391,8 +391,9 @@ A.exportDebtPdf = async () => {
       head: [["Deuda", "Capital inicial", "Capital abonado", "Saldo actual", "Tasa / interés fijo", "Pagos"]],
       body: debts.map(debt => [
         debt.name, money(debt.initialAmount), money(debt.cap), money(debt.bal),
-        debt.interestEstimateKnown === false
-          ? "Por confirmar · pagos sin desglose"
+        debt.interestStatus === "frozen" ? "Congelado · sin nuevos intereses"
+          : debt.interestStatus === "none" ? "No genera intereses"
+          : debt.interestEstimateKnown === false ? "Por confirmar · no estimable"
           : debt.interestMode === "percentage"
             ? (String(debt.interestRate || 0) + "% " + (debt.interestPeriod === "annual" ? "anual" : "mensual"))
             : money(debt.monthlyInterest), String(payments.filter(payment => payment.debtId === debt.id).length)
