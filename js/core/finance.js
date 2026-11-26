@@ -72,6 +72,8 @@ globalThis.Finance = (() => {
     const legacyExpenses = legacyRows.filter(r => r.direction === 'expense');
     const legacyIncomes = legacyRows.filter(r => r.direction === 'income');
     const payments = legacyExpenses.filter(r => r.source === 'payments');
+    // Si el módulo de créditos no pudo leerse, sus movimientos no equivalen a cero.
+    const creditDataComplete = state.creditReady !== false && !state.creditError;
     const creditInflows = creditRows.filter(r => r.direction === 'income');
     const creditOutflows = creditRows.filter(r => r.direction === 'expense');
 
@@ -152,7 +154,13 @@ globalThis.Finance = (() => {
       interestPaid: totalInterestPaid, embeddedInterestPaid: interestPaid, standaloneInterestPaid,
       debtFeesPaid, economicExpenses, economicResult,
       unclassifiedPaymentAmount, unclassifiedPaymentCount: unclassifiedPayments.length,
-      economicResultComplete: unclassifiedPayments.length === 0,
+      creditDataComplete,
+      completenessNotes: [
+        ...(unclassifiedPayments.length ? [`Hay ${unclassifiedPayments.length} pago(s) de deuda sin desglose confirmado.`] : []),
+        ...(!creditDataComplete ? ['No se pudieron verificar los movimientos del módulo de créditos.'] : []),
+      ],
+      economicResultComplete: unclassifiedPayments.length === 0 && creditDataComplete,
+      cashFlowComplete: creditDataComplete,
       cashInflow: incoming, cashOutflow: outgoing, cashFlow: incoming - outgoing, cashFlowChange: incoming - outgoing,
       netIncome: ownIncome - incomeCosts,
       debtPaid: sum(payments) + creditPayments,
