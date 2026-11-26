@@ -108,6 +108,21 @@ test("monthly totals match when reusing movements across month queries", () => {
   assert.equal(followingMonth.rows.length, 1);
 });
 
+test("debt simulator does not promise a payoff date while relational credits are excluded", () => {
+  const context = {
+    S: { simB: 500_000, creditReady: true, creditError: "", creditIntegrityError: "",
+      creditContracts: [{ id: "credit-1", direction: "payable", status: "active" }] },
+    cop: value => String(value),
+    esc: value => String(value),
+  };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../js/features/debt-simulator.js"), "utf8"), context);
+  const html = context.simHTML([{ id: "legacy", name: "Deuda", act: true, bal: 1000, interestEstimateKnown: true }]);
+  assert.match(html, /todavía no incorpora los créditos relacionales/i);
+  context.S.creditReady = false;
+  const loadingHtml = context.simHTML([{ id: "legacy", act: true, bal: 1000, interestEstimateKnown: true }]);
+  assert.match(loadingHtml, /módulo de créditos todavía no está cargado/i);
+});
+
 test("monthly financial totals remain provisional until relational credits are loaded", () => {
   const loadingState = {
     db: {}, debts: [], payments: [], incomes: [], expenses: [],
