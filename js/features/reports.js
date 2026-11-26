@@ -352,6 +352,9 @@ A.exportDebtPdf = async () => {
       creditPayments.filter(transaction => transaction.creditId === credit.id)
         .reduce((sum, transaction) => sum + Number(transaction.principalAmount || 0), 0));
     const creditDataVerified = S.creditReady === true && !S.creditError && !S.creditIntegrityError;
+    const legacyPaymentsVerified = payments.every(payment => Finance.parts(payment).allocationKnown) &&
+      debts.every(debt => !debt.balanceProvisional);
+    const debtDataVerified = creditDataVerified && legacyPaymentsVerified;
     const creditName = id => S.creditContracts?.find(credit => credit.id === id)?.name || "Crédito archivado";
     const doc = new JsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
     const width = doc.internal.pageSize.getWidth();
@@ -365,7 +368,7 @@ A.exportDebtPdf = async () => {
     doc.setFontSize(20);
     doc.text("NUCLEO FINANZAS", 14, 17);
     doc.setFontSize(13);
-    doc.text(creditDataVerified ? "Informe general de deudas" : "Informe general de deudas · PARCIAL", 14, 26);
+    doc.text(debtDataVerified ? "Informe general de deudas" : "Informe general de deudas · PARCIAL", 14, 26);
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8);
     doc.setTextColor(...muted);
@@ -440,14 +443,17 @@ A.exportDebtPdf = async () => {
         String(creditPayments.filter(payment => payment.creditId === credit.id).length)
       ]),
     ];
-    if (!creditDataVerified) {
+    if (!debtDataVerified) {
+      const reasons = [];
+      if (!creditDataVerified) reasons.push("No se pudieron verificar los datos del módulo de créditos.");
+      if (!legacyPaymentsVerified) reasons.push("Hay pagos o saldos tradicionales sin desglose confirmado.");
       doc.setFont("helvetica", "bold");
       doc.setFontSize(8);
       doc.setTextColor(170, 78, 53);
-      doc.text("PARCIAL: no se pudieron verificar todos los datos del módulo de créditos.", 14, 56);
+      doc.text("PARCIAL: " + reasons.join(" "), 14, 56);
     }
     doc.autoTable({
-      startY: creditDataVerified ? 62 : 66,
+      startY: debtDataVerified ? 62 : 66,
       head: [["Deuda", "Saldo inicial", "Capital abonado confirmado", "Saldo actual", "Condición de interés", "Pagos"]],
       body: debtRows.length ? debtRows : [["—", "—", "—", "—", "Sin deudas registradas", "0"]],
       theme: "grid",
