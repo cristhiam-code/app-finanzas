@@ -340,6 +340,19 @@ A.exportDebtPdf = async () => {
     const payments = [...S.payments].sort((a, b) =>
       a.date.localeCompare(b.date) || String(a.id).localeCompare(String(b.id))
     );
+    const creditContracts = (S.creditContracts || []).filter(credit => credit.direction === "payable");
+    const payableCreditIds = new Set(creditContracts.map(credit => credit.id));
+    const creditPayments = (S.creditTransactions || []).filter(transaction =>
+      transaction.transactionType === "payment" && transaction.cashDirection === "outflow" && payableCreditIds.has(transaction.creditId)
+    );
+    const creditPaidPrincipal = creditPayments.reduce((sum, transaction) => sum + Number(transaction.principalAmount || 0), 0);
+    const creditInterestPaid = creditPayments.reduce((sum, transaction) => sum + Number(transaction.interestAmount || 0), 0);
+    const creditFeesPaid = creditPayments.reduce((sum, transaction) => sum + Number(transaction.feesAmount || 0), 0);
+    const creditBalanceFor = credit => Math.max(0, Number(credit.principal || 0) -
+      creditPayments.filter(transaction => transaction.creditId === credit.id)
+        .reduce((sum, transaction) => sum + Number(transaction.principalAmount || 0), 0));
+    const creditDataVerified = S.creditReady === true && !S.creditError;
+    const creditName = id => S.creditContracts?.find(credit => credit.id === id)?.name || "Crédito archivado";
     const doc = new JsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
     const width = doc.internal.pageSize.getWidth();
     const ink = [30, 41, 59], blue = [30, 58, 138], muted = [100, 116, 139];
@@ -352,18 +365,20 @@ A.exportDebtPdf = async () => {
     doc.setFontSize(20);
     doc.text("NUCLEO FINANZAS", 14, 17);
     doc.setFontSize(13);
-    doc.text("Informe general de deudas", 14, 26);
+    doc.text(creditDataVerified ? "Informe general de deudas" : "Informe general de deudas · PARCIAL", 14, 26);
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8);
     doc.setTextColor(...muted);
     doc.text("Generado: " + generated, width - 14, 17, { align: "right" });
 
-    const totalInitial = debts.reduce((sum, debt) => sum + Number(debt.initialAmount || 0), 0);
-    const totalCapitalPaid = debts.reduce((sum, debt) => sum + debt.cap, 0);
-    const totalBalance = debts.reduce((sum, debt) => sum + debt.bal, 0);
-    const totalInterest = payments.reduce((sum, payment) => sum + Finance.parts(payment).interest, 0);
-    const totalFees = payments.reduce((sum, payment) => sum + Finance.parts(payment).fees, 0);
-    const totalBalanceReduction = payments.reduce((sum, payment) => sum + Finance.parts(payment).balanceReduction, 0);
+    const totalInitial = debts.reduce((sum, debt) => sum + Number(debt.initialAmount || 0), 0) +
+      creditContracts.reduce((sum, credit) => sum + Number(credit.principal || 0), 0);
+    const totalCapitalPaid = debts.reduce((sum, debt) => sum + debt.cap, 0) + creditPaidPrincipal;
+    const totalBalance = debts.reduce((sum, debt) => sum + debt.bal, 0) +
+      creditContracts.reduce((sum, credit) => sum + creditBalanceFor(credit), 0);
+    const totalInterest = payments.reduce((sum, payment) => sum + Finance.parts(payment).interest, 0) + creditInterestPaid;
+    const totalFees = payments.reduce((sum, payment) => sum + Finance.parts(payment).fees, 0) + creditFeesPaid;
+    const totalBalanceReduction = payments.reduce((sum, payment) => sum + Finance.parts(payment).balanceReduction, 0) + creditPaidPrincipal;
     const unclassifiedPayments = payments.filter(payment => !Finance.parts(payment).allocationKnown);
     const unclassifiedPaymentAmount = unclassifiedPayments.reduce((sum, payment) => {
       const split = Finance.parts(payment);
@@ -395,10 +410,8 @@ A.exportDebtPdf = async () => {
       x += cardWidth + 4;
     });
 
-    doc.autoTable({
-      startY: 56,
-      head: [["Deuda", "Saldo inicial", "Capital abonado confirmado", "Saldo actual", "Condición de interés", "Pagos"]],
-      body: debts.map(debt => [
+    const debtRows = [
+      ...debts.map(debt => [
         debt.name, money(debt.initialAmount), money(debt.cap), money(debt.bal),
         debt.interestStatus === "frozen" ? "Congelado · sin nuevos intereses"
           : debt.interestStatus === "none" ? "No genera intereses"
@@ -407,6 +420,25 @@ A.exportDebtPdf = async () => {
             ? (String(debt.interestRate || 0) + "% " + (debt.interestPeriod === "annual" ? "anual" : "mensual"))
             : money(debt.monthlyInterest), String(payments.filter(payment => payment.debtId === debt.id).length)
       ]),
+      ...creditContracts.map(credit => [
+        credit.name, money(credit.principal),
+        money(creditPayments.filter(payment => payment.creditId === credit.id)
+          .reduce((sum, payment) => sum + Number(payment.principalAmount || 0), 0)),
+        money(creditBalanceFor(credit)),
+        "Crédito relacional · " + String(credit.interestMode || "condiciones registradas"),
+        String(creditPayments.filter(payment => payment.creditId === credit.id).length)
+      ]),
+    ];
+    if (!creditDataVerified) {
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(8);
+      doc.setTextColor(170, 78, 53);
+      doc.text("PARCIAL: no se pudieron verificar todos los datos del módulo de créditos.", 14, 56);
+    }
+    doc.autoTable({
+      startY: creditDataVerified ? 62 : 66,
+      head: [["Deuda", "Saldo inicial", "Capital abonado confirmado", "Saldo actual", "Condición de interés", "Pagos"]],
+      body: debtRows.length ? debtRows : [["—", "—", "—", "—", "Sin deudas registradas", "0"]],
       theme: "grid",
       styles: { font: "helvetica", fontSize: 8, textColor: ink, cellPadding: 3, overflow: "linebreak" },
       headStyles: { fillColor: blue, textColor: [255, 255, 255] },
@@ -419,16 +451,24 @@ A.exportDebtPdf = async () => {
     doc.setFontSize(12);
     doc.setTextColor(...blue);
     doc.text("Historial de pagos", 14, nextY);
-    doc.autoTable({
-      startY: nextY + 4,
-      head: [["Fecha", "Deuda", "Capital", "Saldo reducido", "Intereses", "Cargos", "Total pagado", "Nota"]],
-      body: payments.length ? payments.map(payment => {
+    const historyRows = [
+      ...payments.map(payment => {
         const parts = Finance.parts(payment);
         const note = parts.allocationKnown
           ? (payment.note || "—")
           : "SIN DESGLOSE" + (parts.balanceReductionKnown ? " · reducción conocida" : " · reducción por confirmar") + " · " + (payment.note || "Sin nota");
         return [payment.date, debtName(payment.debtId), money(parts.capital), money(parts.balanceReduction), money(parts.interest), money(parts.fees), money(payment.amount), note];
-      }) : [["—", "Sin pagos registrados", "—", "—", "—", "—", "—", "—"]],
+      }),
+      ...creditPayments.map(payment => [
+        payment.date, creditName(payment.creditId), money(payment.principalAmount),
+        money(payment.principalAmount), money(payment.interestAmount), money(payment.feesAmount),
+        money(payment.amount), "Crédito relacional"
+      ]),
+    ].sort((a, b) => a[0].localeCompare(b[0]));
+    doc.autoTable({
+      startY: nextY + 4,
+      head: [["Fecha", "Deuda", "Capital", "Saldo reducido", "Intereses", "Cargos", "Total pagado", "Nota"]],
+      body: historyRows.length ? historyRows : [["—", "Sin pagos registrados", "—", "—", "—", "—", "—", "—"]],
       theme: "grid",
       styles: { font: "helvetica", fontSize: 6.5, textColor: ink, cellPadding: 2, overflow: "linebreak" },
       headStyles: { fillColor: blue, textColor: [255, 255, 255] },
