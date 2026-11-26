@@ -221,6 +221,9 @@ async function supaDb() {
             !["contracts", "installments", "transactions", "allocations"].every(key => Array.isArray(credits[key]))) {
           throw Error("La sección de créditos del respaldo está incompleta o no es válida.");
         }
+        if (globalThis.Finance?.validateLegacyCreditLinks) {
+          Finance.validateLegacyCreditLinks(incoming.debts, credits.contracts);
+        }
       }
       // No restaurar mientras existan operaciones offline: se volverían a aplicar
       // después del reemplazo y podrían alterar el contenido del respaldo.
