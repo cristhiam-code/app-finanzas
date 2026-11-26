@@ -15,7 +15,7 @@ vm.runInNewContext(
   context,
 );
 
-test("monthly plan reserves 10 percent of surplus after required payments", () => {
+test("monthly plan includes relational credit installments but pauses extra-payment ranking", () => {
   const html = context.planHTML([
     { id: "legacy", name: "Deuda tradicional", act: true, bal: 2_000_000, intDue: 0, cuDue: 0, monthlyInterest: 20_000, estimatedMonthlyInterest: 20_000, interestStatus: "accruing", interestEstimateKnown: true, balanceType: "principal_only" },
   ], 1_000_000, 100_000, {
@@ -29,9 +29,9 @@ test("monthly plan reserves 10 percent of surplus after required payments", () =
     allocations: [],
   });
   assert.match(html, /Crédito banco/);
-  assert.match(html, /Reserva sugerida \(10% del excedente\)/);
-  assert.match(html, /78800/);
-  assert.match(html, /709200/);
+  assert.match(html, /no compara sus tasas con las deudas tradicionales/i);
+  assert.doesNotMatch(html, /Reserva sugerida \(10% del excedente\)/);
+  assert.doesNotMatch(html, /Abona a capital solo el excedente disponible/);
 });
 
 test("monthly plan deducts partial credit allocations and excludes receivables and future months", () => {
@@ -53,6 +53,8 @@ test("monthly plan deducts partial credit allocations and excludes receivables a
   assert.match(html, /62000/);
   assert.doesNotMatch(html, /Préstamo por cobrar/);
   assert.doesNotMatch(html, /i3/);
+  assert.match(html, /no compara sus tasas/i);
+  assert.doesNotMatch(html, /Abona a capital solo el excedente disponible/);
 });
 
 test("monthly plan stops recommendations when credit installments cannot be verified", () => {
