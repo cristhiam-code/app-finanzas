@@ -82,6 +82,7 @@ test("new credit principal affects cash flow but not income or expenses", () => 
   // Incluye pagos salientes y excluye pagos recibidos de créditos por cobrar.
   assert.equal(month.debtPaid, 1150);
   assert.equal(month.expenses.reduce((total, row) => total + row.amount, 0), 200);
+  assert.equal(month.expenses.find(row => row.id === "payment-out").cat, "Intereses y cargos de créditos");
   assert.equal(month.rows.filter(row => row.source === "creditTransactions").length, 3);
 });
 
