@@ -271,7 +271,7 @@ globalThis.CreditModule = (() => {
     };
     formNode.oninput = preview;
     formNode.onchange = preview;
-    let lastSubmissionFingerprint = "";\n    let lastIdempotencyKey = "";\n    formNode.onsubmit = async event => {
+    formNode.onsubmit = async event => {
       event.preventDefault();
       const save = $("credit-save");
       if (save.disabled) return;
@@ -579,6 +579,8 @@ globalThis.CreditModule = (() => {
       $("credit-edit-total").innerHTML = `Capital + intereses + cargos <strong>${cop(total)}</strong>`;
     };
     formNode.oninput = updateTotal;
+    let lastSubmissionFingerprint = "";
+    let lastIdempotencyKey = "";
     formNode.onsubmit = async event => {
       event.preventDefault();
       const save = $("credit-save");
