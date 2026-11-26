@@ -26,6 +26,9 @@ function calc() {
         : null;
       return {
         ...d,
+        interestStatus: d.interestStatus === "confirmed" ? "confirmed" : "estimated",
+        interestEvidence: String(d.interestEvidence || ""),
+        interestLabel: d.interestStatus === "confirmed" ? "Interés confirmado según soporte registrado" : "Interés estimado · pendiente de verificación",
         cap,
         int,
         bal,
