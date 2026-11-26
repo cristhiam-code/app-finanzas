@@ -31,12 +31,16 @@ function render() {
     return;
   }
   const key = S.viewM || mk(), movements = Finance.movements(S), month = Finance.month(S, key, movements), debts = calc();
-  const creditSummary = globalThis.CreditModule ? CreditModule.summary(key) : { payableBalance: 0, payableDueThisMonth: 0, receivableBalance: 0, verified: false };
+  // El indicador se refiere siempre al mes actual, incluso si se consulta un período histórico.
+  const creditSummary = globalThis.CreditModule ? CreditModule.summary(mk()) : { payableBalance: 0, payableDueThisMonth: 0, receivableBalance: 0, verified: false };
   const legacyBalance = debts.reduce((sum, d) => sum + d.bal, 0);
   const legacyPending = debts.reduce((sum, d) => sum + d.intDue + d.cuDue, 0);
   // El indicador global incluye obligaciones tradicionales y créditos relacionales por pagar.
   const balance = legacyBalance + creditSummary.payableBalance;
   const pending = legacyPending + creditSummary.payableDueThisMonth;
+  const pendingComplete = creditSummary.verified && !debts.some(d => d.act &&
+    (d.installmentDueKnown === false || d.interestStatus === "unknown" ||
+      (d.interestStatus === "accruing" && d.interestEstimateKnown === false)));
   const closed = S.closed?.[key], tab = S.tab || 'summary';
   const tabs = [['summary', 'Resumen'], ['movements', 'Movimientos'], ['debts', 'Deudas'], ['credits', 'Créditos'], ['budget', 'Presupuesto'], ...(S.isAdmin ? [['admin', 'Administración']] : [])];
   $('app').innerHTML = `<div class="dashboard">
@@ -85,7 +89,7 @@ function render() {
       </div>
     </section>
     ${!month.rows.length ? `<section class="welcome-card"><div><h2>Empieza con un movimiento</h2><p>Registra lo que recibes y lo que pagas. Si pagas una deuda, elige esa opción dentro de Gasto.</p></div><button class="p" data-a="addInc">Registrar ingreso</button><button data-a="addExp">Registrar gasto</button></section>` : ''}
-    <section class="panel-note summary-cashflow" aria-label="Flujo de caja del mes"><div><span class="cashflow-label">${month.cashFlowComplete === false ? 'FLUJO DE CAJA PARCIAL' : 'FLUJO DE CAJA'}</span><strong>${cop(month.cashFlowChange)}</strong></div><span>${month.cashFlowComplete === false ? 'No se pudieron verificar todos los movimientos del módulo de créditos; este valor puede estar incompleto.' : 'Dinero que entró menos dinero que salió. No incluye tu saldo inicial.'}</span></section><section class="commitment-strip" aria-label="Resumen de deudas"><div><span>Deuda total actual</span><strong>${debtCardValuesVisible ? cop(balance) : "••••••••"}</strong></div><div><span>Pagos pendientes del mes actual</span><strong>${debtCardValuesVisible ? cop(pending) : "••••••"}</strong></div><button class="debt-visibility-toggle" type="button" data-a="toggleDebtCardValues" aria-label="${debtCardValuesVisible ? "Ocultar" : "Mostrar"} importes de deudas" title="${debtCardValuesVisible ? "Ocultar importes" : "Mostrar importes"}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${debtCardValuesVisible ? '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>' : '<path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1.2 0 2.3-.2 3.3-.6"/>'}</svg></button></section>
+    <section class="panel-note summary-cashflow" aria-label="Flujo de caja del mes"><div><span class="cashflow-label">${month.cashFlowComplete === false ? 'FLUJO DE CAJA PARCIAL' : 'FLUJO DE CAJA'}</span><strong>${cop(month.cashFlowChange)}</strong></div><span>${month.cashFlowComplete === false ? 'No se pudieron verificar todos los movimientos del módulo de créditos; este valor puede estar incompleto.' : 'Dinero que entró menos dinero que salió. No incluye tu saldo inicial.'}</span></section><section class="commitment-strip" aria-label="Resumen de deudas"><div><span>Deuda total actual</span><strong>${debtCardValuesVisible ? cop(balance) : "••••••••"}</strong></div><div><span>Pagos pendientes del mes actual</span><strong>${debtCardValuesVisible ? cop(pending) : "••••••"}</strong>${pendingComplete ? "" : '<small class="notice">Total parcial: hay vencimientos o condiciones por confirmar.</small>'}</div><button class="debt-visibility-toggle" type="button" data-a="toggleDebtCardValues" aria-label="${debtCardValuesVisible ? "Ocultar" : "Mostrar"} importes de deudas" title="${debtCardValuesVisible ? "Ocultar importes" : "Mostrar importes"}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${debtCardValuesVisible ? '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>' : '<path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1.2 0 2.3-.2 3.3-.6"/>'}</svg></button></section>
     ${dueHTML(debts)}
     <section class="panel-card"><div class="panel-heading"><div><h2>Últimos movimientos</h2><p>${month.rows.length} movimientos</p></div><button class="s" data-a="tab" data-i="movements">Ver todos</button></div>${transactionsHTML(month.rows.slice(0, 6))}</section>
     <section class="dashboard-grid dashboard-charts">${expenseTrendHTML(movements)}${expenseCategoriesHTML(month.expenses, Finance.sum(month.expenses))}</section>
