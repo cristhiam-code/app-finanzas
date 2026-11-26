@@ -311,7 +311,7 @@ A.reporte = () => {
   const categories = month.expenses.reduce((map, e) => { map[e.cat] = (map[e.cat] || 0) + e.amount; return map; }, {});
   const overlap = month.interestOverlap;
   const overlapNotice = overlap?.possible
-    ? '<p class="notice">Revisión necesaria: este mes hay gastos manuales en categorías de intereses y también intereses o cargos incluidos en pagos de deudas. Podrían corresponder a los mismos conceptos. NÚCLEO no los elimina automáticamente; verifica que no hayas registrado un mismo interés dos veces.</p>'
+    ? '<p class="notice">Revisión necesaria: este mes hay gastos manuales en categorías de intereses y también intereses o cargos incluidos en pagos de deudas o créditos. Podrían corresponder a los mismos conceptos. NÚCLEO no los elimina automáticamente; verifica que no hayas registrado un mismo interés dos veces.</p>'
     : '';
   const payments = S.payments.filter(p => !p.isVoided && p.date.startsWith(key));
   const paymentParts = payment => Finance.parts(payment, S.debts.find(debt => debt.id === payment.debtId));
