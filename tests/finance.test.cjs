@@ -83,3 +83,28 @@ test("new credit principal affects cash flow but not income or expenses", () => 
   assert.equal(month.expenses.reduce((total, row) => total + row.amount, 0), 250);
   assert.equal(month.rows.filter(row => row.source === "creditTransactions").length, 3);
 });
+
+
+test("voided credit payments are excluded from cash, debt paid, and monthly movements", () => {
+  const monthState = {
+    debts: [],
+    payments: [],
+    incomes: [],
+    expenses: [],
+    creditContracts: [{ id: "receivable", name: "Prueba de edición" }],
+    creditTransactions: [
+      { id: "disbursement", creditId: "receivable", transactionType: "disbursement", date: "2026-11-25", amount: 20000, principalAmount: 20000, interestAmount: 0, feesAmount: 0, cashDirection: "outflow" },
+      { id: "old-payment", creditId: "receivable", transactionType: "payment", date: "2026-11-25", amount: 5000, principalAmount: 5000, interestAmount: 0, feesAmount: 0, cashDirection: "inflow", isVoided: true },
+      { id: "replacement-payment", creditId: "receivable", transactionType: "payment", date: "2026-11-25", amount: 6000, principalAmount: 6000, interestAmount: 0, feesAmount: 0, cashDirection: "inflow", isVoided: false },
+    ],
+  };
+  const month = Finance.month(monthState, "2026-11");
+
+  assert.equal(month.incoming, 6000);
+  assert.equal(month.outgoing, 20000);
+  assert.equal(month.cashFlow, -14000);
+  assert.equal(month.result, 0);
+  assert.equal(month.debtPaid, 0);
+  assert.equal(month.rows.length, 2);
+  assert.deepEqual(month.rows.map(row => row.id).sort(), ["disbursement", "replacement-payment"]);
+});
