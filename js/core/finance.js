@@ -91,6 +91,10 @@ globalThis.Finance = (() => {
       return total + Math.max(0, Number(payment.amount || 0) - (split.balanceReductionKnown ? split.balanceReduction : 0));
     }, 0);
     const debtBalanceReduction = payments.reduce((total, payment) => total + parts(payment).balanceReduction, 0);
+    const consolidatedBalanceReduction = payments.filter(payment => payment.allocationMode === 'consolidated_balance')
+      .reduce((total, payment) => total + parts(payment).balanceReduction, 0);
+    const unclassifiedBalanceReduction = unclassifiedPayments.filter(payment => parts(payment).balanceReductionKnown)
+      .reduce((total, payment) => total + parts(payment).balanceReduction, 0);
     const debtPrincipalPaid = payments.reduce((total, payment) => total + parts(payment).capital, 0);
     const legacyInterestPaid = payments.reduce((total, payment) => total + parts(payment).interest, 0);
     const legacyFeesPaid = payments.reduce((total, payment) => total + parts(payment).fees, 0);
@@ -142,6 +146,8 @@ globalThis.Finance = (() => {
       result: economicResult, ownIncome, financingInflows, ordinaryExpenses,
       debtPrincipalPaid: debtPrincipalPaid + creditPrincipalPaid,
       debtBalanceReduction: debtBalanceReduction + creditPrincipalPaid,
+      consolidatedBalanceReduction,
+      unclassifiedBalanceReduction,
       creditPrincipalLent, creditPrincipalRecovered, creditPrincipalDisbursed,
       interestPaid: totalInterestPaid, embeddedInterestPaid: interestPaid, standaloneInterestPaid,
       debtFeesPaid, economicExpenses, economicResult,
