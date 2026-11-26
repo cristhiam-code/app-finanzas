@@ -926,3 +926,30 @@ test("editing an unclassified legacy payment does not infer its split from the c
   }, debt), "consolidated_includes_interest");
   assert.equal(Finance.paymentBalanceType(null, debt), "principal_only");
 });
+
+
+test("credit summary flags principal overpayment instead of silently clamping the balance to zero", () => {
+  const creditContext = {
+    S: {
+      creditReady: true,
+      creditError: "",
+      creditContracts: [{ id: "credit", direction: "payable", status: "settled", principal: 1000, name: "Crédito" }],
+      creditTransactions: [{ creditId: "credit", transactionType: "payment", principalAmount: 1100 }],
+      creditInstallments: [],
+      creditAllocations: [],
+      debts: [],
+    },
+    Finance: { validateLegacyCreditLinks: () => true },
+    A: {},
+    globalThis: null,
+  };
+  creditContext.globalThis = creditContext;
+  vm.runInNewContext(
+    fs.readFileSync(path.join(__dirname, "../js/features/credits.js"), "utf8"),
+    creditContext,
+  );
+  const summary = creditContext.CreditModule.summary("2026-11");
+  assert.equal(summary.payableBalance, 0);
+  assert.equal(summary.reconciled, false);
+  assert.equal(summary.verified, false);
+});
