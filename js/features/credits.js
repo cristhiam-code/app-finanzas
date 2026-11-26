@@ -609,7 +609,12 @@ globalThis.CreditModule = (() => {
     if (S.creditError) return `<section class="panel-card credit-unavailable"><h2>Créditos no disponibles</h2><p role="alert">${esc(S.creditError)}</p><button class="s" data-a="creditRefresh">Reintentar</button></section>`;
     const active = S.creditContracts.filter(row => row.status === "active");
     const settled = S.creditContracts.filter(row => row.status === "settled");
+    const reconciliation = summary(today().slice(0, 7));
+    const integrityWarning = reconciliation.reconciliationIssues.length
+      ? `<p class="notice bad" role="alert">${reconciliation.reconciliationIssues.map(esc).join(" ")}</p>`
+      : "";
     return `<section class="panel-card"><div class="panel-heading"><div><span class="eyebrow">CRÉDITOS</span><h2>Por pagar y por cobrar</h2><p>Capital separado de intereses. Cada operación registra un único movimiento real de caja.</p></div><div class="credit-heading-actions"><button class="s" data-a="creditRefresh">Actualizar</button><button class="p" data-a="creditCreate">+ Crear crédito</button></div></div>
+      ${integrityWarning}
       <div class="credit-legend"><span>Interés recibido: ingreso financiero.</span><span>Interés pagado: gasto financiero.</span><span>Capital: solo cambia el saldo y el flujo de caja.</span></div>
       ${active.length ? active.map(creditCard).join("") : `<div class="empty-state"><h3>Aún no tienes créditos activos</h3><p>Crea un crédito por pagar o registra un préstamo que hayas entregado.</p></div>`}
       ${settled.length ? `<details class="panel-card credit-closed"><summary>Créditos liquidados (${settled.length})</summary>${settled.map(creditCard).join("")}</details>` : ""}
