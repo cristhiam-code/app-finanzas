@@ -739,3 +739,20 @@ test("credit summary refuses verification when current schedule and principal le
   assert.equal(summary.verified, false);
   assert.ok(summary.reconciliationIssues[0].includes("no coincide"));
 });
+
+
+test("credit schedule reconciliation errors make economic result and cash flow partial", () => {
+  const month = Finance.month({
+    debts: [], payments: [], expenses: [],
+    incomes: [{ id: "salary", date: "2026-06-01", source: "Salario", gross: 1000, cost: 0, kind: "own" }],
+    creditReady: true,
+    creditError: "",
+    creditIntegrityError: "El saldo de capital no coincide con el cronograma actual.",
+    creditContracts: [],
+    creditTransactions: [],
+  }, "2026-06");
+
+  assert.equal(month.economicResultComplete, false);
+  assert.equal(month.cashFlowComplete, false);
+  assert.ok(month.completenessNotes.some(note => note.includes("cronograma actual")));
+});
