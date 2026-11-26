@@ -836,3 +836,34 @@ test("credit summary refuses verification when legacy debt linkage is one-sided"
   assert.equal(summary.verified, false);
   assert.ok(summary.reconciliationIssues[0].includes("incompleto"));
 });
+
+
+test("month close is blocked when the financial result or credit cash flow is incomplete", async () => {
+  const alerts = [];
+  let closeWrites = 0;
+  const actionsContext = {
+    Finance,
+    S: {
+      viewM: "2026-06",
+      closed: {},
+      debts: [], payments: [], incomes: [], expenses: [],
+      creditReady: false,
+      creditError: "",
+      db: { doc: () => ({ update: async () => { closeWrites += 1; } }) },
+    },
+    mk: () => "2026-11",
+    mLabel: value => value,
+    today: () => "2026-11-25",
+    alert: message => alerts.push(message),
+    confirm: () => true,
+    globalThis: null,
+  };
+  actionsContext.globalThis = actionsContext;
+  vm.runInNewContext(
+    fs.readFileSync(path.join(__dirname, "../js/ui/actions.js"), "utf8"),
+    actionsContext,
+  );
+  await vm.runInNewContext("A.close()", actionsContext);
+  assert.equal(closeWrites, 0);
+  assert.ok(alerts[0].includes("información financiera está incompleta"));
+});
