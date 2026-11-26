@@ -313,16 +313,24 @@ A.open = async () => {
   delete c[k];
   await S.db.doc("settings/closed").set(c);
 };
-A.budget = () =>
-  form(
+A.budget = () => {
+  const categories = [...new Set([
+    ...(S.cats || CATS),
+    "Costos de ingresos",
+    "Intereses y cargos de deudas",
+    "Intereses y cargos de créditos",
+    ...Object.keys(S.budget || {}),
+  ])];
+  return form(
     "Presupuesto mensual",
-    [...new Set([...(S.cats || CATS), "Pagos de deudas", "Costos de ingresos"])].map((c, index) => ({ k: "cat" + index, l: c, v: (S.budget || {})[c] || "" })),
+    categories.map((c, index) => ({ k: "cat" + index, l: c, v: (S.budget || {})[c] || "" })),
     async (v) => {
       const o = {};
-      [...new Set([...(S.cats || CATS), "Pagos de deudas", "Costos de ingresos"])].forEach((c, index) => (o[c] = num(v["cat" + index])));
+      categories.forEach((c, index) => (o[c] = num(v["cat" + index])));
       await S.db.doc("settings/budget").set(o);
     },
   );
+};
 A.sim = () =>
   form(
     "Simulador",
