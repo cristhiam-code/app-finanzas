@@ -886,3 +886,19 @@ test("global refresh reloads relational credits as well as legacy financial data
   await vm.runInNewContext("A.refresh()", actionsContext);
   assert.deepEqual(calls, ["legacy", "credits", "render", "alert"]);
 });
+
+
+test("editing an unclassified legacy payment does not infer its split from the current debt profile", () => {
+  const debt = { id: "debt", balanceType: "principal_only" };
+  assert.equal(Finance.paymentBalanceType({
+    id: "old", amount: 500, type: "cuota",
+  }, debt), "unknown");
+  assert.equal(Finance.paymentBalanceType({
+    id: "known", amount: 500, allocationMode: "principal_split",
+    parts: { capital: 400, interest: 100, fees: 0 },
+  }, { ...debt, balanceType: "consolidated_includes_interest" }), "principal_only");
+  assert.equal(Finance.paymentBalanceType({
+    id: "consolidated", amount: 500, allocationMode: "consolidated_balance",
+  }, debt), "consolidated_includes_interest");
+  assert.equal(Finance.paymentBalanceType(null, debt), "principal_only");
+});
