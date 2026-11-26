@@ -89,12 +89,19 @@ globalThis.Finance = (() => {
     const paymentInterestExpenses = legacyPayments.filter(row =>
       Number(row.parts?.interest || 0) + Number(row.parts?.fees || 0) > 0
     );
+    const creditInterestExpenses = creditRows.filter(row => row.direction === 'expense' &&
+      Number(row.parts?.interest || 0) + Number(row.parts?.fees || 0) > 0
+    );
+    const recordedFinanceExpenses = [...paymentInterestExpenses, ...creditInterestExpenses];
     const interestOverlap = {
-      possible: manualInterestExpenses.length > 0 && paymentInterestExpenses.length > 0,
+      possible: manualInterestExpenses.length > 0 && recordedFinanceExpenses.length > 0,
       manualCount: manualInterestExpenses.length,
       manualTotal: sum(manualInterestExpenses),
       paymentCount: paymentInterestExpenses.length,
       paymentTotal: paymentInterestExpenses.reduce((total, row) =>
+        total + Number(row.parts?.interest || 0) + Number(row.parts?.fees || 0), 0),
+      creditCount: creditInterestExpenses.length,
+      creditTotal: creditInterestExpenses.reduce((total, row) =>
         total + Number(row.parts?.interest || 0) + Number(row.parts?.fees || 0), 0),
     };
     return {
