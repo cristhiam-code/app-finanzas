@@ -953,3 +953,22 @@ test("credit summary flags principal overpayment instead of silently clamping th
   assert.equal(summary.reconciled, false);
   assert.equal(summary.verified, false);
 });
+
+
+test("legacy debt balance is provisional when confirmed payments exceed its opening balance", () => {
+  context.mk = () => "2026-11";
+  context.S = {
+    debts: [{ id: "debt", name: "Banco", initialAmount: 1000, balanceType: "principal_only" }],
+    payments: [{
+      id: "overpayment", debtId: "debt", date: "2026-11-10", amount: 1100,
+      allocationMode: "principal_split",
+      parts: { capital: 1100, interest: 0, fees: 0 },
+    }],
+    expenses: [], incomes: [],
+  };
+  const debt = plain(context.calc())[0];
+  assert.equal(debt.bal, 0);
+  assert.equal(debt.balanceOverpaid, true);
+  assert.equal(debt.balanceProvisional, true);
+  assert.equal(debt.act, true);
+});
