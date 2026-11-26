@@ -308,16 +308,15 @@ A.exportPdf = async () => {
 A.reporte = () => {
   const key = S.viewM || mk(), month = Finance.month(S, key);
   const categories = month.expenses.reduce((map, e) => { map[e.cat] = (map[e.cat] || 0) + e.amount; return map; }, {});
-  const payments = S.payments.filter(p => p.date.startsWith(key));
-  const interest = payments.reduce((s, p) => s + Finance.parts(p).interest, 0);
-  const capital = payments.reduce((s, p) => s + Finance.parts(p).capital, 0);
-  const fees = payments.reduce((s, p) => s + Finance.parts(p).fees, 0);
+  const capital = month.debtPrincipalPaid;
+  const interest = month.embeddedInterestPaid;
+  const fees = month.debtFeesPaid;
   const row = (title, value) => `<div class="report-row"><span>${esc(title)}</span><strong>${cop(value)}</strong></div>`;
   const f = $('f');
   f.onclick = null; f.oninput = null; f.onsubmit = e => e.preventDefault();
   f.classList.remove("settings-panel", "help-panel", "category-panel");
   f.classList.add("report-panel");
-  f.innerHTML = `<header class="report-head"><h2>Reporte de ${esc(mLabel(key))}</h2><button type="button" id="x" class="settings-close" aria-label="Cerrar reporte">×</button></header>${row('Ingresos propios', month.ownIncome)}${row('Préstamos recibidos (financiación)', month.financingInflows)}${row('Gastos ordinarios', month.ordinaryExpenses)}${row('Intereses y cargos pagados', month.interestPaid + month.debtFeesPaid)}${row('Resultado económico', month.economicResult)}${row('Salidas totales de dinero', month.cashOutflow)}${row('Abonos a capital (no son gasto)', month.debtPrincipalPaid)}${row('Cambio del flujo de caja', month.cashFlowChange)}<h3>Salidas por categoría</h3>${Object.entries(categories).sort((a, b) => b[1] - a[1]).map(([c, v]) => row(c, v)).join('') || '<p>Sin salidas registradas.</p>'}<h3>Detalle de pagos de deudas y créditos</h3>${row('Capital que redujo tus deudas', capital)}${row('Capital prestado a terceros (no gasto)', month.creditPrincipalLent || 0)}${row('Capital recuperado de préstamos (no ingreso)', month.creditPrincipalRecovered || 0)}${row('Intereses pagados', interest)}${row('Otros cargos', fees)}<p class="field-help">Los intereses y cargos se incluyen en el resultado económico. El capital reduce la deuda y el efectivo, pero no es un gasto de consumo. Los pagos antiguos sin desglose conservan su clasificación compatible.</p>`;
+  f.innerHTML = `<header class="report-head"><h2>Reporte de ${esc(mLabel(key))}</h2><button type="button" id="x" class="settings-close" aria-label="Cerrar reporte">×</button></header>${row('Ingresos propios', month.ownIncome)}${row('Préstamos recibidos (financiación)', month.financingInflows)}${row('Gastos ordinarios', month.ordinaryExpenses)}${row('Intereses y cargos pagados', month.interestPaid + month.debtFeesPaid)}${row('Resultado económico', month.economicResult)}${row('Salidas totales de dinero', month.cashOutflow)}${row('Abonos a capital (no son gasto)', month.debtPrincipalPaid)}${row('Cambio del flujo de caja', month.cashFlowChange)}<h3>Salidas por categoría</h3>${Object.entries(categories).sort((a, b) => b[1] - a[1]).map(([c, v]) => row(c, v)).join('') || '<p>Sin salidas registradas.</p>'}<h3>Detalle de pagos de deudas y créditos</h3>${row('Capital que redujo tus deudas', capital)}${row('Capital prestado a terceros (no gasto)', month.creditPrincipalLent || 0)}${row('Capital recuperado de préstamos (no ingreso)', month.creditPrincipalRecovered || 0)}${row('Intereses incluidos en pagos de deuda y crédito', interest)}${row('Intereses registrados como gasto independiente', month.standaloneInterestPaid || 0)}${row('Otros cargos', fees)}<p class="field-help">Los intereses y cargos afectan el resultado económico. El capital reduce la deuda y el efectivo, pero no es un gasto de consumo; por eso no aparece en las categorías de gastos.</p>`;
 
   openModal(); $('x').onclick = () => closeForm(true);
 };
