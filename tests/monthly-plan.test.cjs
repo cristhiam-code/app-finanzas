@@ -59,3 +59,15 @@ test("monthly plan warns when credit installments cannot be verified", () => {
   const html = context.planHTML([], 1_000_000, 0, { ready: false, month: "2026-11" });
   assert.match(html, /No pudimos verificar las cuotas/);
 });
+
+test("monthly plan pauses recommendations when traditional debt payments are unclassified", () => {
+  const html = context.planHTML([
+    {
+      id: "legacy", name: "Deuda con pago pendiente de conciliar", act: true,
+      bal: 1_000_000, intDue: 0, cuDue: 100_000, monthlyInterest: 50_000,
+      balanceProvisional: true, interestEstimateKnown: false,
+    },
+  ], 1_000_000, 100_000, { month: "2026-11", ready: true });
+  assert.match(html, /No podemos preparar un plan fiable/);
+  assert.doesNotMatch(html, /Abona a capital solo el excedente disponible/);
+});
