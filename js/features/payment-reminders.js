@@ -1,9 +1,9 @@
 // RECORDATORIOS: qué vence pronto y avisos del teléfono
-function dueList(ds) {
+function dueList(ds, excludedIds = new Set()) {
   const now = new Date(),
     last = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
   return ds
-    .filter((d) => d.act && d.dueDay && d.intDue + d.cuDue > 0)
+    .filter((d) => d.act && d.dueDay && d.intDue + d.cuDue > 0 && !excludedIds.has(String(d.id)))
     .map((d) => ({
       id: d.id,
       name: d.name,
@@ -21,10 +21,19 @@ const dueText = (r) =>
       : r.diff === 1
         ? "Vence mañana"
         : `Vence en ${r.diff} días`;
+function creditDueList() {
+  if (!S.creditReady || S.creditError || !globalThis.CreditModule?.reminders) return [];
+  return CreditModule.reminders();
+}
+function reminderList(ds) {
+  const credits = creditDueList();
+  const linkedLegacyIds = new Set((S.creditContracts || []).map(c => c.sourceLegacyDebtId).filter(Boolean).map(String));
+  return [...dueList(ds, linkedLegacyIds), ...credits].sort((a, b) => a.diff - b.diff);
+}
 function dueHTML(ds) {
-  const L = dueList(ds).filter((r) => r.diff <= 7);
+  const L = reminderList(ds).filter((r) => r.diff <= 7);
   if (!L.length) return "";
-  return `<section class="panel-card"><div class="panel-heading"><div><h2>Vencimientos</h2><p>Importes calculados con los valores registrados · no confirman por sí solos una cuota contractual</p></div></div>${L.map((r) => `<div class="transaction-row due-row"><div class="transaction-info due-info"><strong>${esc(r.name)}</strong><small class="${r.diff < 0 ? "bad" : ""}">${dueText(r)}</small><small>${r.interestLabel}</small></div><strong class="due-amount">${cop(r.amount)}</strong><button class="s due-pay" data-a="addPay" data-i="${esc(r.id)}">Pagar</button></div>`).join("")}</section>`;
+  return `<section class="panel-card"><div class="panel-heading"><div><h2>Vencimientos</h2><p>Importes calculados con los valores registrados · no confirman por sí solos una cuota contractual</p></div></div>${L.map((r) => `<div class="transaction-row due-row"><div class="transaction-info due-info"><strong>${esc(r.name)}</strong><small class="${r.diff < 0 ? "bad" : ""}">${dueText(r)}</small><small>${r.interestLabel}</small></div><strong class="due-amount">${cop(r.amount)}</strong><button class="s due-pay" data-a="${r.kind === "credit" ? "creditPayment" : "addPay"}" data-i="${esc(r.id)}">${r.kind === "credit" ? (r.direction === "receivable" ? "Registrar cobro" : "Pagar") : "Pagar"}</button></div>`).join("")}</section>`;
 }
 const canNotify = () => "Notification" in window && "serviceWorker" in navigator;
 async function notifyDue() {
@@ -35,7 +44,7 @@ async function notifyDue() {
     sent = JSON.parse(localStorage.getItem(key) || "[]");
   } catch (e) {}
   const reg = await navigator.serviceWorker.ready;
-  for (const r of dueList(calc()).filter((x) => x.diff <= 1)) {
+  for (const r of reminderList(calc()).filter((x) => x.diff <= 1)) {
     if (sent.includes(r.id)) continue;
     await reg.showNotification("Finanzas", {
       body: `${r.name}: ${dueText(r)} · ${cop(r.amount)} · ${r.interestLabel}`,
