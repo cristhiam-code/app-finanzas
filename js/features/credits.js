@@ -76,6 +76,8 @@ globalThis.CreditModule = (() => {
       cashDirection: row.cash_direction,
       allocationMode: row.allocation_mode,
       isAdvance: row.is_advance,
+      isVoided: !!row.is_voided,
+      voidReason: row.void_reason || "",
     }));
     const allocations = data.allocations.map(row => ({
       id: row.id,
@@ -520,9 +522,106 @@ globalThis.CreditModule = (() => {
     updatePreview();
   }
 
+  async function openEditPayment(transactionId) {
+    if (!S.creditReady || S.creditError) await load();
+    const tx = S.creditTransactions.find(row => row.id === transactionId);
+    if (!tx || tx.transactionType !== "payment" || tx.isVoided) throw Error("Este pago no está disponible para edición.");
+    const credit = S.creditContracts.find(row => row.id === tx.creditId);
+    if (!credit) throw Error("No encontramos el crédito asociado.");
+    if (S.creditTransactions.some(row => row.creditId === tx.creditId && row.transactionType === "payment" && !row.isVoided &&
+      (row.date > tx.date || (row.date === tx.date && row.id !== tx.id)))) {
+      throw Error("Para editar este pago primero debes corregir los pagos posteriores.");
+    }
+    const ownAllocations = S.creditAllocations.filter(row => row.transactionId === tx.id);
+    if (ownAllocations.some(row => row.allocationType === "extra_principal")) {
+      throw Error("Este pago contiene un abono extraordinario y requiere una corrección especializada.");
+    }
+    const schedule = contractSchedule(tx.creditId);
+    if (!schedule.length) throw Error("No hay cronograma vigente para reconstruir la distribución.");
+    const allocationByInstallment = new Map(ownAllocations.map(row => [row.installmentId, row]));
+    const formNode = $("f");
+    formNode.classList.remove("settings-panel", "help-panel", "category-panel", "report-panel");
+    formNode.classList.add("credit-form");
+    formNode.dataset.creditId = tx.creditId;
+    formNode.dataset.dirty = "0";
+    formNode.onclick = null;
+    formNode.oninput = null;
+    formNode.onsubmit = null;
+    returnFocus = document.activeElement;
+    formNode.innerHTML = `
+      <div class="form-header"><div><span class="settings-kicker">HISTORIAL DE CRÉDITO</span><h2>Editar pago</h2></div><button type="button" class="form-close" data-credit-close aria-label="Cerrar formulario">×</button></div>
+      <div class="credit-form-scroll">
+        <p class="credit-counterparty">${esc(credit.name)} · el cambio conservará la trazabilidad del pago anterior.</p>
+        <label for="credit-edit-date">Fecha del movimiento</label><input id="credit-edit-date" name="date" type="date" value="${esc(tx.date)}" max="${today()}" required>
+        <label for="credit-edit-amount">Total ${credit.direction === "payable" ? "pagado" : "recibido"} (COP)</label><input id="credit-edit-amount" name="amount" inputmode="numeric" value="${tx.amount}" required>
+        <label class="credit-check-row"><input id="credit-edit-advance" type="checkbox" ${tx.isAdvance ? "checked" : ""}><span>Pago anticipado · permitir aplicar a cuotas futuras</span></label>
+        <details class="credit-advanced" open><summary>Distribuir el pago corregido por cuota</summary>
+          <div class="credit-table-wrap"><table class="credit-table credit-manual-table"><thead><tr><th>Cuota y vencimiento</th><th>Capital</th><th>Intereses</th><th>Cargos</th></tr></thead><tbody>
+          ${schedule.map(row => {
+            const saved = allocationByInstallment.get(row.id);
+            const input = (part, value) => `<input name="edit_${row.installmentNo}_${part}" aria-label="${part} cuota ${row.installmentNo}" inputmode="numeric" value="${saved ? saved[part] : 0}">`;
+            return `<tr><th>${row.installmentNo} · ${esc(shortDate(row.dueDate))}</th><td>${input("principal", saved?.principal || 0)}</td><td>${input("interest", saved?.interest || 0)}</td><td>${input("fees", saved?.fees || 0)}</td></tr>`;
+          }).join("")}
+          </tbody></table></div>
+        </details>
+        <section class="credit-preview"><h3>Nuevo total</h3><div id="credit-edit-total" class="credit-preview-summary"><strong>${cop(tx.amount)}</strong></div></section>
+        <p id="credit-form-message" class="bad" role="alert"></p>
+      </div>
+      <div class="form-actions"><button type="button" data-credit-close>Cancelar</button><button type="submit" class="p" id="credit-save">Guardar cambios</button></div>`;
+    openModal();
+    formNode.querySelectorAll("[data-credit-close]").forEach(button => button.onclick = closeForm);
+    const updateTotal = () => {
+      const values = [...formNode.querySelectorAll('[name^="edit_"]')].map(input => Math.max(0, num(input.value)));
+      const total = values.reduce((sum, value) => sum + value, 0);
+      $("credit-edit-total").innerHTML = `Capital + intereses + cargos <strong>${cop(total)}</strong>`;
+    };
+    formNode.oninput = updateTotal;
+    formNode.onsubmit = async event => {
+      event.preventDefault();
+      const save = $("credit-save");
+      if (save.disabled) return;
+      save.disabled = true;
+      save.textContent = "Guardando…";
+      setFormStatus("");
+      try {
+        const paymentDate = $("credit-edit-date").value;
+        const amount = num($("credit-edit-amount").value);
+        if (!paymentDate || paymentDate > today() || amount <= 0) throw Error("Revisa la fecha y el importe del pago.");
+        if (typeof checkOpen === "function") checkOpen(paymentDate);
+        const manualAllocations = schedule.map(row => ({
+          installment_id: row.id,
+          principal_amount: num(formNode.querySelector(`[name="edit_${row.installmentNo}_principal"]`).value),
+          interest_amount: num(formNode.querySelector(`[name="edit_${row.installmentNo}_interest"]`).value),
+          fees_amount: num(formNode.querySelector(`[name="edit_${row.installmentNo}_fees"]`).value),
+        })).filter(row => row.principal_amount + row.interest_amount + row.fees_amount > 0);
+        const allocated = manualAllocations.reduce((sum, row) => sum + row.principal_amount + row.interest_amount + row.fees_amount, 0);
+        if (allocated !== amount) throw Error(`La distribución debe sumar exactamente ${cop(amount)}.`);
+        const idempotencyKey = crypto.randomUUID();
+        await S.db.credits.replacePayment({
+          transactionId: tx.id,
+          paymentDate,
+          amount,
+          manualAllocations,
+          isAdvance: $("credit-edit-advance").checked,
+          reason: "Edición del pago desde el historial de créditos",
+          idempotencyKey,
+        });
+        await load();
+        closeForm(true);
+        toast("Pago actualizado; el movimiento anterior quedó en la trazabilidad");
+        render();
+      } catch (error) {
+        setFormStatus(error.message || "No se pudo editar el pago.", true);
+      } finally {
+        if ($("credit-save")) { $("credit-save").disabled = false; $("credit-save").textContent = "Guardar cambios"; }
+      }
+    };
+    updateTotal();
+  }
+
   function currentBalance(credit) {
     const paidPrincipal = S.creditTransactions
-      .filter(row => row.creditId === credit.id && row.transactionType === "payment")
+      .filter(row => row.creditId === credit.id && row.transactionType === "payment" && !row.isVoided)
       .reduce((sum, row) => sum + row.principalAmount, 0);
     return Math.max(0, credit.principal - paidPrincipal);
   }
@@ -537,7 +636,8 @@ globalThis.CreditModule = (() => {
     const overdue = states.filter(item => item.state.status === "overdue").length;
     const oldSchedule = S.creditInstallments.filter(row => row.creditId === credit.id && !row.isCurrent).length;
     const displayed = states.length > 12 ? [...states.slice(0, 11), states.at(-1)] : states;
-    const totals = S.creditTransactions.filter(row => row.creditId === credit.id && row.transactionType === "payment");
+    const payments = S.creditTransactions.filter(row => row.creditId === credit.id && row.transactionType === "payment").sort((a, b) => b.date.localeCompare(a.date));
+    const totals = payments.filter(row => !row.isVoided);
     return `<article class="panel-card credit-card">
       <div class="credit-card-head"><div><span class="credit-direction ${credit.direction}">${credit.direction === "payable" ? "Por pagar" : "Por cobrar"}</span><h3>${esc(credit.name)}</h3><p>${esc(MODES[credit.interestMode].label)} · ${esc(FREQUENCIES[credit.frequency])} · ${credit.installmentCount} ${credit.installmentCount === 1 ? "cuota" : "cuotas"}</p></div><div class="credit-balance"><small>Capital pendiente</small><strong>${cop(balance)}</strong></div></div>
       <div class="credit-facts"><span>Capital inicial <strong>${cop(credit.principal)}</strong></span><span>${next ? `Próximo vencimiento <strong>${esc(shortDate(next.row.dueDate))} · ${cop(next.state.remainingAmount)}</strong>` : `<strong>Sin saldo de cuotas pendientes</strong>`}</span><span>Pagos registrados <strong>${totals.length}</strong></span>${overdue ? `<span class="credit-overdue">${overdue} cuota(s) vencida(s); no se agregan intereses de mora automáticamente</span>` : ""}</div>
@@ -546,6 +646,9 @@ globalThis.CreditModule = (() => {
         ${oldSchedule ? `<p class="field-help">${oldSchedule} cuota(s) anterior(es) se conservan para el historial de recálculos.</p>` : ""}
         <div class="credit-table-wrap"><table class="credit-table"><thead><tr><th>Cuota</th><th>Vence</th><th>Estado</th><th>Capital pendiente</th><th>Interés pendiente</th><th>Total pendiente</th></tr></thead><tbody>${displayed.map(({ row, state }) => `<tr><th>${row.installmentNo}</th><td>${esc(shortDate(row.dueDate))}</td><td><span class="credit-status ${state.status}">${STATUS[state.status]}${state.status === "overdue" ? ` · ${Math.max(1, CreditEngine.daysBetween(row.dueDate, todayDate))} d` : ""}</span></td><td>${cop(state.remaining.principal)}</td><td>${cop(state.remaining.interest + state.remaining.fees)}</td><td>${cop(state.remainingAmount)}</td></tr>`).join("")}</tbody></table></div>
         ${states.length > 12 ? `<p class="field-help">Se muestran las primeras 11 y la última de ${states.length} cuotas activas.</p>` : ""}
+      </details>
+      <details class="credit-schedule credit-payment-history"><summary>Historial de pagos (${payments.length})</summary>
+        ${payments.length ? payments.map(payment => `<div class="credit-payment-row"><div><strong>${esc(shortDate(payment.date))} · ${cop(payment.amount)}</strong><small>Capital ${cop(payment.principalAmount)} · Intereses ${cop(payment.interestAmount)} · Cargos ${cop(payment.feesAmount)}${payment.isVoided ? " · ANULADO" : ""}</small></div>${payment.isVoided ? "" : `<button class="s" type="button" data-a="creditEditPayment" data-i="${esc(payment.id)}">Editar</button>`}</div>`).join("") : "<p class=field-help>Aún no hay pagos registrados.</p>"}
       </details>
     </article>`;
   }
@@ -562,7 +665,7 @@ globalThis.CreditModule = (() => {
     </section>`;
   }
 
-  return Object.freeze({ load, normalizeData, openCreate, openPayment, html });
+  return Object.freeze({ load, normalizeData, openCreate, openPayment, openEditPayment, html });
 })();
 
 A.creditCreate = () => CreditModule.openCreate();
@@ -571,3 +674,5 @@ A.creditRefresh = async () => {
   await CreditModule.load();
   render();
 };
+
+A.creditEditPayment = id => CreditModule.openEditPayment(id);
