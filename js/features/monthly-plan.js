@@ -36,7 +36,7 @@ function planHTML(ds, prof, gastos, creditData = {}) {
     fila = (t, v, c = "") => `<div class="transaction-row"><div class="transaction-info"><strong>${esc(t)}</strong></div><strong class="${c}">${v}</strong></div>`;
   let h = `<section class="panel-card"><div class="panel-heading"><div><h2>Plan del mes</h2><p>Margen estimado con ingresos propios: ${cop(libre)}</p><small class="mu">No cuenta préstamos recibidos como ingreso. Verifica tu efectivo real y conserva dinero para imprevistos.</small></div></div>`;
   if (creditData.ready === false) {
-    h += `<p class="notice">No pudimos verificar las cuotas de créditos nuevos. Actualiza los datos antes de confiar en este plan.</p>`;
+    return h + `<p class="notice">No podemos preparar un plan fiable: no se pudieron verificar las cuotas de los créditos nuevos. Actualiza los datos antes de comprometer dinero o recomendar abonos extraordinarios.</p></section>`;
   }
   if (ds.some(debt => debt.act && (debt.balanceProvisional ||
     debt.interestStatus === "unknown" ||
