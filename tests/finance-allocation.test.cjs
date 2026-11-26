@@ -157,3 +157,28 @@ test("advierte posible duplicidad de intereses sin eliminar ni fusionar movimien
   assert.equal(month.result, -60000);
   assert.equal(month.rows.length, 2);
 });
+
+
+test("advierte posible duplicidad entre gasto manual e interés de crédito nuevo", () => {
+  const state = {
+    debts: [],
+    payments: [],
+    expenses: [
+      { id: "manual-interest", date: "2026-11-20", cat: "Intereses", amount: 12000 }
+    ],
+    incomes: [],
+    creditContracts: [{ id: "credit-1", name: "Crédito" }],
+    creditTransactions: [{
+      id: "credit-payment", creditId: "credit-1", transactionType: "payment",
+      date: "2026-11-20", amount: 50000, principalAmount: 38000,
+      interestAmount: 12000, feesAmount: 0, cashDirection: "outflow"
+    }]
+  };
+  const month = Finance.month(state, "2026-11");
+  assert.equal(month.interestOverlap.possible, true);
+  assert.equal(month.interestOverlap.creditCount, 1);
+  assert.equal(month.interestOverlap.creditTotal, 12000);
+  assert.equal(month.outgoing, 62000);
+  assert.equal(month.result, -24000);
+  assert.equal(month.rows.length, 2);
+});
