@@ -108,6 +108,60 @@ test("monthly totals match when reusing movements across month queries", () => {
   assert.equal(followingMonth.rows.length, 1);
 });
 
+test("voided credit payments are excluded from the movement ledger and monthly totals", () => {
+  const monthState = {
+    debts: [], incomes: [], expenses: [], payments: [],
+    creditReady: true, creditError: "",
+    creditContracts: [{ id: "credit-1", name: "Prueba", direction: "payable" }],
+    creditTransactions: [
+      { id: "voided", creditId: "credit-1", transactionType: "payment", date: "2026-06-08", amount: 200, principalAmount: 200, interestAmount: 0, feesAmount: 0, cashDirection: "outflow", isVoided: true },
+      { id: "active", creditId: "credit-1", transactionType: "payment", date: "2026-06-09", amount: 100, principalAmount: 100, interestAmount: 0, feesAmount: 0, cashDirection: "outflow", isVoided: false },
+    ],
+  };
+  const movements = Finance.movements(monthState);
+  assert.equal(movements.length, 1);
+  assert.equal(movements[0].id, "active");
+  const month = Finance.month(monthState, "2026-06", movements);
+  assert.equal(month.cashOutflow, 100);
+  assert.equal(month.debtPrincipalPaid, 100);
+  assert.equal(month.debtPaid, 100);
+  assert.equal(month.economicResult, 0);
+});
+
+test("credit summary excludes voided principal payments from the current balance", () => {
+  const context = {
+    S: { debts: [] },
+    A: {},
+    Finance: { validateLegacyCreditLinks: () => {} },
+    mk: () => "2026-11",
+    today: () => "2026-11-26",
+  };
+  context.globalThis = context;
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../js/features/credits.js"), "utf8"), context);
+  context.CreditModule.normalizeData({
+    contracts: [{
+      id: "credit-1", direction: "payable", name: "Prueba", principal: 1000,
+      interest_mode: "balance", frequency: "monthly", start_date: "2026-10-01",
+      first_due_date: "2026-11-01", installment_count: 1, rate: 0,
+      rate_unit: "annual_effective", fixed_interest_amount: 0, fee_per_installment: 0,
+      single_interest_mode: "simple", originated_cash: true, status: "active", schedule_version: 1,
+    }],
+    installments: [{
+      id: "installment-1", credit_id: "credit-1", installment_no: 1, due_date: "2026-11-01",
+      opening_balance: 1000, principal_due: 1000, interest_due: 0, fees_due: 0,
+      total_due: 1000, schedule_version: 1, is_current: true,
+    }],
+    transactions: [
+      { id: "voided", credit_id: "credit-1", transaction_type: "payment", transaction_date: "2026-11-05", amount: 200, principal_amount: 200, interest_amount: 0, fees_amount: 0, cash_direction: "outflow", is_voided: true },
+      { id: "active", credit_id: "credit-1", transaction_type: "payment", transaction_date: "2026-11-06", amount: 100, principal_amount: 100, interest_amount: 0, fees_amount: 0, cash_direction: "outflow", is_voided: false },
+    ],
+    allocations: [{ id: "allocation-1", credit_id: "credit-1", transaction_id: "active", installment_id: "installment-1", allocation_type: "installment", principal_amount: 100, interest_amount: 0, fees_amount: 0 }],
+  });
+  assert.equal(context.S.creditTransactions.find(row => row.id === "voided").isVoided, true);
+  assert.equal(context.CreditModule.summary("2026-11").payableBalance, 900);
+  assert.equal(context.S.creditIntegrityError, "");
+});
+
 test("new credit principal affects cash flow but not income or expenses", () => {
   const monthState = {
     debts: [{ id: "debt-1", name: "Histórica" }],
