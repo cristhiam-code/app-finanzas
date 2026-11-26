@@ -156,3 +156,46 @@ test("legacy principal-only debt payment and received loan do not affect financi
   assert.equal(month.debtPaid, 900);
   assert.equal(month.expenses.length, 0);
 });
+
+test("legacy payment edit and deletion recalculate cash, result, and debt paid without duplication", () => {
+  const original = {
+    debts: [{ id: "debt-legacy", name: "Deuda tradicional" }],
+    payments: [{
+      id: "payment-legacy", debtId: "debt-legacy", date: "2026-11-18",
+      amount: 500, type: "mixto",
+      parts: { capital: 400, interest: 50, fees: 50 },
+    }],
+    incomes: [],
+    expenses: [],
+  };
+  const beforeEdit = Finance.month(original, "2026-11");
+  assert.equal(beforeEdit.outgoing, 500);
+  assert.equal(beforeEdit.cashFlow, -500);
+  assert.equal(beforeEdit.result, -100);
+  assert.equal(beforeEdit.debtPaid, 500);
+  assert.equal(beforeEdit.expenses.reduce((sum, row) => sum + row.amount, 0), 100);
+
+  const edited = {
+    ...original,
+    payments: [{
+      ...original.payments[0],
+      amount: 700,
+      parts: { capital: 600, interest: 50, fees: 50 },
+    }],
+  };
+  const afterEdit = Finance.month(edited, "2026-11");
+  assert.equal(afterEdit.rows.filter(row => row.source === "payments").length, 1);
+  assert.equal(afterEdit.outgoing, 700);
+  assert.equal(afterEdit.cashFlow, -700);
+  assert.equal(afterEdit.result, -100);
+  assert.equal(afterEdit.debtPaid, 700);
+  assert.equal(afterEdit.expenses.reduce((sum, row) => sum + row.amount, 0), 100);
+
+  const deleted = { ...original, payments: [] };
+  const afterDelete = Finance.month(deleted, "2026-11");
+  assert.equal(afterDelete.outgoing, 0);
+  assert.equal(afterDelete.cashFlow, 0);
+  assert.equal(afterDelete.result, 0);
+  assert.equal(afterDelete.debtPaid, 0);
+  assert.equal(afterDelete.expenses.length, 0);
+});
