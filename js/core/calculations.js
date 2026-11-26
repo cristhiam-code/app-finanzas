@@ -23,8 +23,10 @@ function calc() {
       const cardCharges = d.kind === "credit_card"
         ? S.expenses.filter(x => x.paymentMethod === "credit_card" && x.debtId === d.id).reduce((s, x) => s + Number(x.amount || 0), 0)
         : 0;
-      const bal = Math.max(0, d.initialAmount + cardCharges - balanceReduction),
-        act = bal > 0;
+      const balanceLimit = Number(d.initialAmount || 0) + cardCharges;
+      const balanceOverpaid = balanceReduction > balanceLimit;
+      const bal = Math.max(0, balanceLimit - balanceReduction),
+        act = bal > 0 || balanceOverpaid;
       const balanceType = ["principal_only", "consolidated_includes_interest", "unknown"].includes(d.balanceType) ? d.balanceType : "unknown";
       const monthPayments = p.filter(x => String(x.date || "").startsWith(mkey));
       const intM = monthPayments.reduce((s, x) => s + Finance.parts(x).interest, 0);
@@ -80,7 +82,8 @@ function calc() {
         unclassifiedPaymentAmount,
         unclassifiedPaymentCount,
         balanceReduction,
-        balanceProvisional: balanceReductionUnknown,
+        balanceProvisional: balanceReductionUnknown || balanceOverpaid,
+        balanceOverpaid,
         interestEstimateKnown,
         balanceType,
         interestStatus,
