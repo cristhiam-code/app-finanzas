@@ -28,6 +28,7 @@ function expenseForm(existing = null, selectedDebt = false) {
   const ds = calc().filter(d => d.act || d.kind === "credit_card" || d.id === existing?.debtId);
   const currentDebt = typeof selectedDebt === "string" ? selectedDebt : existing?.debtId;
   const split = existing && isPayment ? Finance.parts(existing) : null;
+  const splitUnverified = !!split && !split.allocationKnown;
   const initialMode = existing?.paymentMethod === "credit_card" ? "card" : isPayment ? "debt" : "normal";
   const fields = [
     { k: "mode", l: "¿Qué salida quieres registrar?", opts: [["normal", "Gasto pagado con dinero propio"], ["card", "Compra con tarjeta de crédito"], ["debt", "Pago de deuda o tarjeta"]], v: initialMode },
@@ -35,8 +36,8 @@ function expenseForm(existing = null, selectedDebt = false) {
     { k: "a", l: "Valor de la operación (COP)", v: existing?.amount },
     { k: "cat", l: "Categoría", opts: (S.cats || CATS).map(c => [c, c]), v: existing?.cat || (S.cats || CATS)[0] },
     { k: "d", l: "Tarjeta o deuda", opts: ds.length ? ds.map(d => [d.id, `${d.name} · saldo ${cop(d.bal)}`]) : [["", "Primero agrega una deuda"]], v: currentDebt || ds[0]?.id },
-    { k: "capital", l: "Del total: capital que realmente abonaste (COP)", v: split ? split.capital : "", help: "Escribe cuánto redujo realmente el saldo de la deuda. No incluyas intereses ni cargos." },
-    { k: "interest", l: "Del total: intereses reales cobrados (COP)", v: split ? split.interest : "", help: "Escribe el interés que realmente te cobraron, no el estimado de NÚCLEO. Si no cobraron intereses, escribe 0. Si no conoces el valor, no lo adivines." },
+    { k: "capital", l: "Del total: capital que realmente abonaste (COP)", v: split ? split.capital : "", help: splitUnverified ? "Este pago antiguo no tiene una distribución confirmada. No guardes cambios hasta identificar cuánto fue capital, interés y otros cargos." : "Escribe cuánto redujo realmente el saldo de la deuda. No incluyas intereses ni cargos." },
+    { k: "interest", l: "Del total: intereses reales cobrados (COP)", v: split ? split.interest : "", help: splitUnverified ? "El desglose de este pago está pendiente de confirmar. No uses estimaciones para completar los valores." : "Escribe el interés que realmente te cobraron, no el estimado de NÚCLEO. Si no cobraron intereses, escribe 0. Si no conoces el valor, no lo adivines." },
     { k: "fees", l: "Del total: otros cargos (COP)", v: split?.fees || "" },
     { k: "note", l: "Concepto o nota (opcional)", t: "text", v: existing?.note },
   ];
