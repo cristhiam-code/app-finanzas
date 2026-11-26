@@ -71,3 +71,25 @@ test("monthly plan pauses recommendations when traditional debt payments are unc
   assert.match(html, /No podemos preparar un plan fiable/);
   assert.doesNotMatch(html, /Abona a capital solo el excedente disponible/);
 });
+
+
+test("monthly plan pauses extra-payment recommendations when interest terms are unknown", () => {
+  const html = context.planHTML([
+    { id: "unknown", name: "Deuda sin condiciones confirmadas", act: true,
+      bal: 500_000, intDue: 0, cuDue: 0, interestStatus: "unknown",
+      interestEstimateKnown: false, balanceType: "unknown" },
+  ], 1_000_000, 100_000, { month: "2026-11", ready: true });
+  assert.match(html, /No podemos preparar un plan fiable todavía/);
+  assert.doesNotMatch(html, /Abona a capital solo el excedente disponible/);
+});
+
+test("monthly plan can handle confirmed frozen-interest debts without inventing interest costs", () => {
+  const html = context.planHTML([
+    { id: "frozen", name: "Deuda con interés congelado", act: true,
+      bal: 500_000, intDue: 0, cuDue: 0, monthlyInterest: 50_000,
+      interestStatus: "frozen", interestEstimateKnown: true,
+      balanceType: "consolidated_includes_interest" },
+  ], 1_000_000, 100_000, { month: "2026-11", ready: true });
+  assert.doesNotMatch(html, /Deuda con interés congelado · estimado/);
+  assert.match(html, /No hay excedente prudente|Abona a capital solo el excedente disponible/);
+});
