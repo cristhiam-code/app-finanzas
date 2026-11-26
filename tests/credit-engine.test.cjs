@@ -180,3 +180,38 @@ test("rejects malformed or contradictory credit terms", () => {
     interestMode: "balance",
   })), /frecuencia recurrente/);
 });
+
+
+test("vencimiento exacto sigue pendiente y no se marca vencido antes de la fecha", () => {
+  const schedule = CreditEngine.generateSchedule(baseContract({
+    principal: 1000, startDate: "2026-01-01", firstDueDate: "2026-01-31",
+    installmentCount: 1, interestMode: "fixed_period", fixedInterestAmount: 0,
+  }));
+  assert.equal(CreditEngine.installmentState(schedule[0], [], "2026-01-30").status, "pending");
+  assert.equal(CreditEngine.installmentState(schedule[0], [], "2026-01-31").status, "pending");
+  assert.equal(CreditEngine.installmentState(schedule[0], [], "2026-02-01").status, "overdue");
+});
+
+test("cuota totalmente pagada no queda vencida aunque la fecha ya haya pasado", () => {
+  const schedule = CreditEngine.generateSchedule(baseContract({
+    principal: 1000, startDate: "2026-01-01", firstDueDate: "2026-01-31",
+    installmentCount: 1, interestMode: "fixed_period", fixedInterestAmount: 50,
+  }));
+  const allocations = [{ installmentNo: 1, principal: 1000, interest: 50, fees: 0 }];
+  const state = CreditEngine.installmentState(schedule[0], allocations, "2026-03-01");
+  assert.equal(state.status, "paid");
+  assert.equal(state.remainingAmount, 0);
+});
+
+test("abono parcial de cuota vencida conserva el saldo pendiente y estado vencido", () => {
+  const schedule = CreditEngine.generateSchedule(baseContract({
+    principal: 1000, startDate: "2026-01-01", firstDueDate: "2026-01-31",
+    installmentCount: 1, interestMode: "fixed_period", fixedInterestAmount: 50,
+  }));
+  const allocations = [{ installmentNo: 1, principal: 200, interest: 50, fees: 0 }];
+  const state = CreditEngine.installmentState(schedule[0], allocations, "2026-02-10");
+  assert.equal(state.status, "overdue");
+  assert.equal(state.remaining.principal, 800);
+  assert.equal(state.remaining.interest, 0);
+  assert.equal(state.remainingAmount, 800);
+});
