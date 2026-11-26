@@ -589,6 +589,58 @@ globalThis.CreditModule = (() => {
     updatePreview();
   }
 
+  function openReversePayment(transactionId) {
+    const transaction = S.creditTransactions.find(row => row.id === transactionId);
+    if (!transaction || transaction.transactionType !== "payment") throw Error("No encontramos ese pago.");
+    if (transaction.isVoided) throw Error("Este pago ya fue anulado.");
+    if (typeof checkOpen === "function") checkOpen(transaction.date);
+    const credit = S.creditContracts.find(row => row.id === transaction.creditId);
+    if (!credit) throw Error("No encontramos el crédito asociado al pago.");
+    const formNode = $("f");
+    formNode.classList.remove("settings-panel", "help-panel", "category-panel", "report-panel");
+    formNode.classList.add("credit-form");
+    formNode.dataset.dirty = "0";
+    formNode.onclick = null; formNode.oninput = null; formNode.onsubmit = null;
+    returnFocus = document.activeElement;
+    formNode.innerHTML = `
+      <div class="form-header"><div><span class="settings-kicker">CONTROL DE MOVIMIENTOS</span><h2>Anular pago registrado</h2></div><button type="button" class="form-close" data-reverse-close aria-label="Cerrar formulario">×</button></div>
+      <div class="credit-form-scroll">
+        <p>Vas a revertir un pago de <strong>${cop(transaction.amount)}</strong> del crédito <strong>${esc(credit.name)}</strong>, registrado el ${esc(shortDate(transaction.date))}.</p>
+        <p class="notice">La anulación no borra el registro original: conserva el motivo, revierte sus asignaciones y recalcula el saldo y el flujo de caja. Esta acción no se puede deshacer desde el formulario.</p>
+        <label for="credit-reverse-reason">Motivo de la anulación</label><textarea id="credit-reverse-reason" name="reason" rows="3" maxlength="500" required placeholder="Explica por qué debe revertirse este pago"></textarea>
+        <p id="credit-form-message" class="bad" role="alert"></p>
+      </div>
+      <div class="form-actions"><button type="button" data-reverse-close>Cancelar</button><button type="submit" class="p" id="credit-save">Confirmar anulación</button></div>`;
+    openModal();
+    formNode.querySelectorAll("[data-reverse-close]").forEach(button => button.onclick = closeForm);
+    formNode.onsubmit = async event => {
+      event.preventDefault();
+      const save = $("credit-save");
+      if (save.disabled) return;
+      save.disabled = true;
+      save.textContent = "Anulando…";
+      setFormStatus("");
+      try {
+        if (typeof checkOpen === "function") checkOpen(transaction.date);
+        const reason = String(new FormData(formNode).get("reason") || "").trim();
+        if (reason.length < 5) throw Error("Explica el motivo con al menos 5 caracteres.");
+        await S.db.credits.reversePayment({
+          transactionId,
+          reason,
+          idempotencyKey: crypto.randomUUID(),
+        });
+        await load();
+        closeForm(true);
+        toast("Pago anulado; el historial se conservó.");
+        render();
+      } catch (error) {
+        setFormStatus(error.message || "No se pudo anular el pago.", true);
+      } finally {
+        if ($("credit-save")) { $("credit-save").disabled = false; $("credit-save").textContent = "Confirmar anulación"; }
+      }
+    };
+  }
+
   function currentBalance(credit) {
     const paidPrincipal = S.creditTransactions
       .filter(row => row.creditId === credit.id && row.transactionType === "payment" && !row.isVoided)
@@ -697,9 +749,14 @@ globalThis.CreditModule = (() => {
     const displayed = states.length > 12 ? [...states.slice(0, 11), states.at(-1)] : states;
     const totals = S.creditTransactions.filter(row => row.creditId === credit.id && row.transactionType === "payment" && !row.isVoided);
     const voidedTotals = S.creditTransactions.filter(row => row.creditId === credit.id && row.transactionType === "payment" && row.isVoided);
+    const paymentHistory = S.creditTransactions.filter(row => row.creditId === credit.id && row.transactionType === "payment")
+      .sort((a, b) => b.date.localeCompare(a.date));
+    const paymentHistoryHTML = paymentHistory.length ? `<details class="credit-schedule credit-payment-history"><summary>Historial de pagos (${paymentHistory.length})</summary><div class="credit-payment-history-list">${paymentHistory.map(payment => `
+      <div class="credit-payment-history-row"><div><strong>${esc(shortDate(payment.date))} · ${cop(payment.amount)}</strong><small>Capital ${cop(payment.principalAmount)} · intereses ${cop(payment.interestAmount)} · cargos ${cop(payment.feesAmount)}</small>${payment.isVoided ? `<small class="notice">Anulado: ${esc(payment.voidReason || "Sin motivo registrado")}</small>` : ""}</div>${payment.isVoided ? '<span class="tag">Anulado</span>' : `<button class="s" data-a="creditReverse" data-i="${esc(payment.id)}">Anular pago</button>`}</div>`).join("")}</div></details>` : "";
     return `<article class="panel-card credit-card">
       <div class="credit-card-head"><div><span class="credit-direction ${credit.direction}">${credit.direction === "payable" ? "Por pagar" : "Por cobrar"}</span><h3>${esc(credit.name)}</h3><p>${esc(MODES[credit.interestMode].label)} · ${esc(FREQUENCIES[credit.frequency])} · ${credit.installmentCount} ${credit.installmentCount === 1 ? "cuota" : "cuotas"}</p></div><div class="credit-balance"><small>Capital pendiente</small><strong>${cop(balance)}</strong></div></div>
       <div class="credit-facts"><span>Capital inicial <strong>${cop(credit.principal)}</strong></span><span>${next ? `Próximo vencimiento <strong>${esc(shortDate(next.row.dueDate))} · ${cop(next.state.remainingAmount)}</strong>` : `<strong>Sin saldo de cuotas pendientes</strong>`}</span><span>Pagos registrados <strong>${totals.length}</strong></span>${voidedTotals.length ? `<span>Pagos anulados <strong>${voidedTotals.length}</strong></span>` : ""}${overdue ? `<span class="credit-overdue">${overdue} cuota(s) vencida(s); no se agregan intereses de mora automáticamente</span>` : ""}</div>
+      ${paymentHistoryHTML}
       <div class="credit-card-actions">${credit.status === "active" ? `<button class="p s" data-a="creditPayment" data-i="${esc(credit.id)}">Registrar pago</button>` : '<span class="tag g">Liquidado</span>'}<button class="s" type="button" data-credit-schedule="${esc(credit.id)}">Ver cuotas</button></div>
       <details class="credit-schedule" id="credit-schedule-${esc(credit.id)}"><summary>Cronograma y estado de cuotas</summary>
         ${oldSchedule ? `<p class="field-help">${oldSchedule} cuota(s) anterior(es) se conservan para el historial de recálculos.</p>` : ""}
@@ -732,6 +789,7 @@ globalThis.CreditModule = (() => {
 A.creditCreate = () => CreditModule.openCreate();
 A.creditMigrate = () => CreditModule.openMigration();
 A.creditPayment = id => CreditModule.openPayment(id);
+A.creditReverse = id => CreditModule.openReversePayment(id);
 A.creditRefresh = async () => {
   await CreditModule.load();
   render();
