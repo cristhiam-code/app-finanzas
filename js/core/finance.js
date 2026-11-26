@@ -69,6 +69,15 @@ globalThis.Finance = (() => {
     return true;
   }
 
+  function paymentBalanceType(existing, debt) {
+    if (!existing) return debt?.balanceType;
+    if (existing.allocationMode === 'consolidated_balance') return 'consolidated_includes_interest';
+    if (existing.allocationMode === 'principal_split') return 'principal_only';
+    if (existing.allocationMode === 'unknown' || !parts(existing).allocationKnown) return 'unknown';
+    // Los pagos legacy con desglose explícito se conservan como distribución de capital/interés.
+    return 'principal_only';
+  }
+
   function linkedLegacyDebtIds(state) {
     const contractsById = new Map((state.creditContracts || []).map(credit => [credit.id, credit]));
     const linked = new Set();
@@ -231,5 +240,5 @@ globalThis.Finance = (() => {
       throw Error('La reducción del saldo, los intereses y los cargos deben sumar exactamente el total pagado.');
   }
 
-  return { sum, parts, movements, month, validatePayment, linkedLegacyDebtIds, validateLegacyCreditLinks };
+  return { sum, parts, movements, month, validatePayment, paymentBalanceType, linkedLegacyDebtIds, validateLegacyCreditLinks };
 })();
