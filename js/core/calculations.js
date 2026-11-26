@@ -83,6 +83,7 @@ function calc() {
         remainingInstallments,
         scheduledInstallmentsThisMonth,
         scheduledCapitalThisMonth,
+        cuPerInstallment: act && d.installmentAmount ? Math.min(Number(d.installmentAmount), bal) : 0,
         installmentDueKnown,
         estimatedMonthlyInterest,
         rate: d.interestMode === "percentage"
