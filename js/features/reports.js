@@ -203,18 +203,17 @@ async function exportarExtractoPDF() {
   const periodY = holderY + holderHeight;
 
   // Tres bloques de resumen, usando los mismos cálculos de la aplicación.
-  const cardY = periodY + 9, cardH = 27, gap = 3, cardW = (pageWidth - 30 - gap * 5) / 6;
+  const cardY = periodY + 9, cardH = 27, gap = 3, cardW = (pageWidth - 30 - gap * 4) / 5;
   const cards = [
     { label: "INGRESOS PROPIOS", value: money(month.ownIncome), color: [53, 96, 77] },
     { label: "GASTOS ORDINARIOS", value: money(month.ordinaryExpenses), color: [170, 78, 53] },
     { label: "INTERESES + CARGOS", value: money(month.interestPaid + month.debtFeesPaid), color: [170, 78, 53] },
     { label: "CAPITAL PAGADO", value: money(month.debtPrincipalPaid), color: muted },
-    { label: "PAGOS SIN DESGLOSE", value: money(month.unclassifiedPaymentAmount || 0), color: muted },
     { label: month.economicResultComplete ? "RESULTADO ECONOMICO" : "RESULTADO PARCIAL", value: money(month.economicResult), color: blue }
   ];
   cards.forEach((card, i) => {
     const x = 15 + i * (cardW + gap);
-    const isNet = i === 5;
+    const isNet = i === 4;
     doc.setFillColor(...(isNet ? blue : paper));
     doc.setDrawColor(...(isNet ? blue : line));
     doc.roundedRect(x, cardY, cardW, cardH, 2, 2, "FD");
