@@ -663,3 +663,27 @@ test("reciprocally linked legacy debt is excluded from active traditional debt c
   };
   assert.deepEqual(plain(context.calc()), []);
 });
+
+
+test("backup validation requires reciprocal one-to-one legacy debt links", () => {
+  const debts = { "legacy-1": { linkedCreditId: "credit-1" } };
+  const contracts = [{ id: "credit-1", direction: "payable", source_legacy_debt_id: "legacy-1" }];
+  assert.equal(Finance.validateLegacyCreditLinks(debts, contracts), true);
+  assert.throws(
+    () => Finance.validateLegacyCreditLinks(
+      { "legacy-1": { linkedCreditId: "credit-1" } },
+      [{ id: "credit-1", direction: "payable", source_legacy_debt_id: "other-id" }],
+    ),
+    /vínculo.*incompleto|contradictorio/,
+  );
+  assert.throws(
+    () => Finance.validateLegacyCreditLinks(
+      { "legacy-1": { linkedCreditId: "credit-1" } },
+      [
+        { id: "credit-1", direction: "payable", source_legacy_debt_id: "legacy-1" },
+        { id: "credit-2", direction: "payable", source_legacy_debt_id: "legacy-1" },
+      ],
+    ),
+    /más de un crédito/,
+  );
+});
