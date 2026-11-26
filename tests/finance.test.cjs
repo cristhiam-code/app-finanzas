@@ -445,3 +445,55 @@ test("consolidated balance is reduced by confirmed balance reduction, not accoun
   assert.equal(debt.balanceProvisional, false);
   assert.equal(debt.estimatedMonthlyInterest, 80);
 });
+
+
+test("biweekly traditional debt counts every 15-day installment in the selected month", () => {
+  context.S = {
+    debts: [{ id: "biweekly", name: "Cuota quincenal", initialAmount: 1_000_000,
+      balanceType: "principal_only", interestStatus: "none", interestBase: "unknown",
+      debtProfileVersion: 1, installmentAmount: 217_000, totalInstallments: 5,
+      paymentFrequency: "biweekly", firstDueDate: "2026-11-03" }],
+    payments: [{ id: "p1", debtId: "biweekly", date: "2026-11-03", amount: 217_000,
+      parts: { capital: 217_000, interest: 0, fees: 0 } }],
+    incomes: [], expenses: [],
+  };
+  context.mk = () => "2026-11";
+  const debt = context.calc()[0];
+  assert.equal(debt.scheduledInstallmentsThisMonth, 2);
+  assert.equal(debt.scheduledCapitalThisMonth, 434_000);
+  assert.equal(debt.cuDue, 217_000);
+  assert.equal(debt.done, 1);
+  assert.equal(debt.remainingInstallments, 4);
+});
+
+test("semi-monthly schedule counts both configured due days in a month", () => {
+  const dates = context.DebtSchedule.inMonth({
+    paymentFrequency: "semi_monthly", firstDueDate: "2026-11-05",
+    dueDay: 5, secondDueDay: 20,
+  }, "2026-11");
+  assert.deepEqual(plain(dates.map(context.DebtSchedule.format)), ["2026-11-05", "2026-11-20"]);
+});
+
+test("weekly schedule counts all occurrences and respects its first due date", () => {
+  const dates = context.DebtSchedule.inMonth({
+    paymentFrequency: "weekly", firstDueDate: "2026-11-04",
+  }, "2026-11");
+  assert.deepEqual(plain(dates.map(context.DebtSchedule.format)), [
+    "2026-11-04", "2026-11-11", "2026-11-18", "2026-11-25",
+  ]);
+});
+
+test("unclassified legacy payment suppresses unreliable installment amount due", () => {
+  context.S = {
+    debts: [{ id: "unknown-installment", name: "Pago sin desglose", initialAmount: 1_000_000,
+      balanceType: "unknown", interestStatus: "unknown", interestBase: "unknown",
+      installmentAmount: 217_000, paymentFrequency: "biweekly", firstDueDate: "2026-11-03" }],
+    payments: [{ id: "unknown-p", debtId: "unknown-installment", date: "2026-11-03",
+      amount: 217_000, type: "cuota" }],
+    incomes: [], expenses: [],
+  };
+  const debt = context.calc()[0];
+  assert.equal(debt.scheduledInstallmentsThisMonth, 2);
+  assert.equal(debt.installmentDueKnown, false);
+  assert.equal(debt.cuDue, 0);
+});
