@@ -86,9 +86,21 @@ globalThis.Finance = (() => {
     const economicResult = ownIncome - economicExpenses;
     const incomeCosts = sum(legacyExpenses.filter(e => e.source === 'incomeCost'));
 
+    const paymentExpenseRows = payments.map(payment => {
+      const split = parts(payment);
+      const amount = Number(split.interest || 0) + Number(split.fees || 0);
+      return amount > 0 ? {
+        ...payment,
+        uid: `payment-cost:${payment.id}`,
+        cat: 'Intereses y cargos de deudas',
+        amount,
+        source: 'paymentCosts',
+      } : null;
+    }).filter(Boolean);
     const expenses = [
       ...ordinaryExpenseRows,
       ...standaloneInterestRows,
+      ...paymentExpenseRows,
       ...creditOutflows.filter(row => Number(row.parts.interest || 0) + Number(row.parts.fees || 0) > 0)
         .map(row => ({ ...row, uid: `credit-expense:${row.id}`, cat: 'Intereses y cargos de créditos', amount: Number(row.parts.interest || 0) + Number(row.parts.fees || 0) })),
     ];
