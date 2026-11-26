@@ -16,8 +16,11 @@ const A = {
       [
         { k: "name", l: "¿A quién le debes?", t: "text" },
         { k: "kind", l: "Tipo de obligación", opts: [["loan", "Préstamo u otra deuda"], ["credit_card", "Tarjeta de crédito"]], v: "loan", help: "Selecciona tarjeta para registrar compras a crédito y pagos sin duplicar gastos." },
-        { k: "ia", l: "Capital pendiente al comenzar (COP)", help: "No genera un gasto. Las salidas se registran cuando pagas." },
-        { k: "interestMode", l: "Cómo se calcula el interés", opts: [["percentage", "Porcentaje sobre el capital pendiente"], ["fixed", "Valor fijo mensual en pesos"]], v: "percentage" },
+        { k: "ia", l: "Saldo total que debes al comenzar (COP)", help: "Es el total pendiente en la fecha de inicio. Si ya incluye intereses acumulados, indícalo en el tipo de saldo." },
+        { k: "balanceType", l: "¿Qué representa ese saldo?", opts: [["principal_only", "Solo capital pendiente"], ["consolidated_includes_interest", "Saldo consolidado: ya incluye intereses"], ["unknown", "No conozco cómo está compuesto"]], v: "unknown", help: "No cambia el valor registrado; le indica a NÚCLEO qué puede calcular con seguridad." },
+        { k: "interestStatus", l: "¿La deuda sigue generando intereses?", opts: [["accruing", "Sí, siguen aumentando"], ["frozen", "No: los intereses quedaron congelados"], ["none", "No genera intereses"], ["unknown", "No lo sé / debo confirmarlo"]], v: "unknown" },
+        { k: "interestBase", l: "¿Sobre qué valor se calcula el interés?", opts: [["current_principal", "Capital pendiente actual"], ["original_principal", "Capital original"], ["consolidated_balance", "Saldo consolidado actual"], ["fixed_amount", "Valor fijo en pesos"], ["unknown", "No conozco la base"]], v: "unknown", help: "No elijas una base por suposición. Confirma las condiciones con el acreedor." },
+        { k: "interestMode", l: "Cómo se expresa el interés", opts: [["percentage", "Porcentaje"], ["fixed", "Valor fijo en pesos"]], v: "percentage" },
         { k: "rate", l: "Tasa de interés (%)", help: "Se calcula sobre el capital pendiente. Si eliges tasa anual, se divide entre 12 para estimar el mes." },
         { k: "period", l: "Período de la tasa", opts: [["monthly", "Mensual"], ["annual", "Anual"]], v: "monthly" },
         { k: "mi", l: "Interés fijo mensual (COP, solo modo fijo)", help: "Se conserva para deudas con interés fijo expresado en pesos." },
@@ -32,7 +35,21 @@ const A = {
       async (v) => {
         if (!v.name.trim() || (v.kind === "credit_card" ? num(v.ia) < 0 : !num(v.ia)))
           throw Error("Escribe el nombre y un saldo inicial válido. Una tarjeta nueva puede comenzar en cero.");
-        const interestRate = v.interestMode === "percentage" ? rateValue(v.rate) : 0;
+        const balanceType = ["principal_only", "consolidated_includes_interest", "unknown"].includes(v.balanceType) ? v.balanceType : "unknown";
+        const interestStatus = ["accruing", "frozen", "none", "unknown"].includes(v.interestStatus) ? v.interestStatus : "unknown";
+        const interestBase = ["current_principal", "original_principal", "consolidated_balance", "fixed_amount", "unknown"].includes(v.interestBase) ? v.interestBase : "unknown";
+        const interestMode = v.interestMode === "fixed" ? "fixed" : "percentage";
+        if (interestStatus === "accruing" && interestBase === "unknown")
+          throw Error("Si la deuda sigue generando intereses, confirma primero sobre qué valor se calculan.");
+        if (interestStatus === "accruing" && balanceType === "unknown" && interestBase !== "fixed_amount")
+          throw Error("No podemos estimar intereses sin conocer cómo está compuesto el saldo.");
+        if (interestStatus === "accruing" && balanceType === "consolidated_includes_interest" && interestBase === "current_principal")
+          throw Error("El saldo consolidado incluye intereses; no lo podemos tratar como capital pendiente.");
+        if (interestStatus === "accruing" && interestMode === "fixed" && interestBase !== "fixed_amount")
+          throw Error("Un interés fijo en pesos debe usar la base 'Valor fijo en pesos'.");
+        if (interestStatus === "accruing" && interestMode === "percentage" && interestBase === "fixed_amount")
+          throw Error("Un interés porcentual necesita una base de saldo, no un valor fijo.");
+        const interestRate = interestMode === "percentage" ? rateValue(v.rate) : 0;
         const installmentAmount = num(v.ca);
         const totalInstallments = num(v.tc);
         const dueDay = num(v.dd);
@@ -54,7 +71,11 @@ const A = {
             name: v.name.trim(),
             kind: v.kind === "credit_card" ? "credit_card" : "loan",
             initialAmount: num(v.ia),
-            interestMode: v.interestMode === "fixed" ? "fixed" : "percentage",
+            balanceType,
+            interestStatus,
+            interestBase,
+            debtProfileVersion: 1,
+            interestMode,
             interestRate,
             interestPeriod: v.period === "annual" ? "annual" : "monthly",
             monthlyInterest: v.interestMode === "fixed" ? num(v.mi) : 0,
