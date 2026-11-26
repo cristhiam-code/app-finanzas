@@ -11,6 +11,11 @@ vm.runInNewContext(
   context,
 );
 const Finance = context.Finance;
+context.window = context;
+vm.runInNewContext(
+  fs.readFileSync(path.join(__dirname, "../js/features/debt-schedule.js"), "utf8"),
+  context,
+);
 
 const state = {
   debts: [{ id: "debt-1", name: "Tarjeta" }],
