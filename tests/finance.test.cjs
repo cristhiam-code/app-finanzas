@@ -79,10 +79,10 @@ test("refinancing keeps new loan separate from old debt principal repayment", ()
   assert.equal(month.cashFlowChange, 0);
 });
 
-test("legacy payment without split remains compatible", () => {
+test("legacy payment explicitly typed as capital remains compatible", () => {
   const month = Finance.month({
     debts: [{ id: "d", name: "Banco" }], incomes: [], expenses: [],
-    payments: [{ id: "p", debtId: "d", date: "2026-06-02", amount: 200, type: "cuota" }]
+    payments: [{ id: "p", debtId: "d", date: "2026-06-02", amount: 200, type: "capital" }]
   }, "2026-06");
   assert.equal(month.debtPrincipalPaid, 200);
   assert.equal(month.interestPaid, 0);
@@ -270,4 +270,43 @@ test("debt principal payments are excluded from expense categories", () => {
   assert.equal(month.debtPrincipalPaid, 250000);
   assert.equal(month.cashOutflow, 350000);
   assert.equal(month.economicExpenses, 100000);
+});
+
+
+test("legacy debt payments with ambiguous allocation remain unclassified", () => {
+  const payment = { id: "legacy-installment", debtId: "d", date: "2026-11-05", amount: 200000, type: "cuota" };
+  const month = Finance.month({
+    debts: [{ id: "d", name: "Préstamo" }],
+    incomes: [{ id: "salary", date: "2026-11-01", source: "Salario", gross: 1000000, cost: 0, kind: "own" }],
+    expenses: [],
+    payments: [payment],
+  }, "2026-11");
+
+  assert.equal(Finance.parts(payment).allocationKnown, false);
+  assert.equal(month.debtPrincipalPaid, 0);
+  assert.equal(month.interestPaid, 0);
+  assert.equal(month.unclassifiedPaymentAmount, 200000);
+  assert.equal(month.unclassifiedPaymentCount, 1);
+  assert.equal(month.debtPaid, 200000);
+  assert.equal(month.cashOutflow, 200000);
+  assert.equal(month.cashFlowChange, 800000);
+  assert.equal(month.economicResult, 1000000);
+  assert.equal(month.economicResultComplete, false);
+});
+
+test("incomplete explicit payment parts are not silently completed", () => {
+  const payment = {
+    id: "partial-split", debtId: "d", date: "2026-11-05", amount: 200000,
+    parts: { capital: 150000, interest: 50000 },
+  };
+  assert.equal(Finance.parts(payment).allocationKnown, false);
+  const month = Finance.month({
+    debts: [{ id: "d", name: "Préstamo" }],
+    incomes: [], expenses: [], payments: [payment],
+  }, "2026-11");
+  assert.equal(month.debtPrincipalPaid, 0);
+  assert.equal(month.interestPaid, 0);
+  assert.equal(month.unclassifiedPaymentAmount, 200000);
+  assert.equal(month.cashOutflow, 200000);
+  assert.equal(month.economicResultComplete, false);
 });
