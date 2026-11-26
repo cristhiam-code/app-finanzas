@@ -338,6 +338,7 @@ A.open = async () => {
 A.budget = () => {
   const categories = [...new Set([
     ...(S.cats || CATS),
+    "Pagos de deudas",
     "Costos de ingresos",
     "Intereses y cargos de deudas",
     "Intereses y cargos de créditos",
@@ -345,7 +346,7 @@ A.budget = () => {
   ])];
   return form(
     "Presupuesto mensual",
-    categories.map((c, index) => ({ k: "cat" + index, l: c, v: (S.budget || {})[c] || "" })),
+    categories.map((c, index) => ({ k: "cat" + index, l: c === "Pagos de deudas" ? "Abonos a capital (no gasto económico)" : c, v: (S.budget || {})[c] || "" })),
     async (v) => {
       const o = {};
       categories.forEach((c, index) => (o[c] = num(v["cat" + index])));
