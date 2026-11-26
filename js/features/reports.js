@@ -388,7 +388,7 @@ A.exportDebtPdf = async () => {
 
     doc.autoTable({
       startY: 56,
-      head: [["Deuda", "Capital inicial", "Capital abonado", "Saldo actual", "Tasa / interés fijo", "Pagos"]],
+      head: [["Deuda", "Saldo inicial", "Capital abonado confirmado", "Saldo actual", "Condición de interés", "Pagos"]],
       body: debts.map(debt => [
         debt.name, money(debt.initialAmount), money(debt.cap), money(debt.bal),
         debt.interestStatus === "frozen" ? "Congelado · sin nuevos intereses"
