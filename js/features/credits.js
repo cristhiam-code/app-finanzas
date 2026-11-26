@@ -271,7 +271,7 @@ globalThis.CreditModule = (() => {
     };
     formNode.oninput = preview;
     formNode.onchange = preview;
-    formNode.onsubmit = async event => {
+    let lastSubmissionFingerprint = "";\n    let lastIdempotencyKey = "";\n    formNode.onsubmit = async event => {
       event.preventDefault();
       const save = $("credit-save");
       if (save.disabled) return;
@@ -599,15 +599,20 @@ globalThis.CreditModule = (() => {
         })).filter(row => row.principal_amount + row.interest_amount + row.fees_amount > 0);
         const allocated = manualAllocations.reduce((sum, row) => sum + row.principal_amount + row.interest_amount + row.fees_amount, 0);
         if (allocated !== amount) throw Error(`La distribución debe sumar exactamente ${cop(amount)}.`);
-        const idempotencyKey = crypto.randomUUID();
+        const isAdvance = $("credit-edit-advance").checked;
+        const requestFingerprint = JSON.stringify({ paymentDate, amount, manualAllocations, isAdvance });
+        if (requestFingerprint !== lastSubmissionFingerprint) {
+          lastSubmissionFingerprint = requestFingerprint;
+          lastIdempotencyKey = crypto.randomUUID();
+        }
         await S.db.credits.replacePayment({
           transactionId: tx.id,
           paymentDate,
           amount,
           manualAllocations,
-          isAdvance: $("credit-edit-advance").checked,
+          isAdvance,
           reason: "Edición del pago desde el historial de créditos",
-          idempotencyKey,
+          idempotencyKey: lastIdempotencyKey,
         });
         await load();
         closeForm(true);
