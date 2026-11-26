@@ -73,7 +73,7 @@ async function exportarExtractoPDF() {
     if (item.source === "incomeCost") return "Costo asociado";
     if (item.source === "incomes") return item.kind === "loan" ? "Préstamo recibido" : "Ingreso propio";
     if (item.source === "creditTransactions") return item.transactionType === "disbursement"
-      ? "Desembolso de crédito"
+      ? (item.direction === "income" ? "Préstamo recibido" : "Préstamo entregado")
       : item.direction === "income" ? "Pago recibido de crédito" : "Pago de crédito";
     return "Gasto";
   };
