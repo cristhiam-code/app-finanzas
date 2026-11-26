@@ -590,6 +590,30 @@ test("monthly plan stops when relational credit obligations cannot be verified",
   assert.doesNotMatch(html, /Abona a capital solo el excedente disponible/);
 });
 
+test("legacy debt migration only permits fully reconciled principal-only obligations", () => {
+  const context = { S: { debts: [] }, A: {}, Finance: {}, globalThis: null };
+  context.globalThis = context;
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../js/features/credits.js"), "utf8"), context);
+  const eligibleDebt = { id: "legacy-1", kind: "loan", balanceType: "principal_only", interestStatus: "none" };
+  const eligibleBalance = { act: true, bal: 900, balanceProvisional: false, unclassifiedPaymentCount: 0 };
+  assert.equal(context.CreditModule.legacyMigrationEligibility(eligibleDebt, eligibleBalance).eligible, true);
+  assert.equal(context.CreditModule.legacyMigrationEligibility(
+    { ...eligibleDebt, balanceType: "consolidated_includes_interest" }, eligibleBalance
+  ).eligible, false);
+  assert.equal(context.CreditModule.legacyMigrationEligibility(
+    eligibleDebt, { ...eligibleBalance, balanceProvisional: true }
+  ).eligible, false);
+  assert.equal(context.CreditModule.legacyMigrationEligibility(
+    eligibleDebt, { ...eligibleBalance, unclassifiedPaymentCount: 1 }
+  ).eligible, false);
+  assert.equal(context.CreditModule.legacyMigrationEligibility(
+    { ...eligibleDebt, interestStatus: "accruing", interestBase: "original_principal" }, eligibleBalance
+  ).eligible, false);
+  assert.equal(context.CreditModule.legacyMigrationEligibility(
+    { ...eligibleDebt, kind: "credit_card" }, eligibleBalance
+  ).eligible, false);
+});
+
 test("credit summary combines payable balances and due installments but separates receivables", () => {
   const creditContext = {
     S: {
