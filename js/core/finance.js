@@ -32,7 +32,6 @@ globalThis.Finance = (() => {
       ...state.expenses.map(e => ({ ...e, uid: `expense:${e.id}`, title: e.note || e.cat, direction: 'expense', source: 'expenses', action: 'editExp', deleteAction: 'delExp' })),
       ...state.payments.filter(p => !p.isVoided).map(p => ({ ...p, uid: `payment:${p.id}`, title: debtName(p.debtId), cat: 'Pagos de deudas', direction: 'expense', source: 'payments', action: 'editPay', deleteAction: 'delPay', parts: parts(p, state.debts.find(d => d.id === p.debtId)) })),
       ...state.incomes.map(i => ({ ...i, uid: `income:${i.id}`, title: i.source, cat: i.kind === 'loan' ? 'Préstamo recibido' : 'Ingreso', amount: Number(i.gross || 0), direction: 'income', source: 'incomes', action: 'editInc', deleteAction: 'delInc' })),
-      ...state.incomes.filter(i => Number(i.cost) > 0).map(i => ({ ...i, uid: `cost:${i.id}`, title: `Costo · ${i.source}`, cat: 'Costos de ingresos', amount: Number(i.cost), direction: 'expense', source: 'incomeCost', action: 'editInc', deleteAction: null })),
       ...(state.creditTransactions || []).filter(transaction => !transaction.isVoided).map(transaction => ({
         ...transaction,
         uid: `credit:${transaction.id}`,
@@ -79,7 +78,6 @@ globalThis.Finance = (() => {
     const incoming = sum(rows.filter(row => row.direction === 'income'));
     const outgoing = sum(rows.filter(row => row.direction === 'expense'));
     const ownIncome = sum(incomes.filter(item => item.kind !== 'loan')) + financeIncome;
-    const incomeCosts = sum(expenses.filter(item => item.source === 'incomeCost'));
     // Capital no es gasto: solo intereses y cargos de deudas reducen el resultado.
     // Los préstamos recibidos tampoco son ingreso propio: aumentan caja y pasivo.
     const creditPayments = sum(creditRows.filter(row => row.transactionType === 'payment' && row.direction === 'expense'));
@@ -109,7 +107,8 @@ globalThis.Finance = (() => {
       result: ownIncome - legacyOrdinaryExpense - legacyDebtFinanceExpense - financeExpense,
       cashFlow: incoming - outgoing,
       ownIncome,
-      netIncome: ownIncome - incomeCosts,
+      // El ingreso propio se registra directamente por su valor neto; no se descuenta un costo adicional.
+      netIncome: ownIncome,
       // Pagos de deuda por pagar: incluye capital, intereses y cargos efectivamente pagados.
       // Recuperaciones de préstamos por cobrar no son deuda pagada.
       debtPaid: sum(legacyPayments) + creditPayments,
