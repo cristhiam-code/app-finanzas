@@ -238,7 +238,7 @@ globalThis.CreditModule = (() => {
     formNode.onsubmit = null;
     returnFocus = document.activeElement;
     formNode.innerHTML = `
-      <div class="form-header"><div><span class="settings-kicker">NUEVO COMPROMISO</span><h2>Crear crédito</h2></div><button type="button" class="form-close" data-credit-close aria-label="Cerrar formulario">×</button></div>
+      <div class="form-header"><div><span class="settings-kicker">${migrationDebt ? 'TRASLADO CONTROLADO' : 'NUEVO COMPROMISO'}</span><h2>${migrationDebt ? 'Trasladar deuda existente' : 'Crear crédito'}</h2></div><button type="button" class="form-close" data-credit-close aria-label="Cerrar formulario">×</button></div>
       <div class="credit-form-scroll">
         <label for="credit-direction">Tipo de crédito</label>
         ${migrationDebt ? '<input type="hidden" name="direction" value="payable"><p class="field-help">Traslado de una deuda existente · no se registra un nuevo desembolso.</p>' : '<select id="credit-direction" name="direction"><option value="payable">Por pagar · recibo dinero y lo devolveré</option><option value="receivable">Por cobrar · presto dinero y me lo devolverán</option></select><p class="field-help">Este formulario registra una operación nueva y crea su movimiento de desembolso en caja. No lo uses para volver a registrar una deuda que ya aparece en “Deudas”: ese traslado requiere un proceso separado para conservar el historial y evitar duplicados.</p>'}
