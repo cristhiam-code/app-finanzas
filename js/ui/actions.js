@@ -210,7 +210,7 @@ A.open = async () => {
   await S.db.doc("settings/closed").set(c);
 };
 A.budget = () => {
-  const categories = [...new Set([...(S.cats || CATS), "Intereses y cargos de deudas", "Costos de ingresos"])];
+  const categories = [...new Set([...(S.cats || CATS), "Intereses y cargos de deudas", "Intereses y cargos de créditos", "Costos de ingresos"])];
   form(
     "Presupuesto mensual",
     categories.map((c, index) => ({ k: "cat" + index, l: c, v: (S.budget || {})[c] || "" })),
