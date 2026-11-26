@@ -2770,3 +2770,112 @@ body.modal-open {
 #app .credit-payment-row strong { font-size:13px; font-variant-numeric:tabular-nums; }
 #app .credit-payment-row small { color:var(--mu); font-size:11px; }
 #app .credit-payment-history { margin-bottom:8px; }
+
+
+/* NÚCLEO · correcciones responsive para movimientos y edición de pagos */
+@media (max-width:720px) {
+  /* La etiqueta de protección ocupa una segunda línea: nunca compite con el importe. */
+  #app .transaction-row {
+    display:grid;
+    grid-template-columns:28px minmax(0,1fr) max-content;
+    align-items:center;
+    gap:3px 8px;
+    min-width:0;
+  }
+  #app .transaction-icon {
+    grid-column:1;
+    grid-row:1 / span 2;
+    align-self:center;
+  }
+  #app .transaction-info {
+    grid-column:2;
+    grid-row:1;
+    min-width:0;
+    max-width:100%;
+  }
+  #app .transaction-info strong,
+  #app .transaction-info small {
+    min-width:0;
+    max-width:100%;
+    overflow-wrap:anywhere;
+  }
+  #app .transaction-amount {
+    grid-column:3;
+    grid-row:1;
+    justify-self:end;
+    align-self:center;
+    white-space:nowrap;
+    font-size:11px;
+    font-variant-numeric:tabular-nums;
+  }
+  #app .transaction-row > .tag {
+    grid-column:2 / -1;
+    grid-row:2;
+    justify-self:start;
+    margin-top:2px;
+  }
+  #app .movement-actions {
+    grid-column:2 / -1;
+    grid-row:2;
+    justify-self:end;
+    display:flex;
+    align-items:center;
+    gap:4px;
+  }
+}
+@media (max-width:720px) {
+  /* La tabla de edición debe caber dentro del modal sin cortar la columna Cargos. */
+  #m > form#f.credit-form .credit-form-scroll,
+  #m > form#f.credit-form .credit-table-wrap {
+    min-width:0;
+    max-width:100%;
+    width:100%;
+  }
+  #m > form#f.credit-form .credit-table-wrap {
+    overflow-x:hidden;
+  }
+  #m > form#f.credit-form .credit-manual-table {
+    width:100%;
+    min-width:0;
+    max-width:100%;
+    table-layout:fixed;
+    border-collapse:collapse;
+  }
+  #m > form#f.credit-form .credit-manual-table th,
+  #m > form#f.credit-form .credit-manual-table td {
+    min-width:0;
+    padding:6px 3px;
+    white-space:normal;
+    overflow-wrap:anywhere;
+    font-size:10px;
+    line-height:1.2;
+  }
+  #m > form#f.credit-form .credit-manual-table th:first-child,
+  #m > form#f.credit-form .credit-manual-table td:first-child {
+    width:30%;
+    text-align:left;
+  }
+  #m > form#f.credit-form .credit-manual-table th:nth-child(2),
+  #m > form#f.credit-form .credit-manual-table td:nth-child(2),
+  #m > form#f.credit-form .credit-manual-table th:nth-child(3),
+  #m > form#f.credit-form .credit-manual-table td:nth-child(3),
+  #m > form#f.credit-form .credit-manual-table th:nth-child(4),
+  #m > form#f.credit-form .credit-manual-table td:nth-child(4) {
+    width:23.333%;
+  }
+  #m > form#f.credit-form .credit-manual-table thead th {
+    font-size:9px;
+    line-height:1.15;
+    text-align:center;
+  }
+  #m > form#f.credit-form .credit-manual-table input {
+    display:block;
+    width:100% !important;
+    min-width:0 !important;
+    max-width:100%;
+    box-sizing:border-box;
+    padding:5px 2px;
+    font-size:10px;
+    text-align:right;
+  }
+}
