@@ -467,6 +467,23 @@ test("biweekly traditional debt counts every 15-day installment in the selected 
   assert.equal(debt.remainingInstallments, 4);
 });
 
+test("consolidated balance installments are not misclassified as principal or used for extra-payment planning", () => {
+  context.S = {
+    debts: [{ id: "consolidated-schedule", name: "Saldo consolidado", initialAmount: 900_000,
+      balanceType: "consolidated_includes_interest", interestStatus: "none", interestBase: "consolidated_balance",
+      debtProfileVersion: 1, installmentAmount: 150_000, totalInstallments: 6,
+      paymentFrequency: "monthly", firstDueDate: "2026-11-15" }],
+    payments: [], incomes: [], expenses: [],
+  };
+  context.mk = () => "2026-11";
+  const debt = context.calc()[0];
+  assert.equal(debt.scheduledInstallmentsThisMonth, 1);
+  assert.equal(debt.installmentDueKnown, false);
+  assert.equal(debt.scheduledCapitalThisMonth, 0);
+  assert.equal(debt.cuPerInstallment, 0);
+  assert.equal(debt.cuDue, 0);
+});
+
 test("semi-monthly schedule counts both configured due days in a month", () => {
   const dates = context.DebtSchedule.inMonth({
     paymentFrequency: "semi_monthly", firstDueDate: "2026-11-05",
