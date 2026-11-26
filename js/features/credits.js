@@ -638,7 +638,11 @@ globalThis.CreditModule = (() => {
         .reduce((sum, row) => sum + Number(row.principalAmount || 0), 0);
       const rawLedgerBalance = Number(credit.principal || 0) - transactionPrincipalPaid;
       const ledgerBalance = Math.max(0, rawLedgerBalance);
-      if (rawLedgerBalance < 0 || scheduleBalance !== ledgerBalance ||
+      if (rawLedgerBalance < 0) {
+        reconciliationIssues.push(
+          `Los pagos de capital de “${credit.name || 'crédito'}” superan el capital original registrado.`
+        );
+      } else if (scheduleBalance !== ledgerBalance ||
         (credit.status === "settled" && ledgerBalance !== 0) ||
         (credit.status === "active" && ledgerBalance === 0)) {
         reconciliationIssues.push(
