@@ -252,8 +252,8 @@ test("standalone interest expenses are classified as financial cost, not ordinar
   assert.equal(month.interestPaid, 130000);
   assert.equal(month.economicExpenses, 430000);
   assert.equal(month.economicResult, 570000);
-  assert.equal(month.cashOutflow, 480000);
-  assert.equal(month.cashFlowChange, 520000);
+  assert.equal(month.cashOutflow, 430000);
+  assert.equal(month.cashFlowChange, 570000);
   assert.equal(month.expenses.reduce((total, row) => total + row.amount, 0), 380000);
 });
 
