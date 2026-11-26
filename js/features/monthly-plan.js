@@ -46,7 +46,7 @@ function planHTML(ds, prof, gastos, creditData = {}) {
   const reserve = Math.round(afterOblig * 0.10);
   let rest = Math.max(0, afterOblig - reserve);
   const ab = [];
-  ds.filter(d => d.act && (d.estimatedMonthlyInterest || d.monthlyInterest) > 0)
+  ds.filter(d => d.act && d.interestEstimateKnown !== false && (d.estimatedMonthlyInterest || d.monthlyInterest) > 0)
     .sort((a, b) => (b.estimatedMonthlyInterest || b.monthlyInterest) / Math.max(1, b.bal) -
       (a.estimatedMonthlyInterest || a.monthlyInterest) / Math.max(1, a.bal))
     .forEach(d => {
