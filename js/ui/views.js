@@ -69,9 +69,11 @@ function render() {
     ${closed ? '<p class="notice">Los movimientos de este mes están protegidos. Reabre el mes para hacer cambios.</p>' : ''}
     ${tab === 'summary' ? `<section class="cash-overview summary-premium" aria-label="Resumen del mes">
       <article class="result-card ${month.economicResult < 0 ? 'result-negative' : 'result-positive'}">
-        <div class="result-topline"><span class="eyebrow">RESULTADO DEL MES</span><span class="result-state">${month.economicResult < 0 ? 'Balance negativo' : 'Balance positivo'}</span></div>
+        <div class="result-topline"><span class="eyebrow">${month.economicResultComplete ? 'RESULTADO DEL MES' : 'RESULTADO PARCIAL'}</span><span class="result-state">${month.economicResult < 0 ? 'Balance negativo' : 'Balance positivo'}</span></div>
         <strong class="result-value">${cop(month.economicResult)}</strong>
-        <p>${month.economicResult < 0 ? 'Este mes gastaste más de lo que generaste.' : 'Este mes generaste más de lo que gastaste.'}</p>
+        <p>${month.economicResultComplete
+          ? (month.economicResult < 0 ? 'Este mes gastaste más de lo que generaste.' : 'Este mes generaste más de lo que gastaste.')
+          : `Hay ${month.unclassifiedPaymentCount} pago(s) de deuda por ${cop(month.unclassifiedPaymentAmount)} sin desglose confirmado. El resultado no está completo.`}</p>
       </article>
       <div class="flow-cards">
         <article class="flow-card flow-income"><span class="flow-marker income">${nucleoIcon("income")}</span><div><span>Ingresos propios</span><strong>${cop(month.ownIncome)}</strong><small>Dinero que ganaste · ${month.incomes.filter(i => i.kind !== 'loan').length} registros</small>${month.financingInflows ? `<small>Préstamos recibidos: ${cop(month.financingInflows)}</small>` : ''}</div></article>
