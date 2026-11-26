@@ -50,14 +50,17 @@ function expenseForm(existing = null, selectedDebt = false) {
     if (v.mode === "debt") {
       const debt = calc().find(d => d.id === v.d);
       if (!debt) throw Error("Selecciona una deuda válida.");
+      const paymentBalanceType = existing?.allocationMode === "consolidated_balance"
+        ? "consolidated_includes_interest"
+        : existing?.allocationMode === "principal_split" ? "principal_only" : debt.balanceType;
       let payment;
-      if (debt.balanceType === "principal_only") {
+      if (paymentBalanceType === "principal_only") {
         if (String(v.interest ?? "").trim() === "" || String(v.capital ?? "").trim() === "")
           throw Error("Confirma el capital y los intereses reales. Si no hubo intereses, escribe 0.");
         const capital = num(v.capital), interest = num(v.interest), fees = num(v.fees);
         if (capital + interest + fees !== amount) throw Error("Capital, intereses y otros cargos deben sumar exactamente el total pagado.");
         payment = { debtId: debt.id, date: v.date, amount, type: "mixto", allocationMode: "principal_split", parts: { capital, interest, fees }, note: v.note.trim() };
-      } else if (debt.balanceType === "consolidated_includes_interest") {
+      } else if (paymentBalanceType === "consolidated_includes_interest") {
         if (String(v.balanceReduction ?? "").trim() === "" || String(v.interest ?? "").trim() === "")
           throw Error("Confirma cuánto redujo el saldo consolidado y cuánto fue interés real. Si no hubo interés nuevo, escribe 0.");
         const balanceReduction = num(v.balanceReduction), interest = num(v.interest), fees = num(v.fees);
@@ -73,7 +76,7 @@ function expenseForm(existing = null, selectedDebt = false) {
       Finance.validatePayment(payment);
       const previous = S.payments.find(p => p.id === recordId && p.debtId === debt.id);
       const available = debt.bal + (previous ? Finance.parts(previous).balanceReduction : 0);
-      const reduction = debt.balanceType === "principal_only" ? num(v.capital) : num(v.balanceReduction);
+      const reduction = paymentBalanceType === "principal_only" ? num(v.capital) : num(v.balanceReduction);
       if (reduction > available) throw Error(`La reducción supera el saldo pendiente (${cop(available)}).`);
       if (existing) await S.db.doc("payments/" + existing.id).set(payment);
       else await S.db.doc("payments/" + recordId).set(payment);
@@ -107,7 +110,9 @@ function expenseForm(existing = null, selectedDebt = false) {
       option.disabled = cardMode ? debt?.kind !== "credit_card" : false;
     }
     const selectedDebt = S.debts.find(debt => debt.id === debtSelect.value);
-    const profile = selectedDebt?.balanceType || "unknown";
+    const profile = existing?.allocationMode === "consolidated_balance"
+      ? "consolidated_includes_interest"
+      : existing?.allocationMode === "principal_split" ? "principal_only" : (selectedDebt?.balanceType || "unknown");
     for (const key of ["d", "capital", "balanceReduction", "interest", "fees"]) {
       const input = $("field-" + key);
       const visible = key === "d" ? debtMode :
