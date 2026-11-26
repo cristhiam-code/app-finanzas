@@ -47,6 +47,8 @@ globalThis.CreditModule = (() => {
       fixedInterestAmount: Number(row.fixed_interest_amount),
       feePerInstallment: Number(row.fee_per_installment),
       singleInterestMode: row.single_interest_mode,
+      interestStatus: row.interest_status === "confirmed" ? "confirmed" : "estimated",
+      interestEvidence: String(row.interest_evidence || ""),
       originatedCash: row.originated_cash,
       status: row.status,
       scheduleVersion: Number(row.schedule_version),
@@ -231,6 +233,10 @@ globalThis.CreditModule = (() => {
         <label for="credit-start">Fecha de entrega del dinero</label><input id="credit-start" name="start_date" type="date" value="${today()}" required>
         <label for="credit-first-due">Primer vencimiento</label><input id="credit-first-due" name="first_due_date" type="date" required>
         <div id="credit-count-wrap"><label for="credit-count">Número de cuotas</label><input id="credit-count" name="installment_count" type="number" min="1" max="600" value="12" required></div>
+        <label for="credit-interest-status">Estado del interés</label>
+        <select id="credit-interest-status" name="interest_status"><option value="estimated">Estimado · calculado por NÚCLEO</option><option value="confirmed">Confirmado · tengo soporte contractual</option></select>
+        <label for="credit-interest-evidence">Soporte del interés (obligatorio si confirmas)</label><input id="credit-interest-evidence" name="interest_evidence" type="text" maxlength="500" placeholder="Ej. contrato firmado, pagaré o cláusula 4">
+        <p class="field-help">El cronograma es una proyección de cálculo. Solo marca confirmado si verificaste el soporte y registra su referencia; NÚCLEO no valida documentos.</p>
         <details class="credit-advanced"><summary>Opciones de interés y cargos</summary>
           <div id="credit-rate-wrap"><label for="credit-rate">Tasa efectiva (%)</label><input id="credit-rate" name="rate" inputmode="decimal" value="0" required><p class="field-help">Ingresa, por ejemplo, 18 para 18%. El cálculo convierte la tasa según el período real entre fechas.</p></div>
           <div id="credit-rate-unit-wrap"><label for="credit-rate-unit">La tasa ingresada es</label><select id="credit-rate-unit" name="rate_unit"><option value="annual_effective">Efectiva anual</option><option value="monthly_effective">Efectiva mensual</option><option value="period_effective">Efectiva por período</option></select></div>
@@ -284,6 +290,9 @@ globalThis.CreditModule = (() => {
         if (!contract.name) throw Error("Escribe un nombre para el crédito.");
         if (typeof checkOpen === "function") checkOpen(contract.startDate);
         const rows = CreditEngine.generateSchedule(contract);
+        const interestStatus = values.interest_status === "confirmed" ? "confirmed" : "estimated";
+        const interestEvidence = String(values.interest_evidence || "").trim();
+        if (interestStatus === "confirmed" && !interestEvidence) throw Error("Registra la referencia del soporte antes de confirmar el interés.");
         const payload = {
           credit: {
             id: contract.id,
@@ -300,6 +309,8 @@ globalThis.CreditModule = (() => {
             fixed_interest_amount: contract.fixedInterestAmount,
             fee_per_installment: contract.feePerInstallment,
             single_interest_mode: contract.singleInterestMode,
+            interest_status: interestStatus,
+            interest_evidence: interestEvidence,
           },
           schedule: schedulePayload(rows),
           recordDisbursement: true,
@@ -649,7 +660,7 @@ globalThis.CreditModule = (() => {
     const payments = S.creditTransactions.filter(row => row.creditId === credit.id && row.transactionType === "payment").sort((a, b) => b.date.localeCompare(a.date));
     const totals = payments.filter(row => !row.isVoided);
     return `<article class="panel-card credit-card">
-      <div class="credit-card-head"><div><span class="credit-direction ${credit.direction}">${credit.direction === "payable" ? "Por pagar" : "Por cobrar"}</span><h3>${esc(credit.name)}</h3><p>${esc(MODES[credit.interestMode].label)} · ${esc(FREQUENCIES[credit.frequency])} · ${credit.installmentCount} ${credit.installmentCount === 1 ? "cuota" : "cuotas"}</p><p class="field-help">Interés estimado del cronograma · soporte contractual pendiente de clasificación</p></div><div class="credit-balance"><small>Capital pendiente</small><strong>${cop(balance)}</strong></div></div>
+      <div class="credit-card-head"><div><span class="credit-direction ${credit.direction}">${credit.direction === "payable" ? "Por pagar" : "Por cobrar"}</span><h3>${esc(credit.name)}</h3><p>${esc(MODES[credit.interestMode].label)} · ${esc(FREQUENCIES[credit.frequency])} · ${credit.installmentCount} ${credit.installmentCount === 1 ? "cuota" : "cuotas"}</p><p class="field-help">${credit.interestStatus === "confirmed" ? "Interés confirmado · soporte: " + esc(credit.interestEvidence) : "Interés estimado del cronograma · pendiente de verificación documental"}</p></div><div class="credit-balance"><small>Capital pendiente</small><strong>${cop(balance)}</strong></div></div>
       <div class="credit-facts"><span>Capital inicial <strong>${cop(credit.principal)}</strong></span><span>${next ? `Próximo vencimiento <strong>${esc(shortDate(next.row.dueDate))} · ${cop(next.state.remainingAmount)}</strong>` : `<strong>Sin saldo de cuotas pendientes</strong>`}</span><span>Pagos registrados <strong>${totals.length}</strong></span>${overdue ? `<span class="credit-overdue">${overdue} cuota(s) vencida(s); no se agregan intereses de mora automáticamente</span>` : ""}</div>
       <div class="credit-card-actions">${credit.status === "active" ? `<button class="p s" data-a="creditPayment" data-i="${esc(credit.id)}">Registrar pago</button>` : '<span class="tag g">Liquidado</span>'}<button class="s" type="button" data-credit-schedule="${esc(credit.id)}">Ver cuotas</button></div>
       <details class="credit-schedule" id="credit-schedule-${esc(credit.id)}"><summary>Cronograma y estado de cuotas</summary>
