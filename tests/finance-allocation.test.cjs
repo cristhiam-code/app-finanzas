@@ -71,7 +71,7 @@ test("un pago anulado se conserva en datos pero no aparece como movimiento ni af
     creditTransactions: []
   };
   const movements = Finance.movements(state);
-  assert.deepEqual(movements.map(row => row.id), ["p2"]);
+  assert.deepEqual(JSON.parse(JSON.stringify(movements.map(row => row.id))), ["p2"]);
   const month = Finance.month(state, "2026-11", movements);
   assert.equal(month.outgoing, 50000);
   assert.equal(month.debtPaid, 50000);
