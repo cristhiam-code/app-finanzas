@@ -35,6 +35,7 @@ globalThis.CreditModule = (() => {
     const contracts = data.contracts.map(row => ({
       id: row.id,
       direction: row.direction,
+      sourceLegacyDebtId: row.source_legacy_debt_id || null,
       name: row.name,
       principal: Number(row.principal),
       interestMode: row.interest_mode,
@@ -686,7 +687,38 @@ globalThis.CreditModule = (() => {
     </section>`;
   }
 
-  return Object.freeze({ load, normalizeData, openCreate, openPayment, openEditPayment, html });
+
+  function reminders() {
+    if (!S.creditReady || S.creditError) return [];
+    const asOfDate = today();
+    const contracts = S.creditContracts.filter(contract => contract.status === "active");
+    const rows = [];
+    for (const contract of contracts) {
+      const schedule = contractSchedule(contract.id);
+      const allocations = contractAllocations(contract.id);
+      for (const installment of schedule) {
+        const state = CreditEngine.installmentState(installment, allocations, asOfDate);
+        if (!state.remainingAmount) continue;
+        const diff = CreditEngine.daysBetween(asOfDate, installment.dueDate);
+        if (diff > 7) continue;
+        rows.push({
+          id: contract.id,
+          kind: "credit",
+          direction: contract.direction,
+          name: contract.name,
+          amount: state.remainingAmount,
+          diff,
+          interestLabel: contract.interestStatus === "confirmed"
+            ? "Interés confirmado · soporte registrado"
+            : "Interés estimado · pendiente de verificación",
+          installmentNo: installment.installmentNo,
+        });
+      }
+    }
+    return rows.sort((a, b) => a.diff - b.diff || a.name.localeCompare(b.name));
+  }
+
+  return Object.freeze({ load, normalizeData, openCreate, openPayment, openEditPayment, reminders, html });
 })();
 
 A.creditCreate = () => CreditModule.openCreate();
