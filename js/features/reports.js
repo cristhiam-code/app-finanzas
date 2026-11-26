@@ -359,15 +359,20 @@ A.exportDebtPdf = async () => {
     const totalBalance = debts.reduce((sum, debt) => sum + debt.bal, 0);
     const totalInterest = payments.reduce((sum, payment) => sum + Finance.parts(payment).interest, 0);
     const totalFees = payments.reduce((sum, payment) => sum + Finance.parts(payment).fees, 0);
+    const totalBalanceReduction = payments.reduce((sum, payment) => sum + Finance.parts(payment).balanceReduction, 0);
     const unclassifiedPayments = payments.filter(payment => !Finance.parts(payment).allocationKnown);
-    const unclassifiedPaymentAmount = unclassifiedPayments.reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
+    const unclassifiedPaymentAmount = unclassifiedPayments.reduce((sum, payment) => {
+      const split = Finance.parts(payment);
+      return sum + Math.max(0, Number(payment.amount || 0) - (split.balanceReductionKnown ? split.balanceReduction : 0));
+    }, 0);
     const summary = [
-      ["Capital inicial", money(totalInitial)],
+      ["Saldo inicial", money(totalInitial)],
       ["Capital abonado", money(totalCapitalPaid)],
+      ["Reducción de saldo", money(totalBalanceReduction)],
       ["Saldo pendiente", money(totalBalance)],
-      ["Intereses pagados", money(totalInterest)],
+      ["Intereses", money(totalInterest)],
       ["Otros cargos", money(totalFees)],
-      ["Pagos sin desglose", money(unclassifiedPaymentAmount)]
+      [`Sin desglose (${unclassifiedPayments.length})`, money(unclassifiedPaymentAmount)]
     ];
     let x = 14;
     const cardWidth = (width - 28 - 16) / summary.length;
@@ -412,16 +417,18 @@ A.exportDebtPdf = async () => {
     doc.text("Historial de pagos", 14, nextY);
     doc.autoTable({
       startY: nextY + 4,
-      head: [["Fecha", "Deuda", "Capital", "Intereses", "Otros cargos", "Total pagado", "Nota"]],
+      head: [["Fecha", "Deuda", "Capital", "Saldo reducido", "Intereses", "Cargos", "Total pagado", "Nota"]],
       body: payments.length ? payments.map(payment => {
         const parts = Finance.parts(payment);
-        const note = parts.allocationKnown ? (payment.note || "—") : "SIN DESGLOSE CONFIRMADO · " + (payment.note || "Sin nota");
-        return [payment.date, debtName(payment.debtId), money(parts.capital), money(parts.interest), money(parts.fees), money(payment.amount), note];
-      }) : [["—", "Sin pagos registrados", "—", "—", "—", "—", "—"]],
+        const note = parts.allocationKnown
+          ? (payment.note || "—")
+          : "SIN DESGLOSE" + (parts.balanceReductionKnown ? " · reducción conocida" : " · reducción por confirmar") + " · " + (payment.note || "Sin nota");
+        return [payment.date, debtName(payment.debtId), money(parts.capital), money(parts.balanceReduction), money(parts.interest), money(parts.fees), money(payment.amount), note];
+      }) : [["—", "Sin pagos registrados", "—", "—", "—", "—", "—", "—"]],
       theme: "grid",
-      styles: { font: "helvetica", fontSize: 7, textColor: ink, cellPadding: 2.5, overflow: "linebreak" },
+      styles: { font: "helvetica", fontSize: 6.5, textColor: ink, cellPadding: 2, overflow: "linebreak" },
       headStyles: { fillColor: blue, textColor: [255, 255, 255] },
-      columnStyles: { 0: { cellWidth: 23 }, 1: { cellWidth: 48 }, 2: { halign: "right" }, 3: { halign: "right" }, 4: { halign: "right" }, 5: { halign: "right" }, 6: { cellWidth: 65 } },
+      columnStyles: { 0: { cellWidth: 21 }, 1: { cellWidth: 43 }, 2: { halign: "right" }, 3: { halign: "right" }, 4: { halign: "right" }, 5: { halign: "right" }, 6: { halign: "right" }, 7: { cellWidth: 58 } },
       didDrawPage: () => {
         const page = doc.internal.getNumberOfPages();
         doc.setFont("helvetica", "normal");
