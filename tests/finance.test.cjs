@@ -380,3 +380,63 @@ test("incomplete explicit payment parts are not silently completed", () => {
   assert.equal(month.cashOutflow, 200000);
   assert.equal(month.economicResultComplete, false);
 });
+
+
+test("consolidated debt payments reduce the balance without being mislabeled as principal", () => {
+  const payment = {
+    id: "consolidated-payment", debtId: "consolidated", date: "2026-11-10",
+    amount: 1000, allocationMode: "consolidated_balance", balanceReduction: 700,
+    parts: { capital: 0, interest: 200, fees: 100 },
+  };
+  Finance.validatePayment(payment);
+  const month = Finance.month({
+    debts: [{ id: "consolidated", name: "Saldo consolidado" }],
+    incomes: [], expenses: [], payments: [payment],
+  }, "2026-11");
+  assert.equal(month.debtPrincipalPaid, 0);
+  assert.equal(month.debtBalanceReduction, 700);
+  assert.equal(month.consolidatedBalanceReduction, 700);
+  assert.equal(month.interestPaid, 200);
+  assert.equal(month.debtFeesPaid, 100);
+  assert.equal(month.economicExpenses, 300);
+  assert.equal(month.cashOutflow, 1000);
+  assert.equal(month.economicResultComplete, true);
+});
+
+test("unclassified payment can still record a known reduction of total debt balance", () => {
+  const payment = {
+    id: "unknown-payment-with-reduction", debtId: "d", date: "2026-11-10",
+    amount: 1000, allocationMode: "unknown", balanceReduction: 700,
+  };
+  Finance.validatePayment(payment);
+  const month = Finance.month({
+    debts: [{ id: "d", name: "Deuda sin composición" }],
+    incomes: [], expenses: [], payments: [payment],
+  }, "2026-11");
+  assert.equal(month.debtPrincipalPaid, 0);
+  assert.equal(month.debtBalanceReduction, 700);
+  assert.equal(month.unclassifiedBalanceReduction, 700);
+  assert.equal(month.unclassifiedPaymentAmount, 300);
+  assert.equal(month.unclassifiedPaymentCount, 1);
+  assert.equal(month.cashOutflow, 1000);
+  assert.equal(month.economicResultComplete, false);
+});
+
+test("consolidated balance is reduced by confirmed balance reduction, not accounting principal", () => {
+  context.S = {
+    debts: [{ id: "consolidated", name: "Saldo consolidado", initialAmount: 1000,
+      balanceType: "consolidated_includes_interest", interestStatus: "accruing",
+      interestBase: "consolidated_balance", debtProfileVersion: 1,
+      interestMode: "percentage", interestRate: 10, interestPeriod: "monthly" }],
+    payments: [{ id: "payment", debtId: "consolidated", date: "2026-11-10",
+      amount: 250, allocationMode: "consolidated_balance", balanceReduction: 200,
+      parts: { capital: 0, interest: 50, fees: 0 } }],
+    incomes: [], expenses: [],
+  };
+  const debt = context.calc()[0];
+  assert.equal(debt.cap, 0);
+  assert.equal(debt.balanceReduction, 200);
+  assert.equal(debt.bal, 800);
+  assert.equal(debt.balanceProvisional, false);
+  assert.equal(debt.estimatedMonthlyInterest, 80);
+});
