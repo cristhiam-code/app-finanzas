@@ -574,6 +574,21 @@ test("successfully loaded empty credit module does not make monthly totals incom
 });
 
 
+test("monthly plan stops when relational credit obligations cannot be verified", () => {
+  const planContext = {
+    cop: value => String(value),
+    esc: value => String(value),
+    mk: () => "2026-11",
+  };
+  vm.runInNewContext(
+    fs.readFileSync(path.join(__dirname, "../js/features/monthly-plan.js"), "utf8"),
+    planContext,
+  );
+  const html = planContext.planHTML([], 1_000_000, 100_000, { ready: false });
+  assert.match(html, /no se pudieron verificar las cuotas de los créditos nuevos/i);
+  assert.doesNotMatch(html, /Abona a capital solo el excedente disponible/);
+});
+
 test("credit summary combines payable balances and due installments but separates receivables", () => {
   const creditContext = {
     S: {
