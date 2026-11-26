@@ -35,34 +35,45 @@ globalThis.Finance = (() => {
     const rows = allMovements.filter(r => r.date.startsWith(key));
     const creditRows = rows.filter(row => row.source === 'creditTransactions');
     const legacyRows = rows.filter(row => row.source !== 'creditTransactions');
+    const legacyPayments = legacyRows.filter(row => row.source === 'payments');
     const creditFinanceIncome = sumParts(creditRows.filter(row => row.direction === 'income'), 'interest');
     const creditFinanceFeesIncome = sumParts(creditRows.filter(row => row.direction === 'income'), 'fees');
     const creditFinanceExpense = sumParts(creditRows.filter(row => row.direction === 'expense'), 'interest');
     const creditFinanceFeesExpense = sumParts(creditRows.filter(row => row.direction === 'expense'), 'fees');
     const financeIncome = creditFinanceIncome + creditFinanceFeesIncome;
     const financeExpense = creditFinanceExpense + creditFinanceFeesExpense;
-    const incomes = legacyRows.filter(r => r.direction === 'income');
+    const legacyDebtFinanceExpense = sumParts(legacyPayments, 'interest') + sumParts(legacyPayments, 'fees');
+    const ordinaryExpenses = legacyRows.filter(row => row.direction === 'expense' && row.source !== 'payments');
+    const incomes = legacyRows.filter(row => row.direction === 'income');
     const expenses = [
-      ...legacyRows.filter(r => r.direction === 'expense'),
+      ...ordinaryExpenses,
+      ...legacyPayments.filter(row => Number(row.parts?.interest || 0) + Number(row.parts?.fees || 0) > 0)
+        .map(row => ({
+          ...row,
+          uid: `payment-finance:${row.id}`,
+          cat: 'Intereses y cargos de deudas',
+          amount: Number(row.parts.interest || 0) + Number(row.parts.fees || 0),
+        })),
       ...creditRows.filter(row => row.direction === 'expense' && Number(row.parts.interest || 0) + Number(row.parts.fees || 0) > 0)
         .map(row => ({ ...row, uid: `credit-expense:${row.id}`, cat: 'Intereses y cargos de créditos', amount: Number(row.parts.interest || 0) + Number(row.parts.fees || 0) })),
     ];
-    const incoming = sum(rows.filter(r => r.direction === 'income'));
-    const outgoing = sum(rows.filter(r => r.direction === 'expense'));
-    const legacyIncoming = sum(incomes);
-    const legacyOutgoing = sum(legacyRows.filter(r => r.direction === 'expense'));
-    const ownIncome = sum(incomes.filter(i => i.kind !== 'loan')) + financeIncome;
-    const incomeCosts = sum(expenses.filter(e => e.source === 'incomeCost'));
-    // Solo cuenta como deuda pagada el dinero que salió de caja para pagar un crédito por pagar.
-    // Los pagos recibidos de créditos por cobrar son recuperaciones, no deuda pagada.
+    const incoming = sum(rows.filter(row => row.direction === 'income'));
+    const outgoing = sum(rows.filter(row => row.direction === 'expense'));
+    const ownIncome = sum(incomes.filter(item => item.kind !== 'loan')) + financeIncome;
+    const incomeCosts = sum(expenses.filter(item => item.source === 'incomeCost'));
+    // Capital no es gasto: solo intereses y cargos de deudas reducen el resultado.
+    // Los préstamos recibidos tampoco son ingreso propio: aumentan caja y pasivo.
     const creditPayments = sum(creditRows.filter(row => row.transactionType === 'payment' && row.direction === 'expense'));
+    const legacyOrdinaryExpense = sum(ordinaryExpenses);
     return {
       rows, expenses, incomes, incoming, outgoing,
-      result: legacyIncoming - legacyOutgoing + financeIncome - financeExpense,
+      result: ownIncome - legacyOrdinaryExpense - legacyDebtFinanceExpense - financeExpense,
       cashFlow: incoming - outgoing,
       ownIncome,
-      netIncome: ownIncome - incomeCosts - financeExpense,
-      debtPaid: sum(legacyRows.filter(e => e.source === 'payments')) + creditPayments,
+      netIncome: ownIncome - incomeCosts - legacyDebtFinanceExpense - financeExpense,
+      // Pagos de deuda por pagar: incluye capital, intereses y cargos efectivamente pagados.
+      // Recuperaciones de préstamos por cobrar no son deuda pagada.
+      debtPaid: sum(legacyPayments) + creditPayments,
     };
   }
   function validatePayment(p) {
