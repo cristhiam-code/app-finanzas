@@ -2,7 +2,7 @@
 globalThis.Finance = (() => {
   const sum = (rows, key = 'amount') => rows.reduce((total, row) => total + Number(row[key] || 0), 0);
   const sumParts = (rows, key) => rows.reduce((total, row) => total + Number(row.parts?.[key] || 0), 0);
-  const normalized = value => String(value || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().trim();
+  const normalized = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
   const isStandaloneInterest = row => {
     const category = normalized(row.cat || row.category);
     return category === 'interes' || category === 'intereses' ||
