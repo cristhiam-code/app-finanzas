@@ -229,7 +229,9 @@ async function supaDb() {
       if (Object.prototype.hasOwnProperty.call(incoming, "credits")) {
         const credits = incoming.credits;
         if (!credits || typeof credits !== "object" || Array.isArray(credits) ||
-            !["contracts", "installments", "transactions", "allocations"].every(key => Array.isArray(credits[key]))) {
+            !["contracts", "installments", "transactions", "allocations"].every(key => Array.isArray(credits[key])) ||
+            (credits.reversals !== undefined && !Array.isArray(credits.reversals)) ||
+            (credits.deletions !== undefined && !Array.isArray(credits.deletions))) {
           throw Error("La sección de créditos del respaldo está incompleta o no es válida.");
         }
         if (globalThis.Finance?.validateLegacyCreditLinks) {
