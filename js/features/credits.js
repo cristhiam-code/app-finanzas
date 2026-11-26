@@ -77,6 +77,9 @@ globalThis.CreditModule = (() => {
       cashDirection: row.cash_direction,
       allocationMode: row.allocation_mode,
       isAdvance: row.is_advance,
+      isVoided: row.is_voided === true,
+      voidedAt: row.voided_at || null,
+      voidReason: row.void_reason || null,
     }));
     const allocations = data.allocations.map(row => ({
       id: row.id,
@@ -584,7 +587,7 @@ globalThis.CreditModule = (() => {
 
   function currentBalance(credit) {
     const paidPrincipal = S.creditTransactions
-      .filter(row => row.creditId === credit.id && row.transactionType === "payment")
+      .filter(row => row.creditId === credit.id && row.transactionType === "payment" && !row.isVoided)
       .reduce((sum, row) => sum + row.principalAmount, 0);
     return Math.max(0, credit.principal - paidPrincipal);
   }
@@ -634,7 +637,7 @@ globalThis.CreditModule = (() => {
       const scheduledPrincipal = schedule.reduce((sum, row) => sum + Number(row.principalDue || 0), 0);
       const scheduleBalance = Math.max(0, scheduledPrincipal - paidPrincipal);
       const transactionPrincipalPaid = (S.creditTransactions || [])
-        .filter(row => row.creditId === credit.id && row.transactionType === "payment")
+        .filter(row => row.creditId === credit.id && row.transactionType === "payment" && !row.isVoided)
         .reduce((sum, row) => sum + Number(row.principalAmount || 0), 0);
       const rawLedgerBalance = Number(credit.principal || 0) - transactionPrincipalPaid;
       const ledgerBalance = Math.max(0, rawLedgerBalance);
@@ -688,10 +691,11 @@ globalThis.CreditModule = (() => {
     const overdue = states.filter(item => item.state.status === "overdue").length;
     const oldSchedule = S.creditInstallments.filter(row => row.creditId === credit.id && !row.isCurrent).length;
     const displayed = states.length > 12 ? [...states.slice(0, 11), states.at(-1)] : states;
-    const totals = S.creditTransactions.filter(row => row.creditId === credit.id && row.transactionType === "payment");
+    const totals = S.creditTransactions.filter(row => row.creditId === credit.id && row.transactionType === "payment" && !row.isVoided);
+    const voidedTotals = S.creditTransactions.filter(row => row.creditId === credit.id && row.transactionType === "payment" && row.isVoided);
     return `<article class="panel-card credit-card">
       <div class="credit-card-head"><div><span class="credit-direction ${credit.direction}">${credit.direction === "payable" ? "Por pagar" : "Por cobrar"}</span><h3>${esc(credit.name)}</h3><p>${esc(MODES[credit.interestMode].label)} · ${esc(FREQUENCIES[credit.frequency])} · ${credit.installmentCount} ${credit.installmentCount === 1 ? "cuota" : "cuotas"}</p></div><div class="credit-balance"><small>Capital pendiente</small><strong>${cop(balance)}</strong></div></div>
-      <div class="credit-facts"><span>Capital inicial <strong>${cop(credit.principal)}</strong></span><span>${next ? `Próximo vencimiento <strong>${esc(shortDate(next.row.dueDate))} · ${cop(next.state.remainingAmount)}</strong>` : `<strong>Sin saldo de cuotas pendientes</strong>`}</span><span>Pagos registrados <strong>${totals.length}</strong></span>${overdue ? `<span class="credit-overdue">${overdue} cuota(s) vencida(s); no se agregan intereses de mora automáticamente</span>` : ""}</div>
+      <div class="credit-facts"><span>Capital inicial <strong>${cop(credit.principal)}</strong></span><span>${next ? `Próximo vencimiento <strong>${esc(shortDate(next.row.dueDate))} · ${cop(next.state.remainingAmount)}</strong>` : `<strong>Sin saldo de cuotas pendientes</strong>`}</span><span>Pagos registrados <strong>${totals.length}</strong></span>${voidedTotals.length ? `<span>Pagos anulados <strong>${voidedTotals.length}</strong></span>` : ""}${overdue ? `<span class="credit-overdue">${overdue} cuota(s) vencida(s); no se agregan intereses de mora automáticamente</span>` : ""}</div>
       <div class="credit-card-actions">${credit.status === "active" ? `<button class="p s" data-a="creditPayment" data-i="${esc(credit.id)}">Registrar pago</button>` : '<span class="tag g">Liquidado</span>'}<button class="s" type="button" data-credit-schedule="${esc(credit.id)}">Ver cuotas</button></div>
       <details class="credit-schedule" id="credit-schedule-${esc(credit.id)}"><summary>Cronograma y estado de cuotas</summary>
         ${oldSchedule ? `<p class="field-help">${oldSchedule} cuota(s) anterior(es) se conservan para el historial de recálculos.</p>` : ""}
