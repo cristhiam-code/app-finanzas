@@ -78,3 +78,57 @@ test("un pago anulado se conserva en datos pero no aparece como movimiento ni af
   assert.equal(state.payments.length, 2);
   assert.equal(state.payments[0].isVoided, true);
 });
+
+
+test("pago con desglose conocido reduce el resultado solo por intereses y cargos", () => {
+  const state = {
+    debts: [{ id: "d1", name: "Deuda", monthlyInterest: 0 }],
+    payments: [{
+      id: "p1", debtId: "d1", date: "2026-11-12", amount: 100000, type: "mixto",
+      parts: { capital: 70000, interest: 25000, fees: 5000, unclassified: 0 }
+    }],
+    expenses: [], incomes: [], creditContracts: [], creditTransactions: []
+  };
+  const month = Finance.month(state, "2026-11");
+  assert.equal(month.outgoing, 100000);
+  assert.equal(month.cashFlow, -100000);
+  assert.equal(month.result, -30000);
+  assert.equal(month.debtPaid, 100000);
+  assert.equal(month.expenses.length, 1);
+  assert.equal(month.expenses[0].amount, 30000);
+  assert.equal(month.expenses[0].cat, "Intereses y cargos de deudas");
+});
+
+test("un pago de capital puro no se registra como gasto económico", () => {
+  const state = {
+    debts: [{ id: "d1", name: "Deuda", monthlyInterest: 0, installmentAmount: 100000 }],
+    payments: [{
+      id: "p1", debtId: "d1", date: "2026-11-12", amount: 100000, type: "capital",
+      parts: { capital: 100000, interest: 0, fees: 0, unclassified: 0 }
+    }],
+    expenses: [], incomes: [], creditContracts: [], creditTransactions: []
+  };
+  const month = Finance.month(state, "2026-11");
+  assert.equal(month.outgoing, 100000);
+  assert.equal(month.cashFlow, -100000);
+  assert.equal(month.result, 0);
+  assert.equal(month.debtPaid, 100000);
+  assert.equal(month.expenses.length, 0);
+});
+
+test("un pago con desglose no confirmado afecta caja pero no inventa resultado económico", () => {
+  const state = {
+    debts: [{ id: "d1", name: "Deuda", monthlyInterest: 50000 }],
+    payments: [{
+      id: "p1", debtId: "d1", date: "2026-11-12", amount: 80000, type: "sin_desglose",
+      parts: { capital: 0, interest: 0, fees: 0, unclassified: 80000 }
+    }],
+    expenses: [], incomes: [], creditContracts: [], creditTransactions: []
+  };
+  const month = Finance.month(state, "2026-11");
+  assert.equal(month.outgoing, 80000);
+  assert.equal(month.cashFlow, -80000);
+  assert.equal(month.result, 0);
+  assert.equal(month.debtPaid, 80000);
+  assert.equal(month.expenses.length, 0);
+});
