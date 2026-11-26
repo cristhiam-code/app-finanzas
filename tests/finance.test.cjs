@@ -572,3 +572,42 @@ test("successfully loaded empty credit module does not make monthly totals incom
   assert.equal(month.creditDataComplete, true);
   assert.deepEqual(plain(month.completenessNotes), []);
 });
+
+
+test("credit summary combines payable balances and due installments but separates receivables", () => {
+  const creditContext = {
+    S: {
+      creditReady: true,
+      creditError: "",
+      creditContracts: [
+        { id: "payable", direction: "payable", status: "active", principal: 1000 },
+        { id: "receivable", direction: "receivable", status: "active", principal: 500 },
+      ],
+      creditTransactions: [
+        { creditId: "payable", transactionType: "payment", principalAmount: 200 },
+        { creditId: "receivable", transactionType: "payment", principalAmount: 100 },
+      ],
+      creditInstallments: [
+        { id: "due-payable", creditId: "payable", isCurrent: true, dueDate: "2026-11-15", principalDue: 300, interestDue: 50, feesDue: 10 },
+        { id: "due-receivable", creditId: "receivable", isCurrent: true, dueDate: "2026-11-20", principalDue: 100, interestDue: 10, feesDue: 0 },
+      ],
+      creditAllocations: [
+        { installmentId: "due-payable", principal: 100, interest: 20, fees: 0 },
+      ],
+    },
+    A: {},
+    globalThis: null,
+  };
+  creditContext.globalThis = creditContext;
+  vm.runInNewContext(
+    fs.readFileSync(path.join(__dirname, "../js/features/credits.js"), "utf8"),
+    creditContext,
+  );
+  const summary = creditContext.CreditModule.summary("2026-11");
+  assert.equal(summary.payableBalance, 800);
+  assert.equal(summary.receivableBalance, 400);
+  assert.equal(summary.payableDueThisMonth, 240);
+  assert.equal(summary.activePayableCount, 1);
+  assert.equal(summary.activeReceivableCount, 1);
+  assert.equal(summary.verified, true);
+});
