@@ -35,7 +35,7 @@ function expenseForm(existing = null, selectedDebt = false) {
     { k: "mode", l: "¿Qué salida quieres registrar?", opts: [["normal", "Gasto cotidiano"], ["debt", "Pago de deuda"]], v: isPayment ? "debt" : "normal" },
     { k: "date", l: "Fecha", t: "date", v: existing?.date || entryDate() },
     { k: "a", l: "Total pagado (COP)", v: existing?.amount },
-    { k: "cat", l: "Categoría", opts: (S.cats || CATS).map(c => [c, c]), v: existing?.cat || (S.cats || CATS)[0] },
+    { k: "cat", l: "Categoría", opts: (S.cats || CATS).map(c => [c, c]), v: existing?.cat || (S.cats || CATS)[0], help: "Si registras un pago de deuda con intereses desglosados, no vuelvas a registrar esos mismos intereses como gasto separado." },
     { k: "d", l: "¿Qué deuda pagaste?", opts: ds.length ? ds.map(d => [d.id, `${d.name} · saldo ${cop(d.bal)}`]) : [["", "Primero agrega una deuda en Deudas"]], v: currentDebt || ds[0]?.id },
     { k: "allocation", l: "¿Conoces cómo se distribuyó el pago?", opts: [["unknown", "No conozco el desglose"], ["known", "Sí, conozco capital e intereses"]], v: !existing || !hasKnownSplit ? "unknown" : "known", help: "Si no conoces la distribución, NÚCLEO conserva el total sin inventar capital ni intereses." },
     { k: "interest", l: "Del total: intereses (COP)", v: split?.interest || "", help: "Los intereses no reducen lo que debes." },
