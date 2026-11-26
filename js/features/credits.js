@@ -531,12 +531,12 @@ globalThis.CreditModule = (() => {
   function summary(monthKey) {
     const contracts = S.creditContracts || [];
     const active = contracts.filter(credit => credit.status === "active");
-    const payable = active.filter(credit => credit.direction === "payable");
-    const receivable = active.filter(credit => credit.direction === "receivable");
+    const payable = contracts.filter(credit => credit.direction === "payable");
+    const receivable = contracts.filter(credit => credit.direction === "receivable");
     const payableBalance = payable.reduce((sum, credit) => sum + currentBalance(credit), 0);
     const receivableBalance = receivable.reduce((sum, credit) => sum + currentBalance(credit), 0);
     const reconciliationIssues = [];
-    for (const credit of active) {
+    for (const credit of contracts) {
       const schedule = (S.creditInstallments || []).filter(row =>
         row.creditId === credit.id && row.isCurrent
       );
@@ -547,7 +547,7 @@ globalThis.CreditModule = (() => {
       const scheduledPrincipal = schedule.reduce((sum, row) => sum + Number(row.principalDue || 0), 0);
       const scheduleBalance = Math.max(0, scheduledPrincipal - paidPrincipal);
       const ledgerBalance = currentBalance(credit);
-      if (scheduleBalance !== ledgerBalance) {
+      if (scheduleBalance !== ledgerBalance || (credit.status === "settled" && ledgerBalance !== 0)) {
         reconciliationIssues.push(
           `El saldo de capital de “${credit.name || 'crédito'}” no coincide con su cronograma actual.`
         );
@@ -573,8 +573,8 @@ globalThis.CreditModule = (() => {
       payableBalance,
       receivableBalance,
       payableDueThisMonth,
-      activePayableCount: payable.length,
-      activeReceivableCount: receivable.length,
+      activePayableCount: active.filter(credit => credit.direction === "payable").length,
+      activeReceivableCount: active.filter(credit => credit.direction === "receivable").length,
       reconciliationIssues,
       reconciled: reconciliationIssues.length === 0,
       verified: S.creditReady === true && !S.creditError && reconciliationIssues.length === 0,
