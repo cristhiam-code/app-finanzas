@@ -61,3 +61,32 @@ test("legacy debt balance follows capital after a payment is edited or deleted",
   assert.equal(afterDelete.intDue, 50);
   assert.equal(afterDelete.cuDue, 400);
 });
+
+test("voided legacy payments remain in history but do not reduce debt or count interest", () => {
+  context.S.payments = [
+    {
+      id: "voided-payment",
+      debtId: "legacy-debt",
+      date: "2026-11-18",
+      amount: 500,
+      type: "mixto",
+      parts: { capital: 400, interest: 50, fees: 50 },
+      isVoided: true,
+    },
+    {
+      id: "active-payment",
+      debtId: "legacy-debt",
+      date: "2026-11-19",
+      amount: 200,
+      type: "capital",
+    },
+  ];
+
+  const debt = context.calc()[0];
+  assert.equal(debt.cap, 200);
+  assert.equal(debt.int, 0);
+  assert.equal(debt.bal, 800);
+  assert.equal(debt.intDue, 50);
+  assert.equal(context.S.payments.length, 2);
+  assert.equal(context.S.payments[0].isVoided, true);
+});
