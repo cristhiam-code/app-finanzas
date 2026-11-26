@@ -168,6 +168,20 @@ async function supaDb() {
     if (error) throwSupabaseError(error, "No se pudo registrar el pago del crédito.");
     return data;
   }
+  async function replaceCreditPayment(payload) {
+    await sessionUser();
+    const { data, error } = await client.rpc("replace_credit_payment", {
+      p_transaction_id: payload.transactionId,
+      p_payment_date: payload.paymentDate,
+      p_amount: payload.amount,
+      p_manual_allocations: payload.manualAllocations,
+      p_is_advance: payload.isAdvance,
+      p_reason: payload.reason,
+      p_idempotency_key: payload.idempotencyKey,
+    });
+    if (error) throwSupabaseError(error, "No se pudo editar el pago del crédito.");
+    return data;
+  }
   async function exportSnapshot() {
     await refresh();
     const { data, error } = await client.rpc("export_user_snapshot");
@@ -400,6 +414,7 @@ async function supaDb() {
       refresh: readCredits,
       create: createCredit,
       recordPayment: recordCreditPayment,
+      replacePayment: replaceCreditPayment,
     },
     async export() { return exportSnapshot(); },
     async import(text) {
