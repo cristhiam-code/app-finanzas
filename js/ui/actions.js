@@ -311,17 +311,21 @@ A.close = async () => {
   if (k >= mk())
     return alert("Solo se cierran meses pasados. Cuando termine el mes actual, podrás cerrarlo.");
   if ((S.closed || {})[k]) return;
+  const month = Finance.month(S, k);
+  if (!month.economicResultComplete || !month.cashFlowComplete) {
+    const reasons = (month.completenessNotes || []).join(" ");
+    return alert("No se puede cerrar este mes porque la información financiera está incompleta. " +
+      (reasons || "Verifica los pagos y el módulo de créditos antes de cerrar el período."));
+  }
   if (
     !confirm(
       `¿Cerrar ${mLabel(k)}?\n\nQuedará bloqueado: no podrás agregar, editar ni borrar ingresos, gastos o pagos de ese mes. Los movimientos se conservan.`,
     )
   )
     return;
-  const ex = Finance.month(S, k).rows;
   await S.db.doc("settings/closed").update({
-    [k]: { at: today(), gastos: Finance.month(S, k).outgoing, n: ex.length },
+    [k]: { at: today(), gastos: month.outgoing, n: month.rows.length },
   });
-  alert("Mes cerrado ✅");
 };
 A.open = async () => {
   const k = S.viewM || mk();
