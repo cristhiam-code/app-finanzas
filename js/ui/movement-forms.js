@@ -50,6 +50,12 @@ function expenseForm(existing = null, selectedDebt = false) {
     if (v.mode === "debt") {
       const debt = calc().find(d => d.id === v.d);
       if (!debt) throw Error("Selecciona una deuda válida.");
+      const unresolvedOtherPayments = S.payments.some(payment =>
+        payment.debtId === debt.id && payment.id !== existing?.id && !Finance.parts(payment).allocationKnown
+      );
+      if (unresolvedOtherPayments && (!existing || Finance.parts(existing).allocationKnown)) {
+        throw Error("Primero clasifica los pagos históricos sin desglose de esta deuda. No modifiques otros pagos mientras el saldo sea incierto.");
+      }
       if (!existing && debt.balanceProvisional) {
         throw Error("No registres otro pago hasta conciliar el saldo provisional y confirmar cuánto redujeron la deuda los pagos anteriores.");
       }
