@@ -23,24 +23,26 @@ function calc() {
         : 0;
       const bal = Math.max(0, d.initialAmount + cardCharges - balanceReduction),
         act = bal > 0;
+      const balanceType = ["principal_only", "consolidated_includes_interest", "unknown"].includes(d.balanceType) ? d.balanceType : "unknown";
       const monthPayments = p.filter(x => String(x.date || "").startsWith(mkey));
       const intM = monthPayments.reduce((s, x) => s + Finance.parts(x).interest, 0);
       const cuM = monthPayments.reduce((s, x) => s + Finance.parts(x).capital, 0);
       const scheduledInstallmentsThisMonth = typeof window !== "undefined" && window.DebtSchedule && d.firstDueDate
         ? window.DebtSchedule.inMonth(d, mkey).length
         : (d.installmentAmount ? 1 : 0);
-      const installmentDueKnown = unclassifiedPaymentCount === 0;
+      // Un saldo consolidado incluye capital e intereses: installmentAmount no puede tratarse como capital.
+      const consolidatedInstallmentUnclassified = balanceType === "consolidated_includes_interest" && Number(d.installmentAmount || 0) > 0;
+      const installmentDueKnown = unclassifiedPaymentCount === 0 && !consolidatedInstallmentUnclassified;
       const monthBalanceReduction = monthPayments.reduce((sum, payment) => sum + Finance.parts(payment).balanceReduction, 0);
       const monthCardCharges = d.kind === "credit_card"
         ? S.expenses.filter(x => x.paymentMethod === "credit_card" && x.debtId === d.id && String(x.date || "").startsWith(mkey))
             .reduce((sum, x) => sum + Number(x.amount || 0), 0)
         : 0;
       const openingBalanceThisMonth = Math.max(0, bal + monthBalanceReduction - monthCardCharges);
-      const scheduledCapitalThisMonth = Math.min(
+      const scheduledCapitalThisMonth = consolidatedInstallmentUnclassified ? 0 : Math.min(
         Math.max(0, Number(d.installmentAmount || 0) * scheduledInstallmentsThisMonth),
         openingBalanceThisMonth
       );
-      const balanceType = ["principal_only", "consolidated_includes_interest", "unknown"].includes(d.balanceType) ? d.balanceType : "unknown";
       const interestStatus = ["accruing", "frozen", "none", "unknown"].includes(d.interestStatus) ? d.interestStatus : "unknown";
       const interestBase = ["current_principal", "original_principal", "consolidated_balance", "fixed_amount", "unknown"].includes(d.interestBase) ? d.interestBase : "unknown";
       const profileKnown = d.debtProfileVersion === 1 && interestStatus !== "unknown";
@@ -89,7 +91,7 @@ function calc() {
         remainingInstallments,
         scheduledInstallmentsThisMonth,
         scheduledCapitalThisMonth,
-        cuPerInstallment: act && d.installmentAmount ? Math.min(Number(d.installmentAmount), bal) : 0,
+        cuPerInstallment: act && installmentDueKnown && d.installmentAmount ? Math.min(Number(d.installmentAmount), bal) : 0,
         installmentDueKnown,
         estimatedMonthlyInterest,
         rate: d.interestMode === "percentage"
