@@ -40,8 +40,9 @@ function planHTML(ds, prof, gastos, creditData = {}) {
   }
   if (ds.some(debt => debt.act && (debt.balanceProvisional ||
     debt.interestStatus === "unknown" ||
+    debt.installmentDueKnown === false ||
     (debt.interestStatus === "accruing" && debt.interestEstimateKnown === false))))
-    return h + `<p class="notice">No podemos preparar un plan fiable todavía: hay deudas con condiciones de interés o pagos sin confirmar. Confirma cómo se compone cada saldo y qué intereses siguen vigentes antes de recomendar abonos extraordinarios.</p></section>`;
+    return h + `<p class="notice">No podemos preparar un plan fiable todavía: hay deudas con condiciones de interés, composición de cuotas o pagos sin confirmar. Confirma cómo se compone cada saldo y cuál es el valor contractual de sus vencimientos antes de recomendar abonos extraordinarios.</p></section>`;
   if (libre <= 0) return h + `<p class="mu">Con los movimientos registrados no queda margen estimado para nuevas obligaciones. No comprometas dinero que no tienes disponible; revisa tus gastos y vencimientos.</p>${deben.length ? fila("Compromisos pendientes", cop(oblig)) : ""}</section>`;
   h += `<p class="b">1. Prioriza los compromisos del mes</p>` +
     (deben.map(x => fila(x.n + (x.estimated ? " · estimado" : ""), cop(x.m))).join("") || '<p class="mu">No hay cuotas pendientes identificadas para este mes.</p>');
