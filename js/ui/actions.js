@@ -376,6 +376,7 @@ A.admin = () => {
 };
 A.refresh = async () => {
   await S.db.refresh();
+  if (globalThis.CreditModule) await CreditModule.load();
   render();
   alert("Datos actualizados");
 };
