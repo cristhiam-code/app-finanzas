@@ -35,7 +35,7 @@ function expenseForm(existing = null, selectedDebt = false) {
     { k: "a", l: "Valor de la operación (COP)", v: existing?.amount },
     { k: "cat", l: "Categoría", opts: (S.cats || CATS).map(c => [c, c]), v: existing?.cat || (S.cats || CATS)[0] },
     { k: "d", l: "Tarjeta o deuda", opts: ds.length ? ds.map(d => [d.id, `${d.name} · saldo ${cop(d.bal)}`]) : [["", "Primero agrega una deuda"]], v: currentDebt || ds[0]?.id },
-    { k: "interest", l: "Del total: intereses reales cobrados (COP)", v: split ? split.interest : (isPayment ? (ds.find(d => d.id === currentDebt)?.intDue || 0) : ""), help: "Confirma el interés realmente cobrado. Los intereses no reducen el capital." },
+    { k: "interest", l: "Del total: intereses reales cobrados (COP)", v: split ? split.interest : "", help: "Escribe el interés que realmente te cobraron, no el estimado de NÚCLEO. Si no cobraron intereses, escribe 0. Si no conoces el valor, no lo adivines." },
     { k: "fees", l: "Del total: otros cargos (COP)", v: split?.fees || "" },
     { k: "note", l: "Concepto o nota (opcional)", t: "text", v: existing?.note },
   ];
@@ -47,6 +47,7 @@ function expenseForm(existing = null, selectedDebt = false) {
     if (v.mode === "debt") {
       const debt = calc().find(d => d.id === v.d);
       if (!debt) throw Error("Selecciona una deuda válida.");
+      if (String(v.interest ?? "").trim() === "") throw Error("Confirma el interés real cobrado. Si fue cero, escribe 0; no uses una estimación.");
       const interest = num(v.interest), fees = num(v.fees), capital = amount - interest - fees;
       const payment = { debtId: debt.id, date: v.date, amount, type: "mixto", parts: { capital, interest, fees }, note: v.note.trim() };
       Finance.validatePayment(payment);
@@ -109,10 +110,6 @@ function expenseForm(existing = null, selectedDebt = false) {
   }
   $("f").oninput = preview;
   $("field-mode").onchange = preview;
-  $("field-d").onchange = () => {
-    const selected = calc().find(debt => debt.id === $("field-d").value);
-    if (selected && $("field-mode").value === "debt") $("field-interest").value = String(Math.round(selected.intDue || 0));
-    preview();
-  };
+  $("field-d").onchange = preview;
   preview();
 }
