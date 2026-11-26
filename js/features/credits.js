@@ -220,6 +220,7 @@ globalThis.CreditModule = (() => {
       <div class="credit-form-scroll">
         <label for="credit-direction">Tipo de crédito</label>
         <select id="credit-direction" name="direction"><option value="payable">Por pagar · recibo dinero y lo devolveré</option><option value="receivable">Por cobrar · presto dinero y me lo devolverán</option></select>
+        <p class="field-help">Este formulario registra una operación nueva y crea su movimiento de desembolso en caja. No lo uses para volver a registrar una deuda que ya aparece en “Deudas”: ese traslado requiere un proceso separado para conservar el historial y evitar duplicados.</p>
         <label for="credit-name">Nombre o contraparte</label><input id="credit-name" name="name" type="text" maxlength="120" required placeholder="Ej. Crédito vehículo">
         <label for="credit-principal">Capital (COP)</label><input id="credit-principal" name="principal" inputmode="numeric" required placeholder="Ej. 5.000.000">
         <label for="credit-mode">Modalidad de interés</label>
