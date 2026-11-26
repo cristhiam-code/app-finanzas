@@ -134,7 +134,7 @@ test("new credit principal affects cash flow but not income or expenses", () => 
 
 test("percentage interest is estimated from the outstanding principal", () => {
   context.S = {
-    debts: [{ id: "rate-monthly", name: "Crédito", initialAmount: 1000000, interestMode: "percentage", interestRate: 2, interestPeriod: "monthly" }],
+    debts: [{ id: "rate-monthly", name: "Crédito", initialAmount: 1000000, balanceType: "principal_only", interestStatus: "accruing", interestBase: "current_principal", debtProfileVersion: 1, interestMode: "percentage", interestRate: 2, interestPeriod: "monthly" }],
     payments: [], incomes: [], expenses: []
   };
   context.mk = () => "2026-11";
@@ -174,21 +174,62 @@ test("debt balance is marked provisional when legacy payments are unclassified",
 
 test("annual percentage interest is divided by twelve for a monthly estimate", () => {
   context.S = {
-    debts: [{ id: "rate-annual", name: "Crédito anual", initialAmount: 1000000, interestMode: "percentage", interestRate: 24, interestPeriod: "annual" }],
+    debts: [{ id: "rate-annual", name: "Crédito anual", initialAmount: 1000000, balanceType: "principal_only", interestStatus: "accruing", interestBase: "current_principal", debtProfileVersion: 1, interestMode: "percentage", interestRate: 24, interestPeriod: "annual" }],
     payments: [], incomes: [], expenses: []
   };
   const debt = context.calc()[0];
   assert.equal(debt.estimatedMonthlyInterest, 20000);
 });
 
-test("legacy fixed-peso interest remains unchanged", () => {
+test("legacy debt without a confirmed profile does not invent an interest estimate", () => {
   context.S = {
     debts: [{ id: "legacy", name: "Deuda anterior", initialAmount: 1000000, monthlyInterest: 45000 }],
     payments: [], incomes: [], expenses: []
   };
   const debt = context.calc()[0];
+  assert.equal(debt.interestEstimateKnown, false);
+  assert.equal(debt.estimatedMonthlyInterest, 0);
+  assert.equal(debt.intDue, 0);
+});
+
+test("confirmed fixed monthly interest is estimated only with fixed-amount base", () => {
+  context.S = {
+    debts: [{ id: "fixed", name: "Deuda con interés fijo", initialAmount: 1000000,
+      balanceType: "consolidated_includes_interest", interestStatus: "accruing",
+      interestBase: "fixed_amount", debtProfileVersion: 1,
+      interestMode: "fixed", monthlyInterest: 45000 }],
+    payments: [], incomes: [], expenses: []
+  };
+  const debt = context.calc()[0];
+  assert.equal(debt.interestEstimateKnown, true);
   assert.equal(debt.estimatedMonthlyInterest, 45000);
   assert.equal(debt.intDue, 45000);
+});
+
+test("consolidated balance with frozen interest never accrues a new estimate", () => {
+  context.S = {
+    debts: [{ id: "frozen", name: "Saldo consolidado", initialAmount: 580000,
+      balanceType: "consolidated_includes_interest", interestStatus: "frozen",
+      interestBase: "unknown", debtProfileVersion: 1, interestMode: "percentage", interestRate: 10 }],
+    payments: [], incomes: [], expenses: []
+  };
+  const debt = context.calc()[0];
+  assert.equal(debt.interestEstimateKnown, true);
+  assert.equal(debt.estimatedMonthlyInterest, 0);
+  assert.equal(debt.intDue, 0);
+});
+
+test("unknown balance composition prevents percentage interest estimates", () => {
+  context.S = {
+    debts: [{ id: "unknown", name: "Saldo no aclarado", initialAmount: 500000,
+      balanceType: "unknown", interestStatus: "accruing", interestBase: "current_principal",
+      debtProfileVersion: 1, interestMode: "percentage", interestRate: 10 }],
+    payments: [], incomes: [], expenses: []
+  };
+  const debt = context.calc()[0];
+  assert.equal(debt.interestEstimateKnown, false);
+  assert.equal(debt.estimatedMonthlyInterest, 0);
+  assert.equal(debt.intDue, 0);
 });
 
 
