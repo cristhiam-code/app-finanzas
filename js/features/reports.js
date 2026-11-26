@@ -239,12 +239,16 @@ async function exportarExtractoPDF() {
   }
   doc.setFontSize(7);
   doc.text("El capital pagado afecta el flujo de caja, no el resultado. Las compras con tarjeta son gasto, pero no salida de efectivo hasta su pago.", 15, countY + (month.financingInflows > 0 ? 8 : 4.5));
-  if (month.unclassifiedPaymentAmount > 0) {
+  const incompleteNotes = month.completenessNotes || [];
+  const hasIncompleteData = incompleteNotes.length > 0 || month.cashFlowComplete === false;
+  if (hasIncompleteData) {
     doc.setTextColor(170, 78, 53);
-    doc.text("Hay pagos de deudas sin desglose confirmado; el resultado económico es parcial y no atribuye esos pagos a capital o intereses.", 15, countY + (month.financingInflows > 0 ? 12 : 8.5));
+    const note = incompleteNotes.join(" ") || "No se pudieron verificar todos los movimientos del período.";
+    const noteLines = doc.splitTextToSize(note, pageWidth - 30).slice(0, 2);
+    doc.text(noteLines, 15, countY + (month.financingInflows > 0 ? 13 : 9));
   }
 
-  const tableStartY = countY + (month.financingInflows > 0 ? (month.unclassifiedPaymentAmount > 0 ? 17 : 13) : (month.unclassifiedPaymentAmount > 0 ? 13 : 9));
+  const tableStartY = countY + (month.financingInflows > 0 ? 13 : 9) + (hasIncompleteData ? 9 : 0);
   doc.autoTable({
     startY: tableStartY,
     head: [["Fecha", "Categoría", "Descripción", "Tipo", "Monto"]],
