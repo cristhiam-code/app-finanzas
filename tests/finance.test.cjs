@@ -108,6 +108,19 @@ test("monthly totals match when reusing movements across month queries", () => {
   assert.equal(followingMonth.rows.length, 1);
 });
 
+test("monthly financial totals remain provisional until relational credits are loaded", () => {
+  const loadingState = {
+    db: {}, debts: [], payments: [], incomes: [], expenses: [],
+    creditReady: undefined, creditContracts: undefined,
+  };
+  const loadingMonth = Finance.month(loadingState, "2026-06");
+  assert.equal(loadingMonth.economicResultComplete, false);
+  assert.equal(loadingMonth.cashFlowComplete, false);
+  const loadedMonth = Finance.month({ ...loadingState, creditReady: true, creditContracts: [], creditTransactions: [] }, "2026-06");
+  assert.equal(loadedMonth.economicResultComplete, true);
+  assert.equal(loadedMonth.cashFlowComplete, true);
+});
+
 test("voided credit payments are excluded from the movement ledger and monthly totals", () => {
   const monthState = {
     debts: [], incomes: [], expenses: [], payments: [],
