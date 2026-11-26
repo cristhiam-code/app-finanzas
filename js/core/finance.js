@@ -2,16 +2,35 @@
 globalThis.Finance = (() => {
   const sum = (rows, key = 'amount') => rows.reduce((total, row) => total + Number(row[key] || 0), 0);
   const sumParts = (rows, key) => rows.reduce((total, row) => total + Number(row.parts?.[key] || 0), 0);
-  function parts(payment) {
-    if (payment.parts) return payment.parts;
-    return { capital: payment.type === 'interes' ? 0 : Number(payment.amount || 0), interest: payment.type === 'interes' ? Number(payment.amount || 0) : 0, fees: 0 };
+  // Los pagos históricos sin desglose no se convierten automáticamente en capital.
+  // Solo se infiere capital para cuotas de deudas documentadas sin interés.
+  function parts(payment, debt) {
+    const amount = Number(payment.amount || 0);
+    if (payment.parts) {
+      const known = {
+        capital: Number(payment.parts.capital || 0),
+        interest: Number(payment.parts.interest || 0),
+        fees: Number(payment.parts.fees || 0),
+      };
+      known.unclassified = Number(payment.parts.unclassified ??
+        Math.max(0, amount - known.capital - known.interest - known.fees));
+      return known;
+    }
+    if (payment.type === 'interes') return { capital: 0, interest: amount, fees: 0, unclassified: 0 };
+    if (payment.type === 'capital') return { capital: amount, interest: 0, fees: 0, unclassified: 0 };
+    if (payment.type === 'cuota' && debt &&
+        Number(debt.monthlyInterest || 0) === 0 &&
+        Number(debt.installmentAmount || 0) > 0) {
+      return { capital: amount, interest: 0, fees: 0, unclassified: 0 };
+    }
+    return { capital: 0, interest: 0, fees: 0, unclassified: amount };
   }
   function movements(state) {
     const debtName = id => state.debts.find(d => d.id === id)?.name || 'Deuda archivada';
     const creditName = id => state.creditContracts?.find(credit => credit.id === id)?.name || 'Crédito archivado';
     return [
       ...state.expenses.map(e => ({ ...e, uid: `expense:${e.id}`, title: e.note || e.cat, direction: 'expense', source: 'expenses', action: 'editExp', deleteAction: 'delExp' })),
-      ...state.payments.map(p => ({ ...p, uid: `payment:${p.id}`, title: debtName(p.debtId), cat: 'Pagos de deudas', direction: 'expense', source: 'payments', action: 'editPay', deleteAction: 'delPay', parts: parts(p) })),
+      ...state.payments.map(p => ({ ...p, uid: `payment:${p.id}`, title: debtName(p.debtId), cat: 'Pagos de deudas', direction: 'expense', source: 'payments', action: 'editPay', deleteAction: 'delPay', parts: parts(p, state.debts.find(d => d.id === p.debtId)) })),
       ...state.incomes.map(i => ({ ...i, uid: `income:${i.id}`, title: i.source, cat: i.kind === 'loan' ? 'Préstamo recibido' : 'Ingreso', amount: Number(i.gross || 0), direction: 'income', source: 'incomes', action: 'editInc', deleteAction: 'delInc' })),
       ...state.incomes.filter(i => Number(i.cost) > 0).map(i => ({ ...i, uid: `cost:${i.id}`, title: `Costo · ${i.source}`, cat: 'Costos de ingresos', amount: Number(i.cost), direction: 'expense', source: 'incomeCost', action: 'editInc', deleteAction: null })),
       ...(state.creditTransactions || []).filter(transaction => !transaction.isVoided).map(transaction => ({
@@ -79,8 +98,8 @@ globalThis.Finance = (() => {
   function validatePayment(p) {
     const split = parts(p);
     if (!Number.isSafeInteger(p.amount) || p.amount <= 0) throw Error('El valor debe ser un número positivo en pesos.');
-    if (Object.values(split).some(v => !Number.isSafeInteger(v) || v < 0) || !['capital', 'interest', 'fees'].every(k => Number.isSafeInteger(split[k])) || split.capital + split.interest + split.fees !== p.amount)
-      throw Error('Capital, intereses y cargos deben sumar exactamente el total pagado.');
+    if (Object.values(split).some(v => !Number.isSafeInteger(v) || v < 0) || !['capital', 'interest', 'fees', 'unclassified'].every(k => Number.isSafeInteger(split[k])) || split.capital + split.interest + split.fees + split.unclassified !== p.amount)
+      throw Error('Capital, intereses, cargos y valor sin desglose deben sumar exactamente el total pagado.');
   }
   return { sum, parts, movements, month, validatePayment };
 })();
