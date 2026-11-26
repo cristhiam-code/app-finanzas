@@ -14,7 +14,7 @@ A.settings = () => {
       ["refresh", "↻", "Actualizar datos", "Sincroniza la información de tu cuenta"],
     ]},
     { title: "AYUDA Y CUENTA", rows: [
-      ["profileEdit", "●", "Información personal", "Consulta y actualiza tu nombre"],
+      ["profileEdit", "●", "Información personal", "Administra tus datos de identificación y contacto"],
       ["help", "?", "Centro de ayuda", "Consulta cómo funciona cada módulo"],
       ...(S.isAdmin ? [["admin", "⌘", "Administración", "Herramientas de administración"]] : []),
       ["out", "↪", "Cerrar sesión", "Salir de tu cuenta en este dispositivo"],
