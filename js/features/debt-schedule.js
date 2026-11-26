@@ -11,7 +11,7 @@
   const addDays = (date, days) => { const next = new Date(date); next.setDate(next.getDate()+days); return next; };
   const monthDate = (year, month, day) => new Date(year, month, Math.min(day, new Date(year, month+1, 0).getDate()));
   function inMonth(debt, monthKey) {
-    if (!/^\\d{4}-\\d{2}$/.test(String(monthKey || ""))) return [];
+    if (!/^\d{4}-\d{2}$/.test(String(monthKey || ""))) return [];
     const [year, month] = monthKey.split("-").map(Number);
     if (month < 1 || month > 12) return [];
     const first = new Date(year, month - 1, 1);
