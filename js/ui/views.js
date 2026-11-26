@@ -138,7 +138,7 @@ function expenseCategoriesHTML(expenses, total) {
 }
 function moneyHTML() {
   const month = Finance.month(S, S.viewM || mk());
-  const categories = [...new Set([...(S.cats || CATS), 'Pagos de deudas', 'Costos de ingresos', ...month.expenses.map(e => e.cat), ...Object.keys(S.budget || {})])];
+  const categories = [...new Set([...(S.cats || CATS), 'Costos de ingresos', ...month.expenses.map(e => e.cat), ...Object.keys(S.budget || {})])];
   const rows = categories.map(c => {
     const spent = Finance.sum(month.expenses.filter(e => e.cat === c)), limit = S.budget?.[c] || 0;
     return { active: !!limit || spent > 0, html: `<article class="budget-row"><div class="row"><strong>${esc(c)}</strong><span>${cop(spent)}${limit ? ` <small>de ${cop(limit)}</small>` : ''}</span></div>${limit ? `<div class="bar"><i style="width:${Math.min(100, spent / limit * 100)}%;${spent > limit ? 'background:var(--rd)' : ''}"></i></div><small class="${spent > limit ? 'bad' : 'mu'}">${spent > limit ? `Excedido en ${cop(spent - limit)}` : `Quedan ${cop(limit - spent)}`}</small>` : ''}</article>` };
@@ -146,7 +146,7 @@ function moneyHTML() {
   const activeRows = rows.filter(row => row.active).map(row => row.html).join('');
   const inactiveRows = rows.filter(row => !row.active).map(row => row.html).join('');
   const inactiveCount = rows.length - rows.filter(row => row.active).length;
-  return `<section class="panel-card"><div class="panel-heading"><div><span class="eyebrow">PRESUPUESTO</span><h2>Presupuesto mensual</h2><p>Los limites se repiten cada mes.</p></div><button class="p" data-a="budget">Definir límites</button></div>${month.cashFlowComplete === false ? '<p class="notice">Presupuesto provisional: no se pudieron verificar todos los movimientos del módulo de créditos.</p>' : ''}<div class="budget-list">${activeRows}</div>${inactiveCount ? `<details class="budget-more"><summary>Sin limite ni gastos (${inactiveCount})</summary><div class="budget-list">${inactiveRows}</div></details>` : ''}<div class="panel-note">Salidas del mes: <strong>${cop(month.outgoing)}</strong></div><button class="s" data-a="cats">Administrar categorías cotidianas</button></section>`;
+  return `<section class="panel-card"><div class="panel-heading"><div><span class="eyebrow">PRESUPUESTO</span><h2>Presupuesto mensual</h2><p>Los limites se repiten cada mes.</p></div><button class="p" data-a="budget">Definir límites</button></div>${month.cashFlowComplete === false ? '<p class="notice">Presupuesto provisional: no se pudieron verificar todos los movimientos del módulo de créditos.</p>' : ''}<div class="budget-list">${activeRows}</div>${inactiveCount ? `<details class="budget-more"><summary>Sin limite ni gastos (${inactiveCount})</summary><div class="budget-list">${inactiveRows}</div></details>` : ''}<div class="panel-note">Salidas totales de caja: <strong>${cop(month.outgoing)}</strong></div><div class="panel-note">Abonos a capital (no son gasto económico): <strong>${cop(month.debtPrincipalPaid)}</strong></div>${month.creditPrincipalLent ? `<div class="panel-note">Préstamos entregados a terceros (activo, no gasto): <strong>${cop(month.creditPrincipalLent)}</strong></div>` : ''}${month.creditPrincipalRecovered ? `<div class="panel-note">Capital recuperado de préstamos (no ingreso): <strong>${cop(month.creditPrincipalRecovered)}</strong></div>` : ''}<button class="s" data-a="cats">Administrar categorías cotidianas</button></section>`;
 }
 function goalHTML(month) {
   const percent = S.goal ? Math.max(0, Math.min(100, month.netIncome / S.goal * 100)) : 0;
