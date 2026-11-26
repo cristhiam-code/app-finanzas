@@ -796,3 +796,43 @@ test("editing and deleting a legacy payment recalculates cash, capital, interest
   assert.equal(month.debtFeesPaid, 0);
   assert.equal(month.economicResult, 0);
 });
+
+
+test("credit summary refuses verification when legacy debt linkage is one-sided", () => {
+  const creditContext = {
+    S: {
+      creditReady: true,
+      creditError: "",
+      debts: [{ id: "legacy", linkedCreditId: "another-credit" }],
+      creditContracts: [{
+        id: "credit", direction: "payable", status: "active",
+        principal: 1000, sourceLegacyDebtId: "legacy", name: "Crédito migrado",
+      }],
+      creditTransactions: [],
+      creditInstallments: [{
+        id: "current", creditId: "credit", isCurrent: true,
+        dueDate: "2026-11-30", principalDue: 1000, interestDue: 0, feesDue: 0,
+      }],
+      creditAllocations: [],
+    },
+    Finance: {
+      validateLegacyCreditLinks(debts, contracts) {
+        if (debts.legacy?.linkedCreditId !== contracts[0]?.id) {
+          throw Error("El respaldo contiene un vínculo de deuda y crédito incompleto o contradictorio.");
+        }
+        return true;
+      },
+    },
+    A: {},
+    globalThis: null,
+  };
+  creditContext.globalThis = creditContext;
+  vm.runInNewContext(
+    fs.readFileSync(path.join(__dirname, "../js/features/credits.js"), "utf8"),
+    creditContext,
+  );
+  const summary = creditContext.CreditModule.summary("2026-11");
+  assert.equal(summary.reconciled, false);
+  assert.equal(summary.verified, false);
+  assert.ok(summary.reconciliationIssues[0].includes("incompleto"));
+});
