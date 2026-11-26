@@ -44,3 +44,17 @@ test("monthly plan warns when credit installments could not be verified", () => 
   const html = context.planHTML([], 1_000_000, 0, { ready: false, month: "2026-11" });
   assert.match(html, /No pudimos verificar las cuotas/);
 });
+
+
+test("monthly plan clarifies that net monthly flow is not total available cash", () => {
+  const html = context.planHTML([], 500_000, 650_000, {
+    month: "2026-11",
+    ready: true,
+    contracts: [],
+    installments: [],
+    allocations: [],
+  });
+  assert.match(html, /Flujo neto registrado del mes: -150000/);
+  assert.match(html, /No representa el saldo total de tus cuentas/);
+  assert.match(html, /no deja un valor positivo para nuevas asignaciones/);
+});
