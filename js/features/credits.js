@@ -589,6 +589,24 @@ globalThis.CreditModule = (() => {
     return Math.max(0, credit.principal - paidPrincipal);
   }
 
+  function legacyMigrationEligibility(debt, balance) {
+    const reject = reason => ({ eligible: false, reason });
+    if (!debt || !balance) return reject("No se pudo verificar la deuda tradicional.");
+    if (debt.linkedCreditId) return reject("Esta deuda ya está vinculada a un crédito.");
+    if (debt.kind !== "loan") return reject("Solo se pueden trasladar préstamos tradicionales, no tarjetas de crédito.");
+    if (debt.balanceType !== "principal_only") return reject("El saldo debe representar únicamente capital.");
+    if (debt.interestStatus !== "none" || Number(debt.interestRate || 0) > 0 || Number(debt.monthlyInterest || 0) > 0) {
+      return reject("La deuda debe tener intereses confirmados como inexistentes para trasladarla sin alterar su composición.");
+    }
+    if (balance.act !== true || !Number.isSafeInteger(Number(balance.bal)) || Number(balance.bal) <= 0) {
+      return reject("La deuda debe estar activa y tener un saldo positivo confirmado.");
+    }
+    if (balance.balanceProvisional || Number(balance.unclassifiedPaymentCount || 0) > 0) {
+      return reject("El saldo no está conciliado: hay pagos sin desglose o una composición pendiente de confirmar.");
+    }
+    return { eligible: true, reason: "Deuda tradicional conciliada y apta para traslado." };
+  }
+
   function summary(monthKey) {
     const contracts = S.creditContracts || [];
     const active = contracts.filter(credit => credit.status === "active");
@@ -690,7 +708,7 @@ globalThis.CreditModule = (() => {
     </section>`;
   }
 
-  return Object.freeze({ load, normalizeData, openCreate, openPayment, summary, html });
+  return Object.freeze({ load, normalizeData, openCreate, openPayment, legacyMigrationEligibility, summary, html });
 })();
 
 A.creditCreate = () => CreditModule.openCreate();
