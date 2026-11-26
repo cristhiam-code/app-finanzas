@@ -10,24 +10,33 @@ globalThis.Finance = (() => {
   };
 
   function parts(payment) {
-    const keys = ['capital', 'interest', 'fees'];
+    const valid = value => value !== null && value !== '' && Number.isSafeInteger(Number(value)) && Number(value) >= 0;
+    const amount = Number(payment.amount || 0);
+    if (payment.parts && typeof payment.parts.allocationKnown === 'boolean') return payment.parts;
+    const hasBalanceReduction = Object.prototype.hasOwnProperty.call(payment, 'balanceReduction') && valid(payment.balanceReduction) && Number(payment.balanceReduction) <= amount;
+    const balanceReduction = hasBalanceReduction ? Number(payment.balanceReduction) : 0;
+    if (payment.allocationMode === 'unknown') {
+      return { capital: 0, interest: 0, fees: 0, balanceReduction, balanceReductionKnown: hasBalanceReduction, allocationKnown: false };
+    }
+    if (payment.allocationMode === 'consolidated_balance') {
+      const split = payment.parts || {};
+      const complete = hasBalanceReduction && valid(split.interest) && valid(split.fees) &&
+        balanceReduction + Number(split.interest) + Number(split.fees) === amount;
+      return complete
+        ? { capital: 0, interest: Number(split.interest), fees: Number(split.fees), balanceReduction, balanceReductionKnown: true, allocationKnown: true }
+        : { capital: 0, interest: 0, fees: 0, balanceReduction, balanceReductionKnown: hasBalanceReduction, allocationKnown: false };
+    }
     if (payment.parts) {
       const split = payment.parts;
-      const complete = keys.every(key => Object.prototype.hasOwnProperty.call(split, key) &&
-        split[key] !== null && split[key] !== '' &&
-        Number.isSafeInteger(Number(split[key])) && Number(split[key]) >= 0) &&
-        keys.reduce((total, key) => total + Number(split[key]), 0) === Number(payment.amount);
+      const complete = ['capital', 'interest', 'fees'].every(key => Object.prototype.hasOwnProperty.call(split, key) && valid(split[key])) &&
+        ['capital', 'interest', 'fees'].reduce((total, key) => total + Number(split[key]), 0) === amount;
       return complete
-        ? { capital: Number(split.capital), interest: Number(split.interest), fees: Number(split.fees), allocationKnown: true }
-        : { capital: 0, interest: 0, fees: 0, allocationKnown: false };
+        ? { capital: Number(split.capital), interest: Number(split.interest), fees: Number(split.fees), balanceReduction: Number(split.capital), balanceReductionKnown: true, allocationKnown: true }
+        : { capital: 0, interest: 0, fees: 0, balanceReduction, balanceReductionKnown: hasBalanceReduction, allocationKnown: false };
     }
-    if (payment.type === 'interes') {
-      return { capital: 0, interest: Number(payment.amount || 0), fees: 0, allocationKnown: true };
-    }
-    if (payment.type === 'capital') {
-      return { capital: Number(payment.amount || 0), interest: 0, fees: 0, allocationKnown: true };
-    }
-    return { capital: 0, interest: 0, fees: 0, allocationKnown: false };
+    if (payment.type === 'interes') return { capital: 0, interest: amount, fees: 0, balanceReduction: 0, balanceReductionKnown: true, allocationKnown: true };
+    if (payment.type === 'capital') return { capital: amount, interest: 0, fees: 0, balanceReduction: amount, balanceReductionKnown: true, allocationKnown: true };
+    return { capital: 0, interest: 0, fees: 0, balanceReduction, balanceReductionKnown: hasBalanceReduction, allocationKnown: false };
   }
 
   function movements(state) {
@@ -77,7 +86,11 @@ globalThis.Finance = (() => {
     const creditPayments = sum(creditRows.filter(row => row.transactionType === 'payment' && row.direction === 'expense'));
 
     const unclassifiedPayments = payments.filter(payment => !parts(payment).allocationKnown);
-    const unclassifiedPaymentAmount = sum(unclassifiedPayments);
+    const unclassifiedPaymentAmount = unclassifiedPayments.reduce((total, payment) => {
+      const split = parts(payment);
+      return total + Math.max(0, Number(payment.amount || 0) - (split.balanceReductionKnown ? split.balanceReduction : 0));
+    }, 0);
+    const debtBalanceReduction = payments.reduce((total, payment) => total + parts(payment).balanceReduction, 0);
     const debtPrincipalPaid = payments.reduce((total, payment) => total + parts(payment).capital, 0);
     const legacyInterestPaid = payments.reduce((total, payment) => total + parts(payment).interest, 0);
     const legacyFeesPaid = payments.reduce((total, payment) => total + parts(payment).fees, 0);
@@ -95,7 +108,7 @@ globalThis.Finance = (() => {
     const cardPurchases = sum(ordinaryExpenseRows.filter(e => e.paymentMethod === 'credit_card'));
     const cashOrdinaryExpenses = ordinaryExpenses - cardPurchases;
     const totalInterestPaid = interestPaid + standaloneInterestPaid;
-    const outgoing = cashOrdinaryExpenses + debtPrincipalPaid + creditPrincipalPaid + creditPrincipalLent + totalInterestPaid + debtFeesPaid + unclassifiedPaymentAmount;
+    const outgoing = cashOrdinaryExpenses + debtBalanceReduction + creditPrincipalPaid + creditPrincipalLent + totalInterestPaid + debtFeesPaid + unclassifiedPaymentAmount;
     const economicExpenses = ordinaryExpenses + totalInterestPaid + debtFeesPaid;
     const economicResult = ownIncome - economicExpenses;
     const incomeCosts = sum(legacyExpenses.filter(e => e.source === 'incomeCost'));
@@ -128,11 +141,12 @@ globalThis.Finance = (() => {
       rows, expenses, incomes, incoming, outgoing, cardPurchases, cashOrdinaryExpenses,
       result: economicResult, ownIncome, financingInflows, ordinaryExpenses,
       debtPrincipalPaid: debtPrincipalPaid + creditPrincipalPaid,
+      debtBalanceReduction: debtBalanceReduction + creditPrincipalPaid,
       creditPrincipalLent, creditPrincipalRecovered, creditPrincipalDisbursed,
       interestPaid: totalInterestPaid, embeddedInterestPaid: interestPaid, standaloneInterestPaid,
       debtFeesPaid, economicExpenses, economicResult,
       unclassifiedPaymentAmount, unclassifiedPaymentCount: unclassifiedPayments.length,
-      economicResultComplete: unclassifiedPaymentAmount === 0,
+      economicResultComplete: unclassifiedPayments.length === 0,
       cashInflow: incoming, cashOutflow: outgoing, cashFlow: incoming - outgoing, cashFlowChange: incoming - outgoing,
       netIncome: ownIncome - incomeCosts,
       debtPaid: sum(payments) + creditPayments,
@@ -143,8 +157,11 @@ globalThis.Finance = (() => {
   function validatePayment(p) {
     const split = parts(p);
     if (!Number.isSafeInteger(p.amount) || p.amount <= 0) throw Error('El valor debe ser un número positivo en pesos.');
-    if (!split.allocationKnown || ['capital', 'interest', 'fees'].some(key => !Number.isSafeInteger(split[key]) || split[key] < 0) || split.capital + split.interest + split.fees !== p.amount)
-      throw Error('Capital, intereses y cargos deben sumar exactamente el total pagado.');
+    if (!split.allocationKnown || !split.balanceReductionKnown || ['capital', 'interest', 'fees', 'balanceReduction'].some(key => !Number.isSafeInteger(split[key]) || split[key] < 0) ||
+      (p.allocationMode === 'consolidated_balance'
+        ? split.balanceReduction + split.interest + split.fees !== p.amount
+        : split.capital + split.interest + split.fees !== p.amount))
+      throw Error('La reducción del saldo, los intereses y los cargos deben sumar exactamente el total pagado.');
   }
 
   return { sum, parts, movements, month, validatePayment };
