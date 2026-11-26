@@ -6,7 +6,9 @@ function calc() {
     .map((d) => {
       const p = S.payments.filter((x) => x.debtId === d.id),
         cap = p.reduce((s, x) => s + Finance.parts(x).capital, 0),
-        int = p.reduce((s, x) => s + Finance.parts(x).interest, 0);
+        int = p.reduce((s, x) => s + Finance.parts(x).interest, 0),
+        unclassifiedPaymentAmount = p.filter(x => !Finance.parts(x).allocationKnown)
+          .reduce((total, x) => total + Number(x.amount || 0), 0);
       const cardCharges = d.kind === "credit_card"
         ? S.expenses.filter(x => x.paymentMethod === "credit_card" && x.debtId === d.id).reduce((s, x) => s + Number(x.amount || 0), 0)
         : 0;
@@ -34,6 +36,8 @@ function calc() {
         ...d,
         cap,
         int,
+        unclassifiedPaymentAmount,
+        balanceProvisional: unclassifiedPaymentAmount > 0,
         bal,
         act,
         intDue,
