@@ -216,7 +216,7 @@ const A = {
   delPay: async id => {
     const payment = S.payments.find(p => p.id === id);
     checkOpen(payment.date);
-    if (confirm("¿Eliminar este gasto y devolver su capital al saldo de la deuda?")) await S.db.doc("payments/" + id).delete();
+    if (confirm("¿Eliminar este pago? Se recalcularán el saldo de la deuda, la caja y los resultados del período. El movimiento dejará de aparecer en el historial.")) await S.db.doc("payments/" + id).delete();
   },
   addInc: () => incomeForm(),
   editInc: id => incomeForm(S.incomes.find(i => i.id === id)),
