@@ -351,7 +351,7 @@ A.exportDebtPdf = async () => {
     const creditBalanceFor = credit => Math.max(0, Number(credit.principal || 0) -
       creditPayments.filter(transaction => transaction.creditId === credit.id)
         .reduce((sum, transaction) => sum + Number(transaction.principalAmount || 0), 0));
-    const creditDataVerified = S.creditReady === true && !S.creditError;
+    const creditDataVerified = S.creditReady === true && !S.creditError && !S.creditIntegrityError;
     const creditName = id => S.creditContracts?.find(credit => credit.id === id)?.name || "Crédito archivado";
     const doc = new JsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
     const width = doc.internal.pageSize.getWidth();
