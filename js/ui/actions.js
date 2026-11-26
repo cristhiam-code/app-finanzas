@@ -312,10 +312,12 @@ A.close = async () => {
     return alert("Solo se cierran meses pasados. Cuando termine el mes actual, podrás cerrarlo.");
   if ((S.closed || {})[k]) return;
   const month = Finance.month(S, k);
-  if (!month.economicResultComplete || !month.cashFlowComplete) {
+  const provisionalDebt = typeof calc === "function" && calc().some(debt => debt.balanceProvisional);
+  if (!month.economicResultComplete || !month.cashFlowComplete || provisionalDebt) {
     const reasons = (month.completenessNotes || []).join(" ");
+    const debtReason = provisionalDebt ? " Hay saldos de deuda provisionales o pagos que superan el saldo registrado." : "";
     return alert("No se puede cerrar este mes porque la información financiera está incompleta. " +
-      (reasons || "Verifica los pagos y el módulo de créditos antes de cerrar el período."));
+      (reasons || "Verifica los pagos y el módulo de créditos antes de cerrar el período.") + debtReason);
   }
   if (
     !confirm(
