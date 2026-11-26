@@ -11,6 +11,7 @@ vm.runInNewContext(
   context,
 );
 const Finance = context.Finance;
+const plain = value => JSON.parse(JSON.stringify(value));
 context.window = context;
 vm.runInNewContext(
   fs.readFileSync(path.join(__dirname, "../js/features/debt-schedule.js"), "utf8"),
