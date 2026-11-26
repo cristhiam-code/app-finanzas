@@ -26,7 +26,7 @@ function calc() {
       const monthPayments = p.filter(x => String(x.date || "").startsWith(mkey));
       const intM = monthPayments.reduce((s, x) => s + Finance.parts(x).interest, 0);
       const cuM = monthPayments.reduce((s, x) => s + Finance.parts(x).capital, 0);
-      const scheduledInstallmentsThisMonth = window.DebtSchedule && d.firstDueDate
+      const scheduledInstallmentsThisMonth = typeof window !== "undefined" && window.DebtSchedule && d.firstDueDate
         ? window.DebtSchedule.inMonth(d, mkey).length
         : (d.installmentAmount ? 1 : 0);
       const installmentDueKnown = unclassifiedPaymentCount === 0;
