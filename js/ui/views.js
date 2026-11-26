@@ -102,7 +102,7 @@ function expenseTrendHTML(movements) {
   const key = S.viewM || mk(), [year, month] = key.split('-').map(Number);
   const months = Array.from({ length: 6 }, (_, i) => { const d = new Date(year, month - 6 + i, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; });
   const values = months.map(k => Finance.month(S, k, movements).outgoing), max = Math.max(...values, 1);
-  return `<article class="panel-card chart-card"><div class="panel-heading"><div><h2>Cómo cambian tus salidas</h2><p>Últimos 6 meses</p></div></div><div class="bar-chart" role="img" aria-label="${esc(months.map((k, i) => `${mLabel(k)}: ${cop(values[i])}`).join('; '))}">${values.map((value, i) => `<div class="bar-column"><span class="bar-value" title="${cop(value)}">${compactCop(value)}</span><div class="bar-track"><i style="height:${(value === 0 ? 0 : Math.max(1, value / max * 100))}%"></i></div><small>${esc(MESES[Number(months[i].slice(5)) - 1].slice(0, 3))}</small></div>`).join('')}</div></article>`;
+  return `<article class="panel-card chart-card"><div class="panel-heading"><div><h2>Cómo cambian tus salidas</h2><p>Últimos 6 meses · incluye abonos de capital y otras salidas de caja</p></div></div><div class="bar-chart" role="img" aria-label="${esc(months.map((k, i) => `${mLabel(k)}: ${cop(values[i])}`).join('; '))}">${values.map((value, i) => `<div class="bar-column"><span class="bar-value" title="${cop(value)}">${compactCop(value)}</span><div class="bar-track"><i style="height:${(value === 0 ? 0 : Math.max(1, value / max * 100))}%"></i></div><small>${esc(MESES[Number(months[i].slice(5)) - 1].slice(0, 3))}</small></div>`).join('')}</div></article>`;
 }
 function expenseCategoriesHTML(expenses, total) {
   const palette = ['#1746A2', '#2875D0', '#48A6E8', '#153B70', '#659BCB', '#80BFE8', '#526E99', '#A4BCD5', '#365782', '#C1D2E5'];
@@ -121,7 +121,7 @@ function moneyHTML() {
   const activeRows = rows.filter(row => row.active).map(row => row.html).join('');
   const inactiveRows = rows.filter(row => !row.active).map(row => row.html).join('');
   const inactiveCount = rows.length - rows.filter(row => row.active).length;
-  return `<section class="panel-card"><div class="panel-heading"><div><span class="eyebrow">PRESUPUESTO</span><h2>Presupuesto mensual</h2><p>Los limites se repiten cada mes.</p></div><button class="p" data-a="budget">Definir límites</button></div><div class="budget-list">${activeRows}</div>${inactiveCount ? `<details class="budget-more"><summary>Sin limite ni gastos (${inactiveCount})</summary><div class="budget-list">${inactiveRows}</div></details>` : ''}<div class="panel-note">Salidas del mes: <strong>${cop(month.outgoing)}</strong></div><button class="s" data-a="cats">Administrar categorías cotidianas</button></section>`;
+  return `<section class="panel-card"><div class="panel-heading"><div><span class="eyebrow">PRESUPUESTO</span><h2>Presupuesto mensual</h2><p>Los limites se repiten cada mes.</p></div><button class="p" data-a="budget">Definir límites</button></div><div class="budget-list">${activeRows}</div>${inactiveCount ? `<details class="budget-more"><summary>Sin limite ni gastos (${inactiveCount})</summary><div class="budget-list">${inactiveRows}</div></details>` : ''}<div class="panel-note">Salidas de caja del mes (incluye capital de deudas): <strong>${cop(month.outgoing)}</strong></div><button class="s" data-a="cats">Administrar categorías cotidianas</button></section>`;
 }
 function goalHTML(month) {
   const percent = S.goal ? Math.max(0, Math.min(100, month.netIncome / S.goal * 100)) : 0;
