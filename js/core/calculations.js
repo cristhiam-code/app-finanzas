@@ -30,9 +30,15 @@ function calc() {
         ? window.DebtSchedule.inMonth(d, mkey).length
         : (d.installmentAmount ? 1 : 0);
       const installmentDueKnown = unclassifiedPaymentCount === 0;
+      const monthBalanceReduction = monthPayments.reduce((sum, payment) => sum + Finance.parts(payment).balanceReduction, 0);
+      const monthCardCharges = d.kind === "credit_card"
+        ? S.expenses.filter(x => x.paymentMethod === "credit_card" && x.debtId === d.id && String(x.date || "").startsWith(mkey))
+            .reduce((sum, x) => sum + Number(x.amount || 0), 0)
+        : 0;
+      const openingBalanceThisMonth = Math.max(0, bal + monthBalanceReduction - monthCardCharges);
       const scheduledCapitalThisMonth = Math.min(
         Math.max(0, Number(d.installmentAmount || 0) * scheduledInstallmentsThisMonth),
-        bal
+        openingBalanceThisMonth
       );
       const balanceType = ["principal_only", "consolidated_includes_interest", "unknown"].includes(d.balanceType) ? d.balanceType : "unknown";
       const interestStatus = ["accruing", "frozen", "none", "unknown"].includes(d.interestStatus) ? d.interestStatus : "unknown";
