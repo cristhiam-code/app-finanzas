@@ -48,14 +48,14 @@ globalThis.Finance = (() => {
     for (const credit of creditRows) {
       const sourceId = credit.sourceLegacyDebtId || credit.source_legacy_debt_id || null;
       if (!sourceId) continue;
-      const debt = debtRecords[sourceId];
-      if (credit.direction !== 'payable' || !debt || debt.linkedCreditId !== credit.id) {
-        throw Error('El respaldo contiene un vínculo de deuda y crédito incompleto o contradictorio.');
-      }
       if (usedLegacyIds.has(sourceId)) {
         throw Error('Una deuda tradicional no puede estar vinculada a más de un crédito.');
       }
       usedLegacyIds.add(sourceId);
+      const debt = debtRecords[sourceId];
+      if (credit.direction !== 'payable' || !debt || debt.linkedCreditId !== credit.id) {
+        throw Error('El respaldo contiene un vínculo de deuda y crédito incompleto o contradictorio.');
+      }
     }
 
     for (const [debtId, debt] of Object.entries(debtRecords)) {
