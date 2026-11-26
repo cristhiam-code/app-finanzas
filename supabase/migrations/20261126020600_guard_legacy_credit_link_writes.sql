@@ -50,6 +50,7 @@ declare
   v_capital_paid bigint := 0;
   v_unclassified_count integer := 0;
   v_requested_principal bigint;
+  v_previous_migration_flag text;
 begin
   if v_owner_id is null then raise exception 'Debes iniciar sesión para trasladar una deuda.'; end if;
   if nullif(btrim(coalesce(p_legacy_debt_id, '')), '') is null
