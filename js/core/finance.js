@@ -101,7 +101,7 @@ globalThis.Finance = (() => {
       }),
       ...state.incomes.map(i => ({ ...i, uid: `income:${i.id}`, title: i.source, cat: i.kind === 'loan' ? 'Préstamo recibido' : 'Ingreso', amount: Number(i.gross || 0), direction: 'income', source: 'incomes', action: 'editInc', deleteAction: 'delInc' })),
       ...state.incomes.filter(i => Number(i.cost) > 0).map(i => ({ ...i, uid: `cost:${i.id}`, title: `Costo · ${i.source}`, cat: 'Costos de ingresos', amount: Number(i.cost), direction: 'expense', source: 'incomeCost', action: 'editInc', deleteAction: null })),
-      ...(state.creditTransactions || []).map(transaction => ({
+      ...(state.creditTransactions || []).filter(transaction => !transaction.isVoided).map(transaction => ({
         ...transaction,
         uid: `credit:${transaction.id}`,
         title: creditName(transaction.creditId),
