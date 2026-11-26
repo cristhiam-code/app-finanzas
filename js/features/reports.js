@@ -309,7 +309,7 @@ A.exportPdf = async () => {
 A.reporte = () => {
   const key = S.viewM || mk(), month = Finance.month(S, key);
   const categories = month.expenses.reduce((map, e) => { map[e.cat] = (map[e.cat] || 0) + e.amount; return map; }, {});
-  const payments = S.payments.filter(p => p.date.startsWith(key));
+  const payments = S.payments.filter(p => !p.isVoided && p.date.startsWith(key));
   const paymentParts = payment => Finance.parts(payment, S.debts.find(debt => debt.id === payment.debtId));
   const interest = payments.reduce((s, p) => s + paymentParts(p).interest, 0);
   const capital = payments.reduce((s, p) => s + paymentParts(p).capital, 0);
@@ -340,6 +340,7 @@ A.exportDebtPdf = async () => {
     const payments = [...S.payments].sort((a, b) =>
       a.date.localeCompare(b.date) || String(a.id).localeCompare(String(b.id))
     );
+    const activePayments = payments.filter(payment => !payment.isVoided);
     const doc = new JsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
     const width = doc.internal.pageSize.getWidth();
     const ink = [30, 41, 59], blue = [30, 58, 138], muted = [100, 116, 139];
@@ -362,8 +363,8 @@ A.exportDebtPdf = async () => {
     const totalInitial = debts.reduce((sum, debt) => sum + Number(debt.initialAmount || 0), 0);
     const totalCapitalPaid = debts.reduce((sum, debt) => sum + debt.cap, 0);
     const totalBalance = debts.reduce((sum, debt) => sum + debt.bal, 0);
-    const totalInterest = payments.reduce((sum, payment) => sum + paymentParts(payment).interest, 0);
-    const totalFees = payments.reduce((sum, payment) => sum + paymentParts(payment).fees, 0);
+    const totalInterest = activePayments.reduce((sum, payment) => sum + paymentParts(payment).interest, 0);
+    const totalFees = activePayments.reduce((sum, payment) => sum + paymentParts(payment).fees, 0);
     const summary = [
       ["Capital inicial", money(totalInitial)],
       ["Capital abonado", money(totalCapitalPaid)],
@@ -393,7 +394,7 @@ A.exportDebtPdf = async () => {
       head: [["Deuda", "Capital inicial", "Capital abonado", "Saldo actual", "Interés mensual", "Pagos"]],
       body: debts.map(debt => [
         debt.name, money(debt.initialAmount), money(debt.cap), money(debt.bal),
-        money(debt.monthlyInterest), String(payments.filter(payment => payment.debtId === debt.id).length)
+        money(debt.monthlyInterest), String(activePayments.filter(payment => payment.debtId === debt.id).length)
       ]),
       theme: "grid",
       styles: { font: "helvetica", fontSize: 8, textColor: ink, cellPadding: 3, overflow: "linebreak" },
@@ -409,15 +410,15 @@ A.exportDebtPdf = async () => {
     doc.text("Historial de pagos", 14, nextY);
     doc.autoTable({
       startY: nextY + 4,
-      head: [["Fecha", "Deuda", "Capital", "Intereses", "Otros cargos", "Total pagado", "Nota"]],
+      head: [["Fecha", "Deuda", "Capital", "Intereses", "Otros cargos", "Total", "Estado", "Nota"]],
       body: payments.length ? payments.map(payment => {
         const parts = paymentParts(payment);
-        return [payment.date, debtName(payment.debtId), money(parts.capital), money(parts.interest), money(parts.fees), money(payment.amount), payment.note || "—"];
-      }) : [["—", "Sin pagos registrados", "—", "—", "—", "—", "—"]],
+        return [payment.date, debtName(payment.debtId), money(payment.isVoided ? 0 : parts.capital), money(payment.isVoided ? 0 : parts.interest), money(payment.isVoided ? 0 : parts.fees), money(payment.amount), payment.isVoided ? "ANULADO" : "VIGENTE", payment.note || "—"];
+      }) : [["—", "Sin pagos registrados", "—", "—", "—", "—", "—", "—"]],
       theme: "grid",
       styles: { font: "helvetica", fontSize: 7, textColor: ink, cellPadding: 2.5, overflow: "linebreak" },
       headStyles: { fillColor: blue, textColor: [255, 255, 255] },
-      columnStyles: { 0: { cellWidth: 23 }, 1: { cellWidth: 48 }, 2: { halign: "right" }, 3: { halign: "right" }, 4: { halign: "right" }, 5: { halign: "right" }, 6: { cellWidth: 65 } },
+      columnStyles: { 0: { cellWidth: 22 }, 1: { cellWidth: 42 }, 2: { halign: "right" }, 3: { halign: "right" }, 4: { halign: "right" }, 5: { halign: "right" }, 6: { cellWidth: 22 }, 7: { cellWidth: 55 } },
       didDrawPage: () => {
         const page = doc.internal.getNumberOfPages();
         doc.setFont("helvetica", "normal");
