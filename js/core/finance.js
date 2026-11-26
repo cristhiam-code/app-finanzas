@@ -198,9 +198,8 @@ globalThis.Finance = (() => {
       creditPrincipalLent, creditPrincipalRecovered, creditPrincipalDisbursed,
       interestPaid: totalInterestPaid, embeddedInterestPaid: interestPaid, standaloneInterestPaid,
       debtFeesPaid, economicExpenses, economicResult,
-      // Base prudente para el plan: incluye reducción de saldos consolidados y capital prestado,
-      // sin confundirlos con gasto económico ni omitirlos del dinero comprometido.
-      planningOutflow: ordinaryExpenses + debtBalanceReduction + totalInterestPaid + debtFeesPaid + creditPrincipalLent + unclassifiedPaymentAmount,
+      // El plan usa salidas reales de caja; no vuelve a sumar compras con tarjeta ya incluidas en su pago.
+      planningOutflow: outgoing,
       unclassifiedPaymentAmount, unclassifiedPaymentCount: unclassifiedPayments.length,
       creditDataComplete,
       completenessNotes: [
