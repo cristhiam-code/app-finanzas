@@ -537,6 +537,14 @@ globalThis.CreditModule = (() => {
     const payableBalance = payable.reduce((sum, credit) => sum + currentBalance(credit), 0);
     const receivableBalance = receivable.reduce((sum, credit) => sum + currentBalance(credit), 0);
     const reconciliationIssues = [];
+    if (globalThis.Finance?.validateLegacyCreditLinks) {
+      const legacyRecords = Object.fromEntries((S.debts || []).map(debt => [debt.id, debt]));
+      try {
+        Finance.validateLegacyCreditLinks(legacyRecords, contracts);
+      } catch (error) {
+        reconciliationIssues.push(error.message || "Los vínculos entre deudas y créditos no concilian.");
+      }
+    }
     for (const credit of contracts) {
       const schedule = (S.creditInstallments || []).filter(row =>
         row.creditId === credit.id && row.isCurrent
