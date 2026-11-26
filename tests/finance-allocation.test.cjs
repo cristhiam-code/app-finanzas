@@ -57,3 +57,24 @@ test("pago sin desglose afecta caja por el total, sin alterar resultado económi
   assert.equal(month.result, 0);
   assert.equal(month.expenses.length, 0);
 });
+
+test("un pago anulado se conserva en datos pero no aparece como movimiento ni afecta caja", () => {
+  const state = {
+    debts: [{ id: "d1", name: "Deuda", monthlyInterest: 0, installmentAmount: 100000 }],
+    payments: [
+      { id: "p1", debtId: "d1", date: "2026-11-10", amount: 100000, type: "capital", isVoided: true },
+      { id: "p2", debtId: "d1", date: "2026-11-11", amount: 50000, type: "capital" }
+    ],
+    expenses: [],
+    incomes: [],
+    creditContracts: [],
+    creditTransactions: []
+  };
+  const movements = Finance.movements(state);
+  assert.deepEqual(movements.map(row => row.id), ["p2"]);
+  const month = Finance.month(state, "2026-11", movements);
+  assert.equal(month.outgoing, 50000);
+  assert.equal(month.debtPaid, 50000);
+  assert.equal(state.payments.length, 2);
+  assert.equal(state.payments[0].isVoided, true);
+});
