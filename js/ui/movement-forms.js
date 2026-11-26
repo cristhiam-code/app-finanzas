@@ -50,6 +50,9 @@ function expenseForm(existing = null, selectedDebt = false) {
     if (v.mode === "debt") {
       const debt = calc().find(d => d.id === v.d);
       if (!debt) throw Error("Selecciona una deuda válida.");
+      if (!existing && debt.balanceProvisional) {
+        throw Error("No registres otro pago hasta conciliar el saldo provisional y confirmar cuánto redujeron la deuda los pagos anteriores.");
+      }
       const paymentBalanceType = Finance.paymentBalanceType(existing, debt);
       let payment;
       if (paymentBalanceType === "principal_only") {
