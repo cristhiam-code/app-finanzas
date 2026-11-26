@@ -39,6 +39,36 @@ globalThis.Finance = (() => {
     return { capital: 0, interest: 0, fees: 0, balanceReduction, balanceReductionKnown: hasBalanceReduction, allocationKnown: false };
   }
 
+  function validateLegacyCreditLinks(debts, contracts) {
+    const debtRecords = debts || {};
+    const creditRows = contracts || [];
+    const creditsById = new Map(creditRows.map(credit => [credit.id, credit]));
+    const usedLegacyIds = new Set();
+
+    for (const credit of creditRows) {
+      const sourceId = credit.sourceLegacyDebtId || credit.source_legacy_debt_id || null;
+      if (!sourceId) continue;
+      const debt = debtRecords[sourceId];
+      if (credit.direction !== 'payable' || !debt || debt.linkedCreditId !== credit.id) {
+        throw Error('El respaldo contiene un vínculo de deuda y crédito incompleto o contradictorio.');
+      }
+      if (usedLegacyIds.has(sourceId)) {
+        throw Error('Una deuda tradicional no puede estar vinculada a más de un crédito.');
+      }
+      usedLegacyIds.add(sourceId);
+    }
+
+    for (const [debtId, debt] of Object.entries(debtRecords)) {
+      if (!debt?.linkedCreditId) continue;
+      const credit = creditsById.get(debt.linkedCreditId);
+      const sourceId = credit?.sourceLegacyDebtId || credit?.source_legacy_debt_id || null;
+      if (!credit || credit.direction !== 'payable' || sourceId !== debtId) {
+        throw Error('El respaldo contiene una deuda marcada como migrada sin un crédito correspondiente.');
+      }
+    }
+    return true;
+  }
+
   function linkedLegacyDebtIds(state) {
     const contractsById = new Map((state.creditContracts || []).map(credit => [credit.id, credit]));
     const linked = new Set();
@@ -201,5 +231,5 @@ globalThis.Finance = (() => {
       throw Error('La reducción del saldo, los intereses y los cargos deben sumar exactamente el total pagado.');
   }
 
-  return { sum, parts, movements, month, validatePayment, linkedLegacyDebtIds };
+  return { sum, parts, movements, month, validatePayment, linkedLegacyDebtIds, validateLegacyCreditLinks };
 })();
