@@ -626,3 +626,40 @@ test("credit summary combines payable balances and due installments but separate
   assert.equal(summary.activeReceivableCount, 1);
   assert.equal(summary.verified, true);
 });
+
+
+test("legacy debt is linked only when both records reference each other", () => {
+  const linkedState = {
+    debts: [
+      { id: "legacy-linked", name: "Banco", linkedCreditId: "credit-linked" },
+      { id: "legacy-one-sided", name: "Cooperativa", linkedCreditId: "credit-missing" },
+      { id: "legacy-mismatch", name: "Tienda", linkedCreditId: "credit-other" },
+    ],
+    creditContracts: [
+      { id: "credit-linked", direction: "payable", sourceLegacyDebtId: "legacy-linked" },
+      { id: "credit-other", direction: "payable", sourceLegacyDebtId: "different-legacy-id" },
+    ],
+    payments: [
+      { id: "old-payment", debtId: "legacy-linked", date: "2026-06-02", amount: 100, type: "capital" },
+    ],
+    incomes: [], expenses: [],
+  };
+
+  assert.deepEqual([...Finance.linkedLegacyDebtIds(linkedState)], ["legacy-linked"]);
+  const oldPayment = Finance.movements(linkedState).find(row => row.id === "old-payment");
+  assert.equal(oldPayment.nonEditable, true);
+  assert.equal(oldPayment.lockedLabel, "Historial previo protegido");
+  const month = Finance.month(linkedState, "2026-06");
+  assert.equal(month.debtPrincipalPaid, 100);
+  assert.equal(month.cashOutflow, 100);
+});
+
+test("reciprocally linked legacy debt is excluded from active traditional debt calculations", () => {
+  context.mk = () => "2026-11";
+  context.S = {
+    debts: [{ id: "legacy-linked", name: "Banco", linkedCreditId: "credit-linked", initialAmount: 900000 }],
+    creditContracts: [{ id: "credit-linked", direction: "payable", sourceLegacyDebtId: "legacy-linked", principal: 900000 }],
+    payments: [], incomes: [], expenses: [],
+  };
+  assert.deepEqual(plain(context.calc()), []);
+});
