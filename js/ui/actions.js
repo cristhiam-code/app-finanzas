@@ -3,6 +3,12 @@ function checkOpen(date) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date || "")) throw Error("Selecciona una fecha válida.");
   if ((S.closed || {})[date.slice(0, 7)]) throw Error("Ese mes está cerrado. Reábrelo antes de hacer cambios.");
 }
+
+function assertLegacyDebtNotMigrated(debtId) {
+  if (debtId && Finance.linkedLegacyDebtIds(S).has(debtId)) {
+    throw Error("Esta deuda fue trasladada al módulo de créditos. Su historial anterior está protegido; registra los pagos nuevos en el crédito actual.");
+  }
+}
 const rateValue = value => {
   const rate = Number(String(value ?? "").trim().replace(",", "."));
   if (!Number.isFinite(rate) || rate < 0) throw Error("Escribe una tasa válida, por ejemplo 2,5 o 24.");
@@ -92,6 +98,7 @@ const A = {
     );
   },
   editDebt: (i) => {
+    assertLegacyDebtNotMigrated(i);
     const d = S.debts.find((x) => x.id === i);
     if (!d) throw Error("No encontramos esa deuda.");
     const hasPayments = S.payments.some(payment => payment.debtId === i) || S.expenses.some(expense => expense.debtId === i && expense.paymentMethod === "credit_card");
@@ -206,15 +213,26 @@ const A = {
     });
   },
   delDebt: async id => {
+    assertLegacyDebtNotMigrated(id);
     if (S.payments.some(p => p.debtId === id)) throw Error("Esta deuda tiene pagos. Consérvala para mantener tu historial.");
     if (confirm("¿Eliminar esta deuda sin pagos?")) await S.db.doc("debts/" + id).delete();
   },
   up: (i) => mv(i, -1),
   dn: (i) => mv(i, 1),
-  addPay: id => expenseForm(null, id || true),
-  editPay: id => expenseForm(S.payments.find(p => p.id === id), true),
+  addPay: id => {
+    if (typeof id === "string") assertLegacyDebtNotMigrated(id);
+    return expenseForm(null, id || true);
+  },
+  editPay: id => {
+    const payment = S.payments.find(p => p.id === id);
+    if (!payment) throw Error("No encontramos ese pago.");
+    assertLegacyDebtNotMigrated(payment.debtId);
+    return expenseForm(payment, true);
+  },
   delPay: async id => {
     const payment = S.payments.find(p => p.id === id);
+    if (!payment) throw Error("No encontramos ese pago.");
+    assertLegacyDebtNotMigrated(payment.debtId);
     checkOpen(payment.date);
     if (confirm("¿Eliminar este pago? Se recalcularán el saldo de la deuda, la caja y los resultados del período. El movimiento dejará de aparecer en el historial.")) await S.db.doc("payments/" + id).delete();
   },
