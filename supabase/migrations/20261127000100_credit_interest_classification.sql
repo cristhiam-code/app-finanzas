@@ -31,7 +31,7 @@ begin
   -- Reutiliza el RPC original y sus validaciones/idempotencia. La operación completa
   -- permanece dentro de esta transacción, incluido el guardado de la metadata.
   v_credit_id := public.create_credit_contract(
-    p_credit - 'interest_status' - 'interest_evidence',
+    p_credit,
     p_schedule, p_record_disbursement, p_idempotency_key
   );
   update public.credit_contracts
