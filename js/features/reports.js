@@ -371,9 +371,11 @@ A.exportDebtPdf = async () => {
     doc.setTextColor(...muted);
     doc.text("Generado: " + generated, width - 14, 17, { align: "right" });
 
-    const totalInitial = debts.reduce((sum, debt) => sum + Number(debt.initialAmount || 0), 0) +
-      creditContracts.reduce((sum, credit) => sum + Number(credit.principal || 0), 0);
-    const totalCapitalPaid = debts.reduce((sum, debt) => sum + debt.cap, 0) + creditPaidPrincipal;
+    const linkedLegacyIds = Finance.linkedLegacyDebtIds(S);
+    const totalInitial = (S.debts || []).reduce((sum, debt) => sum + Number(debt.initialAmount || 0), 0) +
+      creditContracts.filter(credit => !linkedLegacyIds.has(credit.sourceLegacyDebtId))
+        .reduce((sum, credit) => sum + Number(credit.principal || 0), 0);
+    const totalCapitalPaid = payments.reduce((sum, payment) => sum + Finance.parts(payment).capital, 0) + creditPaidPrincipal;
     const totalBalance = debts.reduce((sum, debt) => sum + debt.bal, 0) +
       creditContracts.reduce((sum, credit) => sum + creditBalanceFor(credit), 0);
     const totalInterest = payments.reduce((sum, payment) => sum + Finance.parts(payment).interest, 0) + creditInterestPaid;
@@ -411,6 +413,15 @@ A.exportDebtPdf = async () => {
     });
 
     const debtRows = [
+      ...(S.debts || []).filter(debt => linkedLegacyIds.has(debt.id)).map(debt => [
+        debt.name + " · historial migrado",
+        money(debt.initialAmount),
+        money(payments.filter(payment => payment.debtId === debt.id)
+          .reduce((sum, payment) => sum + Finance.parts(payment).capital, 0)),
+        "Trasladada al crédito actual",
+        "Historial anterior",
+        String(payments.filter(payment => payment.debtId === debt.id).length)
+      ]),
       ...debts.map(debt => [
         debt.name, money(debt.initialAmount), money(debt.cap), money(debt.bal),
         debt.interestStatus === "frozen" ? "Congelado · sin nuevos intereses"
