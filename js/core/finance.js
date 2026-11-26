@@ -84,8 +84,21 @@ globalThis.Finance = (() => {
     // Los préstamos recibidos tampoco son ingreso propio: aumentan caja y pasivo.
     const creditPayments = sum(creditRows.filter(row => row.transactionType === 'payment' && row.direction === 'expense'));
     const legacyOrdinaryExpense = sum(ordinaryExpenses);
+    // Señala una posible duplicidad para revisión humana; nunca elimina ni fusiona movimientos automáticamente.
+    const manualInterestExpenses = ordinaryExpenses.filter(row => /inter[eé]s/i.test(String(row.cat || "")));
+    const paymentInterestExpenses = legacyPayments.filter(row =>
+      Number(row.parts?.interest || 0) + Number(row.parts?.fees || 0) > 0
+    );
+    const interestOverlap = {
+      possible: manualInterestExpenses.length > 0 && paymentInterestExpenses.length > 0,
+      manualCount: manualInterestExpenses.length,
+      manualTotal: sum(manualInterestExpenses),
+      paymentCount: paymentInterestExpenses.length,
+      paymentTotal: paymentInterestExpenses.reduce((total, row) =>
+        total + Number(row.parts?.interest || 0) + Number(row.parts?.fees || 0), 0),
+    };
     return {
-      rows, expenses, incomes, incoming, outgoing,
+      rows, expenses, incomes, incoming, outgoing, interestOverlap,
       result: ownIncome - legacyOrdinaryExpense - legacyDebtFinanceExpense - financeExpense,
       cashFlow: incoming - outgoing,
       ownIncome,
