@@ -376,9 +376,11 @@ A.admin = () => {
 };
 A.refresh = async () => {
   await S.db.refresh();
-  if (globalThis.CreditModule) await CreditModule.load();
+  const creditsLoaded = globalThis.CreditModule ? await CreditModule.load() : true;
   render();
-  alert("Datos actualizados");
+  alert(creditsLoaded
+    ? "Datos actualizados."
+    : "Los datos principales se actualizaron, pero los créditos no pudieron verificarse. Revisa el aviso del módulo.");
 };
 A.out = async () => {
   const client = await supaClient();
