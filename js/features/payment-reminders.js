@@ -8,6 +8,7 @@ function dueList(ds) {
       id: d.id,
       name: d.name,
       amount: d.intDue + d.cuDue,
+      interestLabel: d.interestStatus === "confirmed" ? "Interés confirmado · soporte registrado" : "Interés estimado · pendiente de verificación",
       diff: Math.min(d.dueDay, last) - now.getDate(),
     }))
     .sort((a, b) => a.diff - b.diff);
@@ -23,7 +24,7 @@ const dueText = (r) =>
 function dueHTML(ds) {
   const L = dueList(ds).filter((r) => r.diff <= 7);
   if (!L.length) return "";
-  return `<section class="panel-card"><div class="panel-heading"><div><h2>Vencimientos</h2><p>Importes calculados con los valores registrados · no confirman por sí solos una cuota contractual</p></div></div>${L.map((r) => `<div class="transaction-row due-row"><div class="transaction-info due-info"><strong>${esc(r.name)}</strong><small class="${r.diff < 0 ? "bad" : ""}">${dueText(r)}</small></div><strong class="due-amount">${cop(r.amount)}</strong><button class="s due-pay" data-a="addPay" data-i="${esc(r.id)}">Pagar</button></div>`).join("")}</section>`;
+  return `<section class="panel-card"><div class="panel-heading"><div><h2>Vencimientos</h2><p>Importes calculados con los valores registrados · no confirman por sí solos una cuota contractual</p></div></div>${L.map((r) => `<div class="transaction-row due-row"><div class="transaction-info due-info"><strong>${esc(r.name)}</strong><small class="${r.diff < 0 ? "bad" : ""}">${dueText(r)}</small><small>${r.interestLabel}</small></div><strong class="due-amount">${cop(r.amount)}</strong><button class="s due-pay" data-a="addPay" data-i="${esc(r.id)}">Pagar</button></div>`).join("")}</section>`;
 }
 const canNotify = () => "Notification" in window && "serviceWorker" in navigator;
 async function notifyDue() {
@@ -37,7 +38,7 @@ async function notifyDue() {
   for (const r of dueList(calc()).filter((x) => x.diff <= 1)) {
     if (sent.includes(r.id)) continue;
     await reg.showNotification("Finanzas", {
-      body: `${r.name}: ${dueText(r)} · ${cop(r.amount)}`,
+      body: `${r.name}: ${dueText(r)} · ${cop(r.amount)} · ${r.interestLabel}`,
       icon: "icons/icon-192.png",
       badge: "icons/icon-192.png",
       tag: "due-" + r.id,
