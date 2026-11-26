@@ -66,7 +66,7 @@ A.notif = async () => {
     return alert("Las notificaciones quedaron bloqueadas. Actívalas en los ajustes del teléfono.");
   const reg = await navigator.serviceWorker.ready;
   await reg.showNotification("Notificaciones activadas", {
-    body: "Te avisaré cuando una deuda venza hoy o mañana.",
+    body: "Te avisaré cuando una deuda o cuota de crédito venza hoy o mañana.",
     icon: "icons/icon-192.png",
   });
   toast("Notificaciones activadas ✓");
