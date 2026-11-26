@@ -204,9 +204,25 @@ globalThis.CreditModule = (() => {
     node.classList.toggle("bad", bad);
   }
 
-  function openCreate() {
+  function legacyMigrationEligibility(debt, computed) {
+    if (!debt || !computed) return { eligible: false, reason: "No encontramos el saldo calculado de esta deuda." };
+    if (debt.kind === "credit_card") return { eligible: false, reason: "Las tarjetas de crédito rotativas no se trasladan a este cronograma de cuotas." };
+    if (debt.balanceType !== "principal_only") return { eligible: false, reason: "Solo se pueden trasladar deudas cuyo saldo pendiente esté confirmado como capital. Los saldos consolidados o desconocidos requieren un modelo distinto." };
+    if (computed.balanceProvisional || Number(computed.unclassifiedPaymentCount || 0) > 0) return { eligible: false, reason: "Hay pagos históricos sin desglose o un saldo provisional. Primero debe conciliarse el historial." };
+    if (debt.interestStatus === "unknown" || debt.interestStatus === "frozen") return { eligible: false, reason: "Las condiciones de intereses no están definidas para un nuevo cronograma." };
+    if (debt.interestStatus === "accruing" && debt.interestBase !== "current_principal") return { eligible: false, reason: "El cálculo actual solo puede reproducir intereses sobre el capital pendiente. Confirma la base con el acreedor." };
+    if (debt.interestStatus !== "none" && debt.interestStatus !== "accruing") return { eligible: false, reason: "Confirma primero si la deuda genera intereses." };
+    if (!computed.act || Number(computed.bal) <= 0) return { eligible: false, reason: "La deuda no tiene un saldo pendiente para trasladar." };
+    return { eligible: true, balance: Number(computed.bal) };
+  }
+
+  function openCreate(legacyDebtId = null) {
     const idempotency = {};
     const creditId = crypto.randomUUID();
+    const migrationDebt = legacyDebtId ? (S.debts || []).find(row => row.id === legacyDebtId) : null;
+    const migrationCalc = migrationDebt && typeof calc === "function" ? calc().find(row => row.id === legacyDebtId) : null;
+    const migrationCheck = legacyDebtId ? legacyMigrationEligibility(migrationDebt, migrationCalc) : { eligible: true };
+    if (legacyDebtId && !migrationCheck.eligible) throw Error(migrationCheck.reason);
     const formNode = $("f");
     formNode.classList.remove("settings-panel", "help-panel", "category-panel", "report-panel");
     formNode.classList.add("credit-form");
@@ -219,15 +235,14 @@ globalThis.CreditModule = (() => {
       <div class="form-header"><div><span class="settings-kicker">NUEVO COMPROMISO</span><h2>Crear crédito</h2></div><button type="button" class="form-close" data-credit-close aria-label="Cerrar formulario">×</button></div>
       <div class="credit-form-scroll">
         <label for="credit-direction">Tipo de crédito</label>
-        <select id="credit-direction" name="direction"><option value="payable">Por pagar · recibo dinero y lo devolveré</option><option value="receivable">Por cobrar · presto dinero y me lo devolverán</option></select>
-        <p class="field-help">Este formulario registra una operación nueva y crea su movimiento de desembolso en caja. No lo uses para volver a registrar una deuda que ya aparece en “Deudas”: ese traslado requiere un proceso separado para conservar el historial y evitar duplicados.</p>
-        <label for="credit-name">Nombre o contraparte</label><input id="credit-name" name="name" type="text" maxlength="120" required placeholder="Ej. Crédito vehículo">
-        <label for="credit-principal">Capital (COP)</label><input id="credit-principal" name="principal" inputmode="numeric" required placeholder="Ej. 5.000.000">
+        ${migrationDebt ? '<input type="hidden" name="direction" value="payable"><p class="field-help">Traslado de una deuda existente · no se registra un nuevo desembolso.</p>' : '<select id="credit-direction" name="direction"><option value="payable">Por pagar · recibo dinero y lo devolveré</option><option value="receivable">Por cobrar · presto dinero y me lo devolverán</option></select><p class="field-help">Este formulario registra una operación nueva y crea su movimiento de desembolso en caja. No lo uses para volver a registrar una deuda que ya aparece en “Deudas”: ese traslado requiere un proceso separado para conservar el historial y evitar duplicados.</p>'}
+        <label for="credit-name">Nombre o contraparte</label><input id="credit-name" name="name" type="text" maxlength="120" required value="${migrationDebt ? esc(migrationDebt.name || '') : ''}" placeholder="Ej. Crédito vehículo">
+        <label for="credit-principal">${migrationDebt ? 'Saldo de capital pendiente confirmado (COP)' : 'Capital (COP)'}</label><input id="credit-principal" name="principal" inputmode="numeric" required ${migrationDebt ? `readonly value="${migrationCheck.balance}"` : 'placeholder="Ej. 5.000.000"'}>
         <label for="credit-mode">Modalidad de interés</label>
         <select id="credit-mode" name="mode">${Object.entries(MODES).map(([key, mode]) => `<option value="${key}">${mode.label}</option>`).join("")}</select>
         <p id="credit-mode-help" class="field-help">${MODES.balance.description}</p>
         <div id="credit-frequency-wrap"><label for="credit-frequency">Periodicidad</label><select id="credit-frequency" name="frequency"><option value="monthly">Mensual</option><option value="biweekly">Cada 15 días</option><option value="weekly">Semanal</option></select></div>
-        <label for="credit-start">Fecha de entrega del dinero</label><input id="credit-start" name="start_date" type="date" value="${today()}" required>
+        <label for="credit-start">${migrationDebt ? 'Fecha de traslado' : 'Fecha de entrega del dinero'}</label><input id="credit-start" name="start_date" type="date" value="${today()}" required>
         <label for="credit-first-due">Primer vencimiento</label><input id="credit-first-due" name="first_due_date" type="date" required>
         <div id="credit-count-wrap"><label for="credit-count">Número de cuotas</label><input id="credit-count" name="installment_count" type="number" min="1" max="600" value="12" required></div>
         <details class="credit-advanced"><summary>Opciones de interés y cargos</summary>
@@ -237,15 +252,20 @@ globalThis.CreditModule = (() => {
           <div id="credit-single-mode-wrap" hidden><label for="credit-single-mode">Cálculo para el pago único</label><select id="credit-single-mode" name="single_interest_mode"><option value="simple">Interés simple</option><option value="compound">Interés compuesto</option></select></div>
           <label for="credit-fees">Cargos por cuota (COP, opcional)</label><input id="credit-fees" name="fee_per_installment" inputmode="numeric" value="0">
         </details>
+        ${migrationDebt ? '<label class="credit-migration-confirm"><input type="checkbox" name="confirm_balance" required> Confirmo que el saldo pendiente corresponde a capital real, que las condiciones de intereses están verificadas y que este nuevo cronograma refleja lo acordado con el acreedor.</label><p class="notice">El historial anterior se conserva sin modificaciones. Los pagos nuevos se registrarán únicamente en el crédito trasladado. No se generará ingreso ni desembolso en caja.</p>' : ''}
         <section class="credit-preview" aria-live="polite"><h3>Vista previa</h3><div id="credit-preview-content"><p>Completa las condiciones para calcular las cuotas.</p></div></section>
         <p id="credit-form-message" class="bad" role="alert"></p>
       </div>
-      <div class="form-actions"><button type="button" data-credit-close>Cancelar</button><button type="submit" class="p" id="credit-save">Crear crédito</button></div>`;
+      <div class="form-actions"><button type="button" data-credit-close>Cancelar</button><button type="submit" class="p" id="credit-save">${migrationDebt ? 'Trasladar deuda' : 'Crear crédito'}</button></div>`;
     openModal();
     formNode.querySelectorAll("[data-credit-close]").forEach(button => button.onclick = closeForm);
     const preview = () => {
       const mode = $("credit-mode").value;
       $("credit-mode-help").textContent = MODES[mode].description;
+      if (migrationDebt && migrationDebt.interestStatus === "none") {
+        $("credit-rate").value = "0";
+        $("credit-rate").disabled = true;
+      }
       $("credit-frequency-wrap").hidden = mode === "single_due";
       $("credit-count-wrap").hidden = mode === "single_due";
       $("credit-rate-wrap").hidden = mode === "fixed_period";
@@ -301,21 +321,61 @@ globalThis.CreditModule = (() => {
             single_interest_mode: contract.singleInterestMode,
           },
           schedule: schedulePayload(rows),
-          recordDisbursement: true,
+          recordDisbursement: !migrationDebt,
         };
+        if (migrationDebt) {
+          if (!values.confirm_balance) throw Error("Debes confirmar el saldo y las condiciones antes de trasladar la deuda.");
+          payload.credit.source_legacy_debt_id = migrationDebt.id;
+        }
         payload.idempotencyKey = idempotencyFor(idempotency, payload);
-        await S.db.credits.create(payload);
-        await load();
+        if (migrationDebt) {
+          await S.db.credits.migrateLegacyDebt({ legacyDebtId: migrationDebt.id, ...payload });
+          await S.db.refresh();
+          await load();
+        } else {
+          await S.db.credits.create(payload);
+          await load();
+        }
         closeForm(true);
-        toast("Crédito creado y cronograma guardado");
+        toast(migrationDebt ? "Deuda trasladada; el historial anterior se conservó." : "Crédito creado y cronograma guardado");
         render();
       } catch (error) {
         setFormStatus(error.message || "No se pudo guardar el crédito.", true);
       } finally {
-        if ($("credit-save")) { $("credit-save").disabled = false; $("credit-save").textContent = "Crear crédito"; }
+        if ($("credit-save")) { $("credit-save").disabled = false; $("credit-save").textContent = migrationDebt ? "Trasladar deuda" : "Crear crédito"; }
       }
     };
     preview();
+  }
+
+  function openMigration() {
+    const calculated = typeof calc === "function" ? calc() : [];
+    const candidates = (S.debts || []).map(debt => ({
+      debt, check: legacyMigrationEligibility(debt, calculated.find(row => row.id === debt.id))
+    })).filter(item => item.check.eligible);
+    const formNode = $("f");
+    formNode.classList.remove("settings-panel", "help-panel", "category-panel", "report-panel");
+    formNode.classList.add("credit-form");
+    formNode.dataset.dirty = "0";
+    formNode.onclick = null; formNode.oninput = null; formNode.onsubmit = null;
+    returnFocus = document.activeElement;
+    formNode.innerHTML = `
+      <div class="form-header"><div><span class="settings-kicker">INTEGRIDAD FINANCIERA</span><h2>Trasladar deuda existente</h2></div><button type="button" class="form-close" data-migration-close aria-label="Cerrar formulario">×</button></div>
+      <div class="credit-form-scroll">
+        <p>Este proceso conserva los pagos históricos, evita duplicar la obligación y no registra un ingreso nuevo en caja. Solo se habilitan deudas con saldo de capital conciliado y condiciones compatibles.</p>
+        ${candidates.length ? `<label for="legacy-debt-select">Deuda que deseas trasladar</label><select id="legacy-debt-select">${candidates.map(({debt,check}) => `<option value="${esc(debt.id)}">${esc(debt.name || 'Deuda sin nombre')} · ${cop(check.balance)}</option>`).join('')}</select>` : '<p class="notice">No hay deudas que cumplan las condiciones para un traslado seguro. Primero concilia los pagos históricos y confirma que el saldo sea solo capital, no consolidado ni desconocido.</p>'}
+        <p class="field-help">Las tarjetas rotativas, los saldos consolidados, los pagos sin desglose y las condiciones de interés desconocidas permanecen en el módulo tradicional hasta contar con un modelo compatible.</p>
+        <p id="migration-message" role="alert"></p>
+      </div>
+      <div class="form-actions"><button type="button" data-migration-close>Cancelar</button>${candidates.length ? '<button type="button" class="p" id="migration-continue">Continuar</button>' : ''}</div>`;
+    openModal();
+    formNode.querySelectorAll("[data-migration-close]").forEach(button => button.onclick = closeForm);
+    const next = $("migration-continue");
+    if (next) next.onclick = () => {
+      const id = $("legacy-debt-select").value;
+      closeForm(true);
+      openCreate(id);
+    };
   }
 
   function contractSchedule(creditId) {
@@ -622,7 +682,7 @@ globalThis.CreditModule = (() => {
     const integrityWarning = reconciliation.reconciliationIssues.length
       ? `<p class="notice bad" role="alert">${reconciliation.reconciliationIssues.map(esc).join(" ")}</p>`
       : "";
-    return `<section class="panel-card"><div class="panel-heading"><div><span class="eyebrow">CRÉDITOS</span><h2>Por pagar y por cobrar</h2><p>Capital separado de intereses. Cada operación registra un único movimiento real de caja.</p></div><div class="credit-heading-actions"><button class="s" data-a="creditRefresh">Actualizar</button><button class="p" data-a="creditCreate">+ Crear crédito</button></div></div>
+    return `<section class="panel-card"><div class="panel-heading"><div><span class="eyebrow">CRÉDITOS</span><h2>Por pagar y por cobrar</h2><p>Capital separado de intereses. Cada operación registra un único movimiento real de caja.</p></div><div class="credit-heading-actions"><button class="s" data-a="creditRefresh">Actualizar</button><button class="s" data-a="creditMigrate">Trasladar deuda existente</button><button class="p" data-a="creditCreate">+ Crear crédito</button></div></div>
       ${integrityWarning}
       <div class="credit-legend"><span>Interés recibido: ingreso financiero.</span><span>Interés pagado: gasto financiero.</span><span>Capital: solo cambia el saldo y el flujo de caja.</span></div>
       ${active.length ? active.map(creditCard).join("") : `<div class="empty-state"><h3>Aún no tienes créditos activos</h3><p>Crea un crédito por pagar o registra un préstamo que hayas entregado.</p></div>`}
@@ -634,6 +694,7 @@ globalThis.CreditModule = (() => {
 })();
 
 A.creditCreate = () => CreditModule.openCreate();
+A.creditMigrate = () => CreditModule.openMigration();
 A.creditPayment = id => CreditModule.openPayment(id);
 A.creditRefresh = async () => {
   await CreditModule.load();
