@@ -108,11 +108,22 @@ const A = {
   up: (i) => mv(i, -1),
   dn: (i) => mv(i, 1),
   addPay: id => expenseForm(null, id || true),
-  editPay: id => expenseForm(S.payments.find(p => p.id === id), true),
+  editPay: id => {
+    const payment = S.payments.find(p => p.id === id);
+    if (!payment || payment.isVoided) throw Error("Este pago ya fue anulado y se conserva solo como historial.");
+    return expenseForm(payment, true);
+  },
   delPay: async id => {
     const payment = S.payments.find(p => p.id === id);
+    if (!payment || payment.isVoided) throw Error("No encontramos un pago activo para anular.");
     checkOpen(payment.date);
-    if (confirm("¿Eliminar este gasto y devolver su capital al saldo de la deuda?")) await S.db.doc("payments/" + id).delete();
+    if (confirm("¿Anular este pago? Se conservará en el historial y su capital volverá al saldo de la deuda.")) {
+      await S.db.doc("payments/" + id).update({
+        isVoided: true,
+        voidedAt: today(),
+        voidReason: "Anulado por el usuario",
+      });
+    }
   },
   addInc: () => incomeForm(),
   editInc: id => incomeForm(S.incomes.find(i => i.id === id)),
