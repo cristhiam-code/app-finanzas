@@ -17,7 +17,7 @@ vm.runInNewContext(
 
 test("monthly plan reserves 10 percent of surplus after required payments", () => {
   const html = context.planHTML([
-    { id: "legacy", name: "Deuda tradicional", act: true, bal: 2_000_000, intDue: 0, cuDue: 0, monthlyInterest: 20_000 },
+    { id: "legacy", name: "Deuda tradicional", act: true, bal: 2_000_000, intDue: 0, cuDue: 0, monthlyInterest: 20_000, estimatedMonthlyInterest: 20_000, interestStatus: "accruing", interestEstimateKnown: true, balanceType: "principal_only" },
   ], 1_000_000, 100_000, {
     month: "2026-11",
     ready: true,
