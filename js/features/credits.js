@@ -535,6 +535,24 @@ globalThis.CreditModule = (() => {
     const receivable = active.filter(credit => credit.direction === "receivable");
     const payableBalance = payable.reduce((sum, credit) => sum + currentBalance(credit), 0);
     const receivableBalance = receivable.reduce((sum, credit) => sum + currentBalance(credit), 0);
+    const reconciliationIssues = [];
+    for (const credit of active) {
+      const schedule = (S.creditInstallments || []).filter(row =>
+        row.creditId === credit.id && row.isCurrent
+      );
+      const scheduleIds = new Set(schedule.map(row => row.id));
+      const paidPrincipal = (S.creditAllocations || [])
+        .filter(allocation => scheduleIds.has(allocation.installmentId))
+        .reduce((sum, allocation) => sum + Number(allocation.principal || 0), 0);
+      const scheduledPrincipal = schedule.reduce((sum, row) => sum + Number(row.principalDue || 0), 0);
+      const scheduleBalance = Math.max(0, scheduledPrincipal - paidPrincipal);
+      const ledgerBalance = currentBalance(credit);
+      if (scheduleBalance !== ledgerBalance) {
+        reconciliationIssues.push(
+          `El saldo de capital de “${credit.name || 'crédito'}” no coincide con su cronograma actual.`
+        );
+      }
+    }
     const payableDueThisMonth = (S.creditInstallments || [])
       .filter(row => row.isCurrent && row.dueDate?.startsWith(monthKey))
       .reduce((sum, row) => {
@@ -557,7 +575,9 @@ globalThis.CreditModule = (() => {
       payableDueThisMonth,
       activePayableCount: payable.length,
       activeReceivableCount: receivable.length,
-      verified: S.creditReady === true && !S.creditError,
+      reconciliationIssues,
+      reconciled: reconciliationIssues.length === 0,
+      verified: S.creditReady === true && !S.creditError && reconciliationIssues.length === 0,
     };
   }
 
