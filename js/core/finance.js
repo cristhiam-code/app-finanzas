@@ -39,12 +39,27 @@ globalThis.Finance = (() => {
     return { capital: 0, interest: 0, fees: 0, balanceReduction, balanceReductionKnown: hasBalanceReduction, allocationKnown: false };
   }
 
+  function linkedLegacyDebtIds(state) {
+    const contractsById = new Map((state.creditContracts || []).map(credit => [credit.id, credit]));
+    const linked = new Set();
+    for (const debt of state.debts || []) {
+      const credit = contractsById.get(debt.linkedCreditId);
+      // El vínculo solo es válido si ambos registros se referencian mutuamente.
+      if (credit && credit.direction === 'payable' && credit.sourceLegacyDebtId === debt.id) linked.add(debt.id);
+    }
+    return linked;
+  }
+
   function movements(state) {
     const debtName = id => state.debts.find(d => d.id === id)?.name || 'Deuda archivada';
     const creditName = id => state.creditContracts?.find(credit => credit.id === id)?.name || 'Crédito archivado';
+    const linkedDebtIds = linkedLegacyDebtIds(state);
     return [
       ...state.expenses.map(e => ({ ...e, uid: `expense:${e.id}`, title: e.note || e.cat, direction: 'expense', source: 'expenses', action: 'editExp', deleteAction: 'delExp' })),
-      ...state.payments.map(p => ({ ...p, uid: `payment:${p.id}`, title: debtName(p.debtId), cat: 'Pagos de deudas', direction: 'expense', source: 'payments', action: 'editPay', deleteAction: 'delPay', parts: parts(p) })),
+      ...state.payments.map(p => {
+        const linked = linkedDebtIds.has(p.debtId);
+        return { ...p, uid: `payment:${p.id}`, title: debtName(p.debtId), cat: 'Pagos de deudas', direction: 'expense', source: 'payments', action: 'editPay', deleteAction: 'delPay', parts: parts(p), nonEditable: linked, lockedLabel: linked ? 'Historial previo protegido' : undefined };
+      }),
       ...state.incomes.map(i => ({ ...i, uid: `income:${i.id}`, title: i.source, cat: i.kind === 'loan' ? 'Préstamo recibido' : 'Ingreso', amount: Number(i.gross || 0), direction: 'income', source: 'incomes', action: 'editInc', deleteAction: 'delInc' })),
       ...state.incomes.filter(i => Number(i.cost) > 0).map(i => ({ ...i, uid: `cost:${i.id}`, title: `Costo · ${i.source}`, cat: 'Costos de ingresos', amount: Number(i.cost), direction: 'expense', source: 'incomeCost', action: 'editInc', deleteAction: null })),
       ...(state.creditTransactions || []).map(transaction => ({
@@ -186,5 +201,5 @@ globalThis.Finance = (() => {
       throw Error('La reducción del saldo, los intereses y los cargos deben sumar exactamente el total pagado.');
   }
 
-  return { sum, parts, movements, month, validatePayment };
+  return { sum, parts, movements, month, validatePayment, linkedLegacyDebtIds };
 })();
