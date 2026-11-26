@@ -343,7 +343,7 @@ A.exportDebtPdf = async () => {
     const creditContracts = (S.creditContracts || []).filter(credit => credit.direction === "payable");
     const payableCreditIds = new Set(creditContracts.map(credit => credit.id));
     const creditPayments = (S.creditTransactions || []).filter(transaction =>
-      transaction.transactionType === "payment" && transaction.cashDirection === "outflow" && payableCreditIds.has(transaction.creditId)
+      transaction.transactionType === "payment" && transaction.cashDirection === "outflow" && !transaction.isVoided && payableCreditIds.has(transaction.creditId)
     );
     const creditPaidPrincipal = creditPayments.reduce((sum, transaction) => sum + Number(transaction.principalAmount || 0), 0);
     const creditInterestPaid = creditPayments.reduce((sum, transaction) => sum + Number(transaction.interestAmount || 0), 0);
