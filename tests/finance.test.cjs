@@ -970,5 +970,5 @@ test("legacy debt balance is provisional when confirmed payments exceed its open
   assert.equal(debt.bal, 0);
   assert.equal(debt.balanceOverpaid, true);
   assert.equal(debt.balanceProvisional, true);
-  assert.equal(debt.act, true);
+  assert.equal(debt.act, false);
 });
