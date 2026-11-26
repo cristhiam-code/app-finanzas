@@ -232,7 +232,7 @@ async function exportarExtractoPDF() {
   doc.setTextColor(...muted);
   const countY = cardY + cardH + 7;
   doc.text("Movimientos incluidos: " + month.rows.length, 15, countY);
-  doc.text("Valores expresados en pesos colombianos (COP)", pageWidth - 15, countY, { align: "right" });
+  doc.text("Flujo de caja: " + money(month.cashFlowChange) + (month.cashFlowComplete ? "" : " · PARCIAL"), pageWidth - 15, countY, { align: "right" });
   if (month.financingInflows > 0) {
     doc.setFontSize(7);
     doc.text("Préstamos recibidos (financiación, no ingreso propio): " + money(month.financingInflows), 15, countY + 4.5);
