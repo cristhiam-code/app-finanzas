@@ -134,7 +134,7 @@ test("legacy debt principal is excluded from expenses and result; interest and f
   assert.equal(month.debtPaid, 1125);
   assert.equal(month.expenses.reduce((total, row) => total + row.amount, 0), 525);
   assert.deepEqual(
-    month.expenses.map(row => row.cat).sort(),
+    JSON.parse(JSON.stringify(month.expenses.map(row => row.cat).sort())),
     ["Intereses y cargos de deudas", "Mercado"],
   );
 });
