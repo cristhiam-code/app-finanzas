@@ -219,6 +219,19 @@ test("consolidated balance with frozen interest never accrues a new estimate", (
   assert.equal(debt.intDue, 0);
 });
 
+test("confirmed frozen interest is known even when balance composition is unknown", () => {
+  context.S = {
+    debts: [{ id: "frozen-unknown", name: "Saldo por confirmar", initialAmount: 500000,
+      balanceType: "unknown", interestStatus: "frozen", interestBase: "unknown",
+      debtProfileVersion: 1, interestMode: "percentage", interestRate: 10 }],
+    payments: [], incomes: [], expenses: []
+  };
+  const debt = context.calc()[0];
+  assert.equal(debt.interestEstimateKnown, true);
+  assert.equal(debt.estimatedMonthlyInterest, 0);
+  assert.equal(debt.intDue, 0);
+});
+
 test("unknown balance composition prevents percentage interest estimates", () => {
   context.S = {
     debts: [{ id: "unknown", name: "Saldo no aclarado", initialAmount: 500000,
