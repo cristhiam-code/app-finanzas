@@ -26,17 +26,17 @@ const state = {
   ],
 };
 
-test("monthly totals preserve legacy payments and income costs", () => {
+test("monthly totals treat own income as net and do not subtract a second product cost", () => {
   const month = Finance.month(state, "2026-06");
 
   assert.equal(month.incoming, 1000);
-  assert.equal(month.outgoing, 180);
-  assert.equal(month.result, 820);
+  assert.equal(month.outgoing, 150);
+  assert.equal(month.result, 850);
   assert.equal(month.ownIncome, 1000);
-  assert.equal(month.netIncome, 970);
-  assert.equal(month.expenses.reduce((total, row) => total + row.amount, 0), 180);
+  assert.equal(month.netIncome, 1000);
+  assert.equal(month.expenses.reduce((total, row) => total + row.amount, 0), 150);
   assert.equal(month.debtPaid, 100);
-  assert.equal(month.rows.length, 4);
+  assert.equal(month.rows.length, 3);
 });
 
 test("monthly totals match when reusing movements across month queries", () => {
