@@ -24,7 +24,7 @@ const A = {
         { k: "rate", l: "Tasa de interés (%)", help: "Se calcula sobre el capital pendiente. Si eliges tasa anual, se divide entre 12 para estimar el mes." },
         { k: "period", l: "Período de la tasa", opts: [["monthly", "Mensual"], ["annual", "Anual"]], v: "monthly" },
         { k: "mi", l: "Interés fijo mensual (COP, solo modo fijo)", help: "Se conserva para deudas con interés fijo expresado en pesos." },
-        { k: "ca", l: "Capital a pagar cada mes (COP, opcional)", help: "Sin intereses. Los intereses mensuales se indican por separado." },
+        { k: "ca", l: "Capital por cada cuota (COP, opcional)", help: "Valor de capital de cada vencimiento según la frecuencia seleccionada. Los intereses se registran por separado." },
         { k: "tc", l: "N.º de cuotas (opcional)" },
         { k: "frequency", l: "Frecuencia de pago", opts: [["monthly","Mensual"],["once","Pago único"],["biweekly","Cada 15 días"],["semi_monthly","Dos veces al mes"],["weekly","Semanal"],["custom","Fechas personalizadas"]], v: "monthly" },
         { k: "firstDueDate", l: "Fecha exacta del primer vencimiento", t: "date", v: today(), help: "Evita calcular mora usando un día anterior a la fecha real del primer pago." },
@@ -54,7 +54,7 @@ const A = {
         const totalInstallments = num(v.tc);
         const dueDay = num(v.dd);
         if (totalInstallments && !installmentAmount)
-          throw Error("Indica el capital mensual si vas a registrar el número de cuotas.");
+          throw Error("Indica el capital de cada cuota si vas a registrar el número de cuotas.");
         if (v.dd !== "" && (dueDay < 1 || dueDay > 31))
           throw Error("El día de pago debe estar entre 1 y 31.");
         if (!DebtSchedule.parse(v.firstDueDate)) throw Error("Selecciona la fecha exacta del primer vencimiento.");
@@ -107,7 +107,7 @@ const A = {
       { k: "rate", l: "Tasa de interés (%)", v: d.interestRate || "", help: "Se aplica al capital pendiente. La tasa anual se divide entre 12 para estimar el mes." },
       { k: "period", l: "Período de la tasa", opts: [["monthly", "Mensual"], ["annual", "Anual"]], v: d.interestPeriod || "monthly" },
       { k: "mi", l: "Interés fijo mensual (COP, solo modo fijo)", v: d.monthlyInterest || "" },
-      { k: "ca", l: "Capital a pagar cada mes (sin intereses)", v: d.installmentAmount || "" },
+      { k: "ca", l: "Capital por cada cuota (sin intereses)", v: d.installmentAmount || "" },
       { k: "tc", l: "N.º de cuotas (opcional)", v: d.totalInstallments || "" },
       { k: "dd", l: "Día del mes en que se paga (1 a 31)", v: d.dueDay || "" },
       { k: "frequency", l: "Frecuencia de pago", opts: [["monthly","Mensual"],["once","Pago único"],["biweekly","Cada 15 días"],["semi_monthly","Dos veces al mes"],["weekly","Semanal"],["custom","Fechas personalizadas"]], v: d.paymentFrequency || "monthly" },
