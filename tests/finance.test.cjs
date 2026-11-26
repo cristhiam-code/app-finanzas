@@ -156,6 +156,19 @@ test("percentage interest is estimated from the outstanding principal", () => {
   assert.equal(debt.intDue, 10000);
 });
 
+test("debt balance is marked provisional when legacy payments are unclassified", () => {
+  context.S = {
+    debts: [{ id: "legacy-unknown", name: "Deuda antigua", initialAmount: 1000000 }],
+    payments: [{ id: "unknown-payment", debtId: "legacy-unknown", date: "2026-11-05", amount: 200000, type: "cuota" }],
+    incomes: [], expenses: [],
+  };
+  const debt = context.calc()[0];
+  assert.equal(debt.cap, 0);
+  assert.equal(debt.bal, 1000000);
+  assert.equal(debt.unclassifiedPaymentAmount, 200000);
+  assert.equal(debt.balanceProvisional, true);
+});
+
 test("annual percentage interest is divided by twelve for a monthly estimate", () => {
   context.S = {
     debts: [{ id: "rate-annual", name: "Crédito anual", initialAmount: 1000000, interestMode: "percentage", interestRate: 24, interestPeriod: "annual" }],
