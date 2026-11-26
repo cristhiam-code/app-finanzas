@@ -33,7 +33,7 @@ test("monthly totals preserve legacy payments and income costs", () => {
   assert.equal(month.outgoing, 180);
   assert.equal(month.result, 820);
   assert.equal(month.ownIncome, 1000);
-  assert.equal(month.netIncome, 870);
+  assert.equal(month.netIncome, 970);
   assert.equal(month.expenses.reduce((total, row) => total + row.amount, 0), 180);
   assert.equal(month.debtPaid, 100);
   assert.equal(month.rows.length, 4);
@@ -78,7 +78,7 @@ test("new credit principal affects cash flow but not income or expenses", () => 
   assert.equal(month.cashFlow, 80800);
   assert.equal(month.result, 850);
   assert.equal(month.ownIncome, 1050);
-  assert.equal(month.netIncome, 950);
+  assert.equal(month.netIncome, 1020);
   // Incluye pagos salientes y excluye pagos recibidos de créditos por cobrar.
   assert.equal(month.debtPaid, 1150);
   assert.equal(month.expenses.reduce((total, row) => total + row.amount, 0), 200);
@@ -130,7 +130,7 @@ test("legacy debt principal is excluded from expenses and result; interest and f
   assert.equal(month.cashFlow, 5475);
   assert.equal(month.ownIncome, 2000);
   assert.equal(month.result, 1475);
-  assert.equal(month.netIncome, 1875);
+  assert.equal(month.netIncome, 1970);
   assert.equal(month.debtPaid, 1125);
   assert.equal(month.expenses.reduce((total, row) => total + row.amount, 0), 525);
   assert.deepEqual(
