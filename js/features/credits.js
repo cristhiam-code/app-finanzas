@@ -633,8 +633,14 @@ globalThis.CreditModule = (() => {
         .reduce((sum, allocation) => sum + Number(allocation.principal || 0), 0);
       const scheduledPrincipal = schedule.reduce((sum, row) => sum + Number(row.principalDue || 0), 0);
       const scheduleBalance = Math.max(0, scheduledPrincipal - paidPrincipal);
-      const ledgerBalance = currentBalance(credit);
-      if (scheduleBalance !== ledgerBalance || (credit.status === "settled" && ledgerBalance !== 0) || (credit.status === "active" && ledgerBalance === 0)) {
+      const transactionPrincipalPaid = (S.creditTransactions || [])
+        .filter(row => row.creditId === credit.id && row.transactionType === "payment")
+        .reduce((sum, row) => sum + Number(row.principalAmount || 0), 0);
+      const rawLedgerBalance = Number(credit.principal || 0) - transactionPrincipalPaid;
+      const ledgerBalance = Math.max(0, rawLedgerBalance);
+      if (rawLedgerBalance < 0 || scheduleBalance !== ledgerBalance ||
+        (credit.status === "settled" && ledgerBalance !== 0) ||
+        (credit.status === "active" && ledgerBalance === 0)) {
         reconciliationIssues.push(
           `El saldo de capital de “${credit.name || 'crédito'}” no coincide con su cronograma actual.`
         );
