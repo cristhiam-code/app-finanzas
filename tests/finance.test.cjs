@@ -388,6 +388,28 @@ test("incomplete explicit payment parts are not silently completed", () => {
 });
 
 
+test("monthly plan outflow includes consolidated balance reductions and lending principal", () => {
+  const month = Finance.month({
+    debts: [{ id: "consolidated", name: "Saldo consolidado" }],
+    incomes: [],
+    expenses: [{ id: "rent", date: "2026-11-01", amount: 100, cat: "Arriendo" }],
+    payments: [{
+      id: "consolidated-payment", debtId: "consolidated", date: "2026-11-10",
+      amount: 1000, allocationMode: "consolidated_balance", balanceReduction: 700,
+      parts: { capital: 0, interest: 200, fees: 100 },
+    }],
+    creditContracts: [{ id: "lent", name: "Préstamo entregado" }],
+    creditTransactions: [{
+      id: "lend-out", creditId: "lent", transactionType: "disbursement",
+      date: "2026-11-12", amount: 500, principalAmount: 500,
+      interestAmount: 0, feesAmount: 0, cashDirection: "outflow",
+    }],
+  }, "2026-11");
+  assert.equal(month.debtPrincipalPaid, 0);
+  assert.equal(month.debtBalanceReduction, 700);
+  assert.equal(month.planningOutflow, 1600);
+});
+
 test("consolidated debt payments reduce the balance without being mislabeled as principal", () => {
   const payment = {
     id: "consolidated-payment", debtId: "consolidated", date: "2026-11-10",
