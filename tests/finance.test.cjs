@@ -756,3 +756,42 @@ test("credit schedule reconciliation errors make economic result and cash flow p
   assert.equal(month.cashFlowComplete, false);
   assert.ok(month.completenessNotes.some(note => note.includes("cronograma actual")));
 });
+
+
+test("editing and deleting a legacy payment recalculates cash, capital, interest and result", () => {
+  const state = {
+    debts: [{ id: "debt", name: "Banco" }],
+    incomes: [],
+    expenses: [],
+    payments: [{
+      id: "payment", debtId: "debt", date: "2026-06-10", amount: 1000,
+      allocationMode: "principal_split",
+      parts: { capital: 800, interest: 150, fees: 50 },
+    }],
+  };
+  let month = Finance.month(state, "2026-06");
+  assert.equal(month.cashOutflow, 1000);
+  assert.equal(month.debtPrincipalPaid, 800);
+  assert.equal(month.interestPaid, 150);
+  assert.equal(month.debtFeesPaid, 50);
+  assert.equal(month.economicResult, -200);
+
+  state.payments[0] = {
+    ...state.payments[0],
+    parts: { capital: 900, interest: 50, fees: 50 },
+  };
+  month = Finance.month(state, "2026-06");
+  assert.equal(month.cashOutflow, 1000);
+  assert.equal(month.debtPrincipalPaid, 900);
+  assert.equal(month.interestPaid, 50);
+  assert.equal(month.debtFeesPaid, 50);
+  assert.equal(month.economicResult, -100);
+
+  state.payments.splice(0, 1);
+  month = Finance.month(state, "2026-06");
+  assert.equal(month.cashOutflow, 0);
+  assert.equal(month.debtPrincipalPaid, 0);
+  assert.equal(month.interestPaid, 0);
+  assert.equal(month.debtFeesPaid, 0);
+  assert.equal(month.economicResult, 0);
+});
