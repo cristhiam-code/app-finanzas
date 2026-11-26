@@ -50,9 +50,13 @@ function expenseForm(existing = null, selectedDebt = false) {
     if (v.mode === "debt") {
       const debt = calc().find(d => d.id === v.d);
       if (!debt) throw Error("Selecciona una deuda válida.");
+      const existingSplit = existing ? Finance.parts(existing) : null;
       const paymentBalanceType = existing?.allocationMode === "consolidated_balance"
         ? "consolidated_includes_interest"
-        : existing?.allocationMode === "principal_split" ? "principal_only" : debt.balanceType;
+        : existing?.allocationMode === "principal_split" ? "principal_only"
+          : existing?.allocationMode === "unknown" || (existing && !existingSplit.allocationKnown)
+            ? "unknown"
+            : existing ? "principal_only" : debt.balanceType;
       let payment;
       if (paymentBalanceType === "principal_only") {
         if (String(v.interest ?? "").trim() === "" || String(v.capital ?? "").trim() === "")
