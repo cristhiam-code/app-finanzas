@@ -203,17 +203,18 @@ async function exportarExtractoPDF() {
   const periodY = holderY + holderHeight;
 
   // Tres bloques de resumen, usando los mismos cálculos de la aplicación.
-  const cardY = periodY + 9, cardH = 27, gap = 3, cardW = (pageWidth - 30 - gap * 4) / 5;
+  const cardY = periodY + 9, cardH = 27, gap = 3, cardW = (pageWidth - 30 - gap * 5) / 6;
   const cards = [
     { label: "INGRESOS PROPIOS", value: money(month.ownIncome), color: [53, 96, 77] },
     { label: "GASTOS ORDINARIOS", value: money(month.ordinaryExpenses), color: [170, 78, 53] },
     { label: "INTERESES + CARGOS", value: money(month.interestPaid + month.debtFeesPaid), color: [170, 78, 53] },
     { label: "CAPITAL PAGADO", value: money(month.debtPrincipalPaid), color: muted },
-    { label: "RESULTADO ECONOMICO", value: money(month.economicResult), color: blue }
+    { label: "PAGOS SIN DESGLOSE", value: money(month.unclassifiedPaymentAmount || 0), color: muted },
+    { label: month.economicResultComplete ? "RESULTADO ECONOMICO" : "RESULTADO PARCIAL", value: money(month.economicResult), color: blue }
   ];
   cards.forEach((card, i) => {
     const x = 15 + i * (cardW + gap);
-    const isNet = i === 4;
+    const isNet = i === 5;
     doc.setFillColor(...(isNet ? blue : paper));
     doc.setDrawColor(...(isNet ? blue : line));
     doc.roundedRect(x, cardY, cardW, cardH, 2, 2, "FD");
@@ -239,8 +240,12 @@ async function exportarExtractoPDF() {
   }
   doc.setFontSize(7);
   doc.text("El capital pagado afecta el flujo de caja, no el resultado. Las compras con tarjeta son gasto, pero no salida de efectivo hasta su pago.", 15, countY + (month.financingInflows > 0 ? 8 : 4.5));
+  if (month.unclassifiedPaymentAmount > 0) {
+    doc.setTextColor(170, 78, 53);
+    doc.text("Hay pagos de deudas sin desglose confirmado; el resultado económico es parcial y no atribuye esos pagos a capital o intereses.", 15, countY + (month.financingInflows > 0 ? 12 : 8.5));
+  }
 
-  const tableStartY = countY + (month.financingInflows > 0 ? 13 : 9);
+  const tableStartY = countY + (month.financingInflows > 0 ? (month.unclassifiedPaymentAmount > 0 ? 17 : 13) : (month.unclassifiedPaymentAmount > 0 ? 13 : 9));
   doc.autoTable({
     startY: tableStartY,
     head: [["Fecha", "Categoría", "Descripción", "Tipo", "Monto"]],
@@ -316,7 +321,7 @@ A.reporte = () => {
   f.onclick = null; f.oninput = null; f.onsubmit = e => e.preventDefault();
   f.classList.remove("settings-panel", "help-panel", "category-panel");
   f.classList.add("report-panel");
-  f.innerHTML = `<header class="report-head"><h2>Reporte de ${esc(mLabel(key))}</h2><button type="button" id="x" class="settings-close" aria-label="Cerrar reporte">×</button></header>${row('Ingresos propios', month.ownIncome)}${row('Préstamos recibidos (financiación)', month.financingInflows)}${row('Gastos ordinarios', month.ordinaryExpenses)}${row('Intereses y cargos pagados', month.interestPaid + month.debtFeesPaid)}${row('Resultado económico', month.economicResult)}${row('Salidas totales de dinero', month.cashOutflow)}${row('Abonos a capital (no son gasto)', month.debtPrincipalPaid)}${row('Pagos de deudas sin desglose confirmado', month.unclassifiedPaymentAmount || 0)}${row('Cambio del flujo de caja', month.cashFlowChange)}<h3>Salidas por categoría</h3>${Object.entries(categories).sort((a, b) => b[1] - a[1]).map(([c, v]) => row(c, v)).join('') || '<p>Sin salidas registradas.</p>'}<h3>Detalle de pagos de deudas y créditos</h3>${row('Capital que redujo tus deudas', capital)}${row('Capital prestado a terceros (no gasto)', month.creditPrincipalLent || 0)}${row('Capital recuperado de préstamos (no ingreso)', month.creditPrincipalRecovered || 0)}${row('Intereses incluidos en pagos de deuda y crédito', interest)}${row('Intereses registrados como gasto independiente', month.standaloneInterestPaid || 0)}${row('Otros cargos', fees)}<p class="field-help">Los intereses y cargos afectan el resultado económico. El capital reduce la deuda y el efectivo, pero no es un gasto de consumo; por eso no aparece en las categorías de gastos. Los pagos sin desglose confirmado se muestran aparte y no se atribuyen automáticamente a capital ni a intereses.${month.unclassifiedPaymentCount ? ' El resultado económico es parcial hasta clasificar esos pagos.' : ''}</p>`;
+  f.innerHTML = `<header class="report-head"><h2>Reporte de ${esc(mLabel(key))}</h2><button type="button" id="x" class="settings-close" aria-label="Cerrar reporte">×</button></header>${row('Ingresos propios', month.ownIncome)}${row('Préstamos recibidos (financiación)', month.financingInflows)}${row('Gastos ordinarios', month.ordinaryExpenses)}${row('Intereses y cargos pagados', month.interestPaid + month.debtFeesPaid)}${row(month.economicResultComplete ? 'Resultado económico' : 'Resultado económico (parcial)', month.economicResult)}${row('Salidas totales de dinero', month.cashOutflow)}${row('Abonos a capital (no son gasto)', month.debtPrincipalPaid)}${row('Pagos de deudas sin desglose confirmado', month.unclassifiedPaymentAmount || 0)}${row('Cambio del flujo de caja', month.cashFlowChange)}<h3>Salidas por categoría</h3>${Object.entries(categories).sort((a, b) => b[1] - a[1]).map(([c, v]) => row(c, v)).join('') || '<p>Sin salidas registradas.</p>'}<h3>Detalle de pagos de deudas y créditos</h3>${row('Capital que redujo tus deudas', capital)}${row('Capital prestado a terceros (no gasto)', month.creditPrincipalLent || 0)}${row('Capital recuperado de préstamos (no ingreso)', month.creditPrincipalRecovered || 0)}${row('Intereses incluidos en pagos de deuda y crédito', interest)}${row('Intereses registrados como gasto independiente', month.standaloneInterestPaid || 0)}${row('Otros cargos', fees)}<p class="field-help">Los intereses y cargos afectan el resultado económico. El capital reduce la deuda y el efectivo, pero no es un gasto de consumo; por eso no aparece en las categorías de gastos. Los pagos sin desglose confirmado se muestran aparte y no se atribuyen automáticamente a capital ni a intereses.${month.unclassifiedPaymentCount ? ' El resultado económico es parcial hasta clasificar esos pagos.' : ''}</p>`;
 
   openModal(); $('x').onclick = () => closeForm(true);
 };
