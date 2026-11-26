@@ -11,7 +11,9 @@ const A = {
       [
         { k: "name", l: "¿A quién le debes?", t: "text" },
         { k: "ia", l: "Capital pendiente al comenzar (COP)", help: "No genera un gasto. Las salidas se registran cuando pagas." },
-        { k: "mi", l: "Interés mensual (COP)" },
+        { k: "mi", l: "Interés mensual registrado (COP)" },
+        { k: "interestStatus", l: "Condición del interés", opts: [["estimated", "Estimado / por verificar"], ["confirmed", "Confirmado según acuerdo o contrato"]], v: "estimated", help: "No selecciones confirmado si no has verificado las condiciones." },
+        { k: "interestEvidence", l: "Soporte o referencia del acuerdo (opcional)", t: "text", help: "Por ejemplo: contrato firmado, pagaré o acuerdo escrito." },
         { k: "ca", l: "Capital a pagar cada mes (COP, opcional)", help: "Sin intereses. Los intereses mensuales se indican por separado." },
         { k: "tc", l: "N.º de cuotas (opcional)" },
         { k: "dd", l: "Día del mes en que se paga, 1 a 31 (opcional)" },
@@ -19,6 +21,8 @@ const A = {
       async (v) => {
         if (!v.name.trim() || !num(v.ia))
           throw Error("Nombre y deuda inicial son obligatorios");
+        if (v.interestStatus === "confirmed" && !String(v.interestEvidence || "").trim())
+          throw Error("Indica el soporte o referencia que respalda el interés confirmado.");
         const installmentAmount = num(v.ca);
         const totalInstallments = num(v.tc);
         const dueDay = num(v.dd);
@@ -33,6 +37,8 @@ const A = {
             name: v.name.trim(),
             initialAmount: num(v.ia),
             monthlyInterest: num(v.mi),
+            interestStatus: v.interestStatus === "confirmed" ? "confirmed" : "estimated",
+            interestEvidence: String(v.interestEvidence || "").trim(),
             installmentAmount: installmentAmount || null,
             totalInstallments: totalInstallments || null,
             dueDay: dueDay || null,
@@ -49,7 +55,9 @@ const A = {
       { k: "name", l: "¿A quién le debes?", t: "text", v: d.name,
         help: hasPayments ? "El capital inicial está protegido porque esta deuda ya tiene pagos registrados." : "" },
       ...(!hasPayments ? [{ k: "ia", l: "Capital inicial registrado (COP)", v: d.initialAmount }] : []),
-      { k: "mi", l: "Interés mensual (COP)", v: d.monthlyInterest || "" },
+      { k: "mi", l: "Interés mensual registrado (COP)", v: d.monthlyInterest || "" },
+      { k: "interestStatus", l: "Condición del interés", opts: [["estimated", "Estimado / por verificar"], ["confirmed", "Confirmado según acuerdo o contrato"]], v: d.interestStatus === "confirmed" ? "confirmed" : "estimated" },
+      { k: "interestEvidence", l: "Soporte o referencia del acuerdo", t: "text", v: d.interestEvidence || "", help: "Por ejemplo: contrato firmado, pagaré o acuerdo escrito." },
       { k: "ca", l: "Capital a pagar cada mes (sin intereses)", v: d.installmentAmount || "" },
       { k: "tc", l: "N.º de cuotas (opcional)", v: d.totalInstallments || "" },
       { k: "dd", l: "Día del mes en que se paga (1 a 31)", v: d.dueDay || "" },
@@ -58,6 +66,10 @@ const A = {
       const name = v.name.trim();
       const initialAmount = hasPayments ? d.initialAmount : num(v.ia);
       const monthlyInterest = num(v.mi);
+      const interestStatus = v.interestStatus === "confirmed" ? "confirmed" : "estimated";
+      const interestEvidence = String(v.interestEvidence || "").trim();
+      if (interestStatus === "confirmed" && !interestEvidence)
+        throw Error("Indica el soporte o referencia que respalda el interés confirmado.");
       const installmentAmount = num(v.ca);
       const totalInstallments = num(v.tc);
       const dueDay = num(v.dd);
@@ -67,7 +79,7 @@ const A = {
       if (v.dd !== "" && (dueDay < 1 || dueDay > 31))
         throw Error("El día de pago debe estar entre 1 y 31.");
       const update = {
-        name, monthlyInterest,
+        name, monthlyInterest, interestStatus, interestEvidence,
         installmentAmount: installmentAmount || null,
         totalInstallments: totalInstallments || null,
         dueDay: dueDay || null,
