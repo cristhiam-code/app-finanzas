@@ -70,7 +70,7 @@ globalThis.Finance = (() => {
       result: ownIncome - legacyOrdinaryExpense - legacyDebtFinanceExpense - financeExpense,
       cashFlow: incoming - outgoing,
       ownIncome,
-      netIncome: ownIncome - incomeCosts - legacyDebtFinanceExpense - financeExpense,
+      netIncome: ownIncome - incomeCosts,
       // Pagos de deuda por pagar: incluye capital, intereses y cargos efectivamente pagados.
       // Recuperaciones de préstamos por cobrar no son deuda pagada.
       debtPaid: sum(legacyPayments) + creditPayments,
