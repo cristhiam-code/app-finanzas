@@ -14,6 +14,7 @@ globalThis.Finance = (() => {
     if (payment.parts) {
       const split = payment.parts;
       const complete = keys.every(key => Object.prototype.hasOwnProperty.call(split, key) &&
+        split[key] !== null && split[key] !== '' &&
         Number.isSafeInteger(Number(split[key])) && Number(split[key]) >= 0) &&
         keys.reduce((total, key) => total + Number(split[key]), 0) === Number(payment.amount);
       return complete
