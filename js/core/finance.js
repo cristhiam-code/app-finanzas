@@ -127,7 +127,9 @@ globalThis.Finance = (() => {
     const legacyIncomes = legacyRows.filter(r => r.direction === 'income');
     const payments = legacyExpenses.filter(r => r.source === 'payments');
     // Si el módulo de créditos no pudo leerse, sus movimientos no equivalen a cero.
-    const creditDataComplete = state.creditReady !== false && !state.creditError && !state.creditIntegrityError;
+    const creditModuleExpected = !!state.db || state.creditReady !== undefined || state.creditContracts !== undefined;
+    const creditDataComplete = !creditModuleExpected ||
+      (state.creditReady === true && !state.creditError && !state.creditIntegrityError);
     const creditInflows = creditRows.filter(r => r.direction === 'income');
     const creditOutflows = creditRows.filter(r => r.direction === 'expense');
 
