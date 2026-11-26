@@ -22,12 +22,13 @@ function calc() {
       const balanceType = ["principal_only", "consolidated_includes_interest", "unknown"].includes(d.balanceType) ? d.balanceType : "unknown";
       const interestStatus = ["accruing", "frozen", "none", "unknown"].includes(d.interestStatus) ? d.interestStatus : "unknown";
       const interestBase = ["current_principal", "original_principal", "consolidated_balance", "fixed_amount", "unknown"].includes(d.interestBase) ? d.interestBase : "unknown";
-      const profileKnown = d.debtProfileVersion === 1 && balanceType !== "unknown" && interestStatus !== "unknown";
+      const profileKnown = d.debtProfileVersion === 1 && interestStatus !== "unknown";
       const baseCompatible = interestBase === "fixed_amount" ||
         (balanceType === "principal_only" && ["current_principal", "original_principal"].includes(interestBase)) ||
         (balanceType === "consolidated_includes_interest" && interestBase === "consolidated_balance");
       const interestEstimateKnown = unclassifiedPaymentAmount === 0 && profileKnown &&
-        (interestStatus !== "accruing" || (interestBase !== "unknown" && baseCompatible));
+        (interestStatus !== "accruing" || (interestBase !== "unknown" && baseCompatible &&
+          (balanceType !== "unknown" || interestBase === "fixed_amount")));
       const interestBaseAmount = interestBase === "current_principal" || interestBase === "consolidated_balance"
         ? bal
         : interestBase === "original_principal" ? Number(d.initialAmount || 0) : 0;
