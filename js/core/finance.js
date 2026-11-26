@@ -10,12 +10,23 @@ globalThis.Finance = (() => {
   };
 
   function parts(payment) {
-    if (payment.parts) return payment.parts;
-    return {
-      capital: payment.type === 'interes' ? 0 : Number(payment.amount || 0),
-      interest: payment.type === 'interes' ? Number(payment.amount || 0) : 0,
-      fees: 0
-    };
+    const keys = ['capital', 'interest', 'fees'];
+    if (payment.parts) {
+      const split = payment.parts;
+      const complete = keys.every(key => Object.prototype.hasOwnProperty.call(split, key) &&
+        Number.isSafeInteger(Number(split[key])) && Number(split[key]) >= 0) &&
+        keys.reduce((total, key) => total + Number(split[key]), 0) === Number(payment.amount);
+      return complete
+        ? { capital: Number(split.capital), interest: Number(split.interest), fees: Number(split.fees), allocationKnown: true }
+        : { capital: 0, interest: 0, fees: 0, allocationKnown: false };
+    }
+    if (payment.type === 'interes') {
+      return { capital: 0, interest: Number(payment.amount || 0), fees: 0, allocationKnown: true };
+    }
+    if (payment.type === 'capital') {
+      return { capital: Number(payment.amount || 0), interest: 0, fees: 0, allocationKnown: true };
+    }
+    return { capital: 0, interest: 0, fees: 0, allocationKnown: false };
   }
 
   function movements(state) {
@@ -64,6 +75,8 @@ globalThis.Finance = (() => {
     const creditPrincipalDisbursed = sumParts(creditRows.filter(row => row.transactionType === 'disbursement' && row.direction === 'income'), 'capital');
     const creditPayments = sum(creditRows.filter(row => row.transactionType === 'payment' && row.direction === 'expense'));
 
+    const unclassifiedPayments = payments.filter(payment => !parts(payment).allocationKnown);
+    const unclassifiedPaymentAmount = sum(unclassifiedPayments);
     const debtPrincipalPaid = payments.reduce((total, payment) => total + parts(payment).capital, 0);
     const legacyInterestPaid = payments.reduce((total, payment) => total + parts(payment).interest, 0);
     const legacyFeesPaid = payments.reduce((total, payment) => total + parts(payment).fees, 0);
@@ -81,7 +94,7 @@ globalThis.Finance = (() => {
     const cardPurchases = sum(ordinaryExpenseRows.filter(e => e.paymentMethod === 'credit_card'));
     const cashOrdinaryExpenses = ordinaryExpenses - cardPurchases;
     const totalInterestPaid = interestPaid + standaloneInterestPaid;
-    const outgoing = cashOrdinaryExpenses + debtPrincipalPaid + creditPrincipalPaid + creditPrincipalLent + totalInterestPaid + debtFeesPaid;
+    const outgoing = cashOrdinaryExpenses + debtPrincipalPaid + creditPrincipalPaid + creditPrincipalLent + totalInterestPaid + debtFeesPaid + unclassifiedPaymentAmount;
     const economicExpenses = ordinaryExpenses + totalInterestPaid + debtFeesPaid;
     const economicResult = ownIncome - economicExpenses;
     const incomeCosts = sum(legacyExpenses.filter(e => e.source === 'incomeCost'));
@@ -117,6 +130,8 @@ globalThis.Finance = (() => {
       creditPrincipalLent, creditPrincipalRecovered, creditPrincipalDisbursed,
       interestPaid: totalInterestPaid, embeddedInterestPaid: interestPaid, standaloneInterestPaid,
       debtFeesPaid, economicExpenses, economicResult,
+      unclassifiedPaymentAmount, unclassifiedPaymentCount: unclassifiedPayments.length,
+      economicResultComplete: unclassifiedPaymentAmount === 0,
       cashInflow: incoming, cashOutflow: outgoing, cashFlow: incoming - outgoing, cashFlowChange: incoming - outgoing,
       netIncome: ownIncome - incomeCosts,
       debtPaid: sum(payments) + creditPayments,
@@ -127,7 +142,7 @@ globalThis.Finance = (() => {
   function validatePayment(p) {
     const split = parts(p);
     if (!Number.isSafeInteger(p.amount) || p.amount <= 0) throw Error('El valor debe ser un número positivo en pesos.');
-    if (Object.values(split).some(v => !Number.isSafeInteger(v) || v < 0) || !['capital', 'interest', 'fees'].every(k => Number.isSafeInteger(split[k])) || split.capital + split.interest + split.fees !== p.amount)
+    if (!split.allocationKnown || ['capital', 'interest', 'fees'].some(key => !Number.isSafeInteger(split[key]) || split[key] < 0) || split.capital + split.interest + split.fees !== p.amount)
       throw Error('Capital, intereses y cargos deben sumar exactamente el total pagado.');
   }
 
