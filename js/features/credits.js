@@ -48,6 +48,7 @@ globalThis.CreditModule = (() => {
       feePerInstallment: Number(row.fee_per_installment),
       singleInterestMode: row.single_interest_mode,
       originatedCash: row.originated_cash,
+      sourceLegacyDebtId: row.source_legacy_debt_id || null,
       status: row.status,
       scheduleVersion: Number(row.schedule_version),
     }));
