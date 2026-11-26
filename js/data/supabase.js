@@ -151,6 +151,17 @@ async function supaDb() {
     if (error) throwSupabaseError(error, "No se pudo crear el crédito.");
     return data;
   }
+  async function migrateLegacyDebt(payload) {
+    await sessionUser();
+    const { data, error } = await client.rpc("migrate_legacy_debt_to_credit", {
+      p_legacy_debt_id: payload.legacyDebtId,
+      p_credit: payload.credit,
+      p_schedule: payload.schedule,
+      p_idempotency_key: payload.idempotencyKey,
+    });
+    if (error) throwSupabaseError(error, "No se pudo trasladar la deuda existente.");
+    return data;
+  }
   async function recordCreditPayment(payload) {
     await sessionUser();
     const { data, error } = await client.rpc("record_credit_payment", {
@@ -402,6 +413,7 @@ async function supaDb() {
     credits: {
       refresh: readCredits,
       create: createCredit,
+      migrateLegacyDebt,
       recordPayment: recordCreditPayment,
     },
     async export() { return exportSnapshot(); },
