@@ -132,3 +132,28 @@ test("un pago con desglose no confirmado afecta caja pero no inventa resultado e
   assert.equal(month.debtPaid, 80000);
   assert.equal(month.expenses.length, 0);
 });
+
+
+test("advierte posible duplicidad de intereses sin eliminar ni fusionar movimientos", () => {
+  const state = {
+    debts: [{ id: "d1", name: "Deuda", monthlyInterest: 0 }],
+    payments: [{
+      id: "p1", debtId: "d1", date: "2026-11-12", amount: 100000, type: "mixto",
+      parts: { capital: 70000, interest: 25000, fees: 5000, unclassified: 0 }
+    }],
+    expenses: [
+      { id: "e1", date: "2026-11-12", cat: "Intereses", amount: 30000, note: "Pago de interés" }
+    ],
+    incomes: [], creditContracts: [], creditTransactions: []
+  };
+  const month = Finance.month(state, "2026-11");
+  assert.equal(month.interestOverlap.possible, true);
+  assert.equal(month.interestOverlap.manualCount, 1);
+  assert.equal(month.interestOverlap.manualTotal, 30000);
+  assert.equal(month.interestOverlap.paymentCount, 1);
+  assert.equal(month.interestOverlap.paymentTotal, 30000);
+  // La detección informa, pero no cambia caja, resultado ni historial.
+  assert.equal(month.outgoing, 130000);
+  assert.equal(month.result, -60000);
+  assert.equal(month.rows.length, 2);
+});
