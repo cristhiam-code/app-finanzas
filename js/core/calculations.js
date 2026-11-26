@@ -26,7 +26,7 @@ function calc() {
       const balanceLimit = Number(d.initialAmount || 0) + cardCharges;
       const balanceOverpaid = balanceReduction > balanceLimit;
       const bal = Math.max(0, balanceLimit - balanceReduction),
-        act = bal > 0 || balanceOverpaid;
+        act = bal > 0;
       const balanceType = ["principal_only", "consolidated_includes_interest", "unknown"].includes(d.balanceType) ? d.balanceType : "unknown";
       const monthPayments = p.filter(x => String(x.date || "").startsWith(mkey));
       const intM = monthPayments.reduce((s, x) => s + Finance.parts(x).interest, 0);
