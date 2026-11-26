@@ -69,7 +69,7 @@ function render() {
     ${closed ? '<p class="notice">Los movimientos de este mes están protegidos. Reabre el mes para hacer cambios.</p>' : ''}
     ${tab === 'summary' ? `<section class="cash-overview summary-premium" aria-label="Resumen del mes">
       <article class="result-card ${month.economicResult < 0 ? 'result-negative' : 'result-positive'}">
-        <div class="result-topline"><span class="eyebrow">${month.economicResultComplete ? 'RESULTADO DEL MES' : 'RESULTADO PARCIAL'}</span><span class="result-state">${month.economicResult < 0 ? 'Balance negativo' : 'Balance positivo'}</span></div>
+        <div class="result-topline"><span class="eyebrow">${month.economicResultComplete ? 'RESULTADO DEL MES' : 'RESULTADO PARCIAL'}</span><span class="result-state">${month.economicResultComplete ? (month.economicResult < 0 ? 'Balance negativo' : 'Balance positivo') : 'Datos incompletos'}</span></div>
         <strong class="result-value">${cop(month.economicResult)}</strong>
         <p>${month.economicResultComplete
           ? (month.economicResult < 0 ? 'Este mes gastaste más de lo que generaste.' : 'Este mes generaste más de lo que gastaste.')
@@ -98,7 +98,11 @@ function render() {
 function transactionsHTML(rows) {
   if (!rows.length) return '<div class="empty-state"><h3>Aún no hay movimientos este mes</h3><p>Agrega un ingreso o gasto con los botones de arriba.</p></div>';
   return `<div class="transaction-list">${rows.map(r => {
-    const split = r.parts ? `Capital ${cop(r.parts.capital)} · intereses ${cop(r.parts.interest)}${r.parts.fees ? ` · cargos ${cop(r.parts.fees)}` : ''}` : '';
+    const split = r.parts
+      ? (r.parts.allocationKnown === false
+        ? "Desglose pendiente de confirmar"
+        : `Capital ${cop(r.parts.capital)} · intereses ${cop(r.parts.interest)}${r.parts.fees ? ` · cargos ${cop(r.parts.fees)}` : ''}`)
+      : '';
     const locked = !!S.closed?.[r.date.slice(0, 7)];
     const actions = r.nonEditable ? '<span class="tag">Crédito protegido</span>' : locked ? '<span class="tag">Cerrado</span>' : `<div class="movement-actions"><button class="icon-action" data-a="${r.action}" data-i="${esc(r.id)}" aria-label="Editar ${esc(r.title)}" title="Editar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button>${r.deleteAction ? `<button class="icon-action delete-action" data-a="${r.deleteAction}" data-i="${esc(r.id)}" aria-label="Eliminar ${esc(r.title)}" title="Eliminar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/></svg></button>` : ''}</div>`;
     return `<div class="transaction-row"><span class="transaction-icon ${r.direction === 'income' ? 'income' : 'expense'}" aria-hidden="true">${nucleoIcon(r.direction === "income" ? "income" : "expense")}</span><div class="transaction-info"><strong>${esc(r.title)}</strong><small>${esc(r.cat)} · ${esc(shortDate(r.date))}</small>${split ? `<small class="transaction-detail">${split}</small>` : ''}${r.source === 'payments' && r.note ? `<small class="transaction-detail">${esc(r.note)}</small>` : ''}</div><strong class="transaction-amount ${r.direction === 'income' ? 'ok' : ''}">${r.direction === 'income' ? '+' : '−'}${cop(r.amount)}</strong>${actions}</div>`;
