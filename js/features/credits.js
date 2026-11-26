@@ -212,12 +212,11 @@ globalThis.CreditModule = (() => {
 
   function legacyMigrationEligibility(debt, computed) {
     if (!debt || !computed) return { eligible: false, reason: "No encontramos el saldo calculado de esta deuda." };
-    if (debt.kind === "credit_card") return { eligible: false, reason: "Las tarjetas de crédito rotativas no se trasladan a este cronograma de cuotas." };
+    if (debt.kind && debt.kind !== "loan") return { eligible: false, reason: "Solo se trasladan préstamos tradicionales, no tarjetas ni otras obligaciones." };
     if (debt.balanceType !== "principal_only") return { eligible: false, reason: "Solo se pueden trasladar deudas cuyo saldo pendiente esté confirmado como capital. Los saldos consolidados o desconocidos requieren un modelo distinto." };
     if (computed.balanceProvisional || Number(computed.unclassifiedPaymentCount || 0) > 0) return { eligible: false, reason: "Hay pagos históricos sin desglose o un saldo provisional. Primero debe conciliarse el historial." };
-    if (debt.interestStatus === "unknown" || debt.interestStatus === "frozen") return { eligible: false, reason: "Las condiciones de intereses no están definidas para un nuevo cronograma." };
-    if (debt.interestStatus === "accruing" && debt.interestBase !== "current_principal") return { eligible: false, reason: "El cálculo actual solo puede reproducir intereses sobre el capital pendiente. Confirma la base con el acreedor." };
-    if (debt.interestStatus !== "none" && debt.interestStatus !== "accruing") return { eligible: false, reason: "Confirma primero si la deuda genera intereses." };
+    if (debt.interestStatus !== "none" || Number(debt.monthlyInterest || 0) > 0 || Number(debt.interestRate || 0) > 0)
+      return { eligible: false, reason: "Este traslado solo admite préstamos sin intereses ni cargos periódicos. Las deudas con intereses requieren otro modelo de cronograma." };
     if (!computed.act || Number(computed.bal) <= 0) return { eligible: false, reason: "La deuda no tiene un saldo pendiente para trasladar." };
     return { eligible: true, balance: Number(computed.bal) };
   }
