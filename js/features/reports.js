@@ -355,12 +355,15 @@ A.exportDebtPdf = async () => {
     const totalBalance = debts.reduce((sum, debt) => sum + debt.bal, 0);
     const totalInterest = payments.reduce((sum, payment) => sum + Finance.parts(payment).interest, 0);
     const totalFees = payments.reduce((sum, payment) => sum + Finance.parts(payment).fees, 0);
+    const unclassifiedPayments = payments.filter(payment => !Finance.parts(payment).allocationKnown);
+    const unclassifiedPaymentAmount = unclassifiedPayments.reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
     const summary = [
       ["Capital inicial", money(totalInitial)],
       ["Capital abonado", money(totalCapitalPaid)],
       ["Saldo pendiente", money(totalBalance)],
       ["Intereses pagados", money(totalInterest)],
-      ["Otros cargos", money(totalFees)]
+      ["Otros cargos", money(totalFees)],
+      ["Pagos sin desglose", money(unclassifiedPaymentAmount)]
     ];
     let x = 14;
     const cardWidth = (width - 28 - 16) / summary.length;
@@ -405,7 +408,8 @@ A.exportDebtPdf = async () => {
       head: [["Fecha", "Deuda", "Capital", "Intereses", "Otros cargos", "Total pagado", "Nota"]],
       body: payments.length ? payments.map(payment => {
         const parts = Finance.parts(payment);
-        return [payment.date, debtName(payment.debtId), money(parts.capital), money(parts.interest), money(parts.fees), money(payment.amount), payment.note || "—"];
+        const note = parts.allocationKnown ? (payment.note || "—") : "SIN DESGLOSE CONFIRMADO · " + (payment.note || "Sin nota");
+        return [payment.date, debtName(payment.debtId), money(parts.capital), money(parts.interest), money(parts.fees), money(payment.amount), note];
       }) : [["—", "Sin pagos registrados", "—", "—", "—", "—", "—"]],
       theme: "grid",
       styles: { font: "helvetica", fontSize: 7, textColor: ink, cellPadding: 2.5, overflow: "linebreak" },
