@@ -162,6 +162,16 @@ async function supaDb() {
     if (error) throwSupabaseError(error, "No se pudo trasladar la deuda existente.");
     return data;
   }
+  async function reverseCreditPayment(payload) {
+    await sessionUser();
+    const { data, error } = await client.rpc("reverse_credit_payment", {
+      p_transaction_id: payload.transactionId,
+      p_reason: payload.reason,
+      p_idempotency_key: payload.idempotencyKey,
+    });
+    if (error) throwSupabaseError(error, "No se pudo anular el pago del crédito.");
+    return data;
+  }
   async function recordCreditPayment(payload) {
     await sessionUser();
     const { data, error } = await client.rpc("record_credit_payment", {
@@ -417,6 +427,7 @@ async function supaDb() {
       create: createCredit,
       migrateLegacyDebt,
       recordPayment: recordCreditPayment,
+      reversePayment: reverseCreditPayment,
     },
     async export() { return exportSnapshot(); },
     async import(text) {
