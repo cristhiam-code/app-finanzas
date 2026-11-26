@@ -23,8 +23,17 @@ function calc() {
         : 0;
       const bal = Math.max(0, d.initialAmount + cardCharges - balanceReduction),
         act = bal > 0;
-      const intM = p.filter(x => x.date.startsWith(mkey)).reduce((s, x) => s + Finance.parts(x).interest, 0),
-        cuM = p.filter(x => x.date.startsWith(mkey) && (x.type === "cuota" || x.parts)).reduce((s, x) => s + Finance.parts(x).capital, 0);
+      const monthPayments = p.filter(x => String(x.date || "").startsWith(mkey));
+      const intM = monthPayments.reduce((s, x) => s + Finance.parts(x).interest, 0);
+      const cuM = monthPayments.reduce((s, x) => s + Finance.parts(x).capital, 0);
+      const scheduledInstallmentsThisMonth = window.DebtSchedule && d.firstDueDate
+        ? window.DebtSchedule.inMonth(d, mkey).length
+        : (d.installmentAmount ? 1 : 0);
+      const installmentDueKnown = unclassifiedPaymentCount === 0;
+      const scheduledCapitalThisMonth = Math.min(
+        Math.max(0, Number(d.installmentAmount || 0) * scheduledInstallmentsThisMonth),
+        bal
+      );
       const balanceType = ["principal_only", "consolidated_includes_interest", "unknown"].includes(d.balanceType) ? d.balanceType : "unknown";
       const interestStatus = ["accruing", "frozen", "none", "unknown"].includes(d.interestStatus) ? d.interestStatus : "unknown";
       const interestBase = ["current_principal", "original_principal", "consolidated_balance", "fixed_amount", "unknown"].includes(d.interestBase) ? d.interestBase : "unknown";
@@ -43,8 +52,8 @@ function calc() {
         interestModeIsPercentage(d) ? interestBaseAmount * Math.max(0, Number(d.interestRate) || 0) / 100 / (d.interestPeriod === "annual" ? 12 : 1) : 0;
       const intDue = act && interestEstimateKnown ? Math.max(0, estimatedMonthlyInterest - intM) : 0,
         cuDue =
-          act && d.installmentAmount
-            ? Math.max(0, Math.min(d.installmentAmount, bal) - cuM)
+          act && installmentDueKnown && d.installmentAmount
+            ? Math.max(0, scheduledCapitalThisMonth - cuM)
             : 0;
       const done = d.totalInstallments
         ? (bal === 0
@@ -72,6 +81,9 @@ function calc() {
         cuDue,
         done,
         remainingInstallments,
+        scheduledInstallmentsThisMonth,
+        scheduledCapitalThisMonth,
+        installmentDueKnown,
         estimatedMonthlyInterest,
         rate: d.interestMode === "percentage"
           ? Math.max(0, Number(d.interestRate) || 0)
