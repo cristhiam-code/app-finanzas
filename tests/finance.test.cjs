@@ -665,6 +665,26 @@ test("reciprocally linked legacy debt is excluded from active traditional debt c
 });
 
 
+test("migrated legacy debt cannot be edited, deleted, or receive new legacy payments", async () => {
+  const actionsContext = {
+    Finance,
+    S: {
+      debts: [{ id: "legacy-linked", name: "Banco", linkedCreditId: "credit-linked" }],
+      payments: [{ id: "old-payment", debtId: "legacy-linked", date: "2026-06-02", amount: 100 }],
+      creditContracts: [{ id: "credit-linked", direction: "payable", sourceLegacyDebtId: "legacy-linked" }],
+      expenses: [], closed: {},
+    },
+    globalThis: null,
+  };
+  actionsContext.globalThis = actionsContext;
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../js/ui/actions.js"), "utf8"), actionsContext);
+  assert.throws(() => vm.runInNewContext('A.editDebt("legacy-linked")', actionsContext), /trasladada al módulo de créditos/);
+  await assert.rejects(() => vm.runInNewContext('A.delDebt("legacy-linked")', actionsContext), /trasladada al módulo de créditos/);
+  assert.throws(() => vm.runInNewContext('A.addPay("legacy-linked")', actionsContext), /trasladada al módulo de créditos/);
+  assert.throws(() => vm.runInNewContext('A.editPay("old-payment")', actionsContext), /trasladada al módulo de créditos/);
+  await assert.rejects(() => vm.runInNewContext('A.delPay("old-payment")', actionsContext), /trasladada al módulo de créditos/);
+});
+
 test("backup validation requires reciprocal one-to-one legacy debt links", () => {
   const debts = { "legacy-1": { linkedCreditId: "credit-1" } };
   const contracts = [{ id: "credit-1", direction: "payable", source_legacy_debt_id: "legacy-1" }];
