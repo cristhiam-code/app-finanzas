@@ -4,7 +4,9 @@ function interestModeIsPercentage(debt) {
 }
 function calc() {
   const mkey = mk();
+  const linkedLegacyDebtIds = Finance.linkedLegacyDebtIds(S);
   const ds = [...S.debts]
+    .filter(debt => !linkedLegacyDebtIds.has(debt.id))
     .sort((a, b) => a.priority - b.priority)
     .map((d) => {
       const p = S.payments.filter((x) => x.debtId === d.id),
