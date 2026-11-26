@@ -113,7 +113,7 @@ function expenseCategoriesHTML(expenses, total) {
 }
 function moneyHTML() {
   const month = Finance.month(S, S.viewM || mk());
-  const categories = [...new Set([...(S.cats || CATS), 'Pagos de deudas', 'Costos de ingresos', ...month.expenses.map(e => e.cat), ...Object.keys(S.budget || {})])];
+  const categories = [...new Set([...(S.cats || CATS), 'Intereses y cargos de deudas', 'Costos de ingresos', ...month.expenses.map(e => e.cat), ...Object.keys(S.budget || {}).filter(category => category !== 'Pagos de deudas')])];
   const rows = categories.map(c => {
     const spent = Finance.sum(month.expenses.filter(e => e.cat === c)), limit = S.budget?.[c] || 0;
     return { active: !!limit || spent > 0, html: `<article class="budget-row"><div class="row"><strong>${esc(c)}</strong><span>${cop(spent)}${limit ? ` <small>de ${cop(limit)}</small>` : ''}</span></div>${limit ? `<div class="bar"><i style="width:${Math.min(100, spent / limit * 100)}%;${spent > limit ? 'background:var(--rd)' : ''}"></i></div><small class="${spent > limit ? 'bad' : 'mu'}">${spent > limit ? `Excedido en ${cop(spent - limit)}` : `Quedan ${cop(limit - spent)}`}</small>` : ''}</article>` };
