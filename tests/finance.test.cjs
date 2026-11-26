@@ -450,7 +450,7 @@ test("consolidated balance is reduced by confirmed balance reduction, not accoun
 
 test("biweekly traditional debt counts every 15-day installment in the selected month", () => {
   context.S = {
-    debts: [{ id: "biweekly", name: "Cuota quincenal", initialAmount: 1_000_000,
+    debts: [{ id: "biweekly", name: "Cuota quincenal", initialAmount: 500_000,
       balanceType: "principal_only", interestStatus: "none", interestBase: "unknown",
       debtProfileVersion: 1, installmentAmount: 217_000, totalInstallments: 5,
       paymentFrequency: "biweekly", firstDueDate: "2026-11-03" }],
