@@ -310,9 +310,10 @@ A.reporte = () => {
   const key = S.viewM || mk(), month = Finance.month(S, key);
   const categories = month.expenses.reduce((map, e) => { map[e.cat] = (map[e.cat] || 0) + e.amount; return map; }, {});
   const payments = S.payments.filter(p => p.date.startsWith(key));
-  const interest = payments.reduce((s, p) => s + Finance.parts(p).interest, 0);
-  const capital = payments.reduce((s, p) => s + Finance.parts(p).capital, 0);
-  const fees = payments.reduce((s, p) => s + Finance.parts(p).fees, 0);
+  const paymentParts = payment => Finance.parts(payment, S.debts.find(debt => debt.id === payment.debtId));
+  const interest = payments.reduce((s, p) => s + paymentParts(p).interest, 0);
+  const capital = payments.reduce((s, p) => s + paymentParts(p).capital, 0);
+  const fees = payments.reduce((s, p) => s + paymentParts(p).fees, 0);
   const creditRows = Finance.movements(S).filter(item => item.source === "creditTransactions" && item.date.startsWith(key));
   const creditCapitalIn = creditRows.filter(item => item.direction === "income").reduce((sum, item) => sum + item.parts.capital, 0);
   const creditCapitalOut = creditRows.filter(item => item.direction === "expense").reduce((sum, item) => sum + item.parts.capital, 0);
@@ -345,6 +346,7 @@ A.exportDebtPdf = async () => {
     const money = value => "$ " + new Intl.NumberFormat("es-CO", { maximumFractionDigits: 0 }).format(Math.round(Number(value) || 0));
     const generated = new Date().toLocaleString("es-CO", { dateStyle: "long", timeStyle: "short" });
     const debtName = id => S.debts.find(d => d.id === id)?.name || "Deuda archivada";
+    const paymentParts = payment => Finance.parts(payment, S.debts.find(debt => debt.id === payment.debtId));
 
     doc.setTextColor(...blue);
     doc.setFont("helvetica", "bold");
@@ -360,8 +362,8 @@ A.exportDebtPdf = async () => {
     const totalInitial = debts.reduce((sum, debt) => sum + Number(debt.initialAmount || 0), 0);
     const totalCapitalPaid = debts.reduce((sum, debt) => sum + debt.cap, 0);
     const totalBalance = debts.reduce((sum, debt) => sum + debt.bal, 0);
-    const totalInterest = payments.reduce((sum, payment) => sum + Finance.parts(payment).interest, 0);
-    const totalFees = payments.reduce((sum, payment) => sum + Finance.parts(payment).fees, 0);
+    const totalInterest = payments.reduce((sum, payment) => sum + paymentParts(payment).interest, 0);
+    const totalFees = payments.reduce((sum, payment) => sum + paymentParts(payment).fees, 0);
     const summary = [
       ["Capital inicial", money(totalInitial)],
       ["Capital abonado", money(totalCapitalPaid)],
@@ -409,7 +411,7 @@ A.exportDebtPdf = async () => {
       startY: nextY + 4,
       head: [["Fecha", "Deuda", "Capital", "Intereses", "Otros cargos", "Total pagado", "Nota"]],
       body: payments.length ? payments.map(payment => {
-        const parts = Finance.parts(payment);
+        const parts = paymentParts(payment);
         return [payment.date, debtName(payment.debtId), money(parts.capital), money(parts.interest), money(parts.fees), money(payment.amount), payment.note || "—"];
       }) : [["—", "Sin pagos registrados", "—", "—", "—", "—", "—"]],
       theme: "grid",
