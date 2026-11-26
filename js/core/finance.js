@@ -157,6 +157,11 @@ globalThis.Finance = (() => {
   function validatePayment(p) {
     const split = parts(p);
     if (!Number.isSafeInteger(p.amount) || p.amount <= 0) throw Error('El valor debe ser un número positivo en pesos.');
+    if (p.allocationMode === 'unknown') {
+      if (p.balanceReduction !== undefined && (!Number.isSafeInteger(p.balanceReduction) || p.balanceReduction < 0 || p.balanceReduction > p.amount))
+        throw Error('La reducción conocida del saldo debe estar entre cero y el total pagado.');
+      return;
+    }
     if (!split.allocationKnown || !split.balanceReductionKnown || ['capital', 'interest', 'fees', 'balanceReduction'].some(key => !Number.isSafeInteger(split[key]) || split[key] < 0) ||
       (p.allocationMode === 'consolidated_balance'
         ? split.balanceReduction + split.interest + split.fees !== p.amount
