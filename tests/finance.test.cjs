@@ -692,6 +692,15 @@ test("legacy debt migration only permits fully reconciled principal-only obligat
     { ...eligibleDebt, interestStatus: "accruing", interestBase: "original_principal" }, eligibleBalance
   ).eligible, false);
   assert.equal(context.CreditModule.legacyMigrationEligibility(
+    { ...eligibleDebt, interestStatus: "accruing", interestBase: "current_principal" }, eligibleBalance
+  ).eligible, false);
+  assert.equal(context.CreditModule.legacyMigrationEligibility(
+    { ...eligibleDebt, monthlyInterest: 1000 }, eligibleBalance
+  ).eligible, false);
+  assert.equal(context.CreditModule.legacyMigrationEligibility(
+    { ...eligibleDebt, kind: "other" }, eligibleBalance
+  ).eligible, false);
+  assert.equal(context.CreditModule.legacyMigrationEligibility(
     { ...eligibleDebt, kind: "credit_card" }, eligibleBalance
   ).eligible, false);
 });
