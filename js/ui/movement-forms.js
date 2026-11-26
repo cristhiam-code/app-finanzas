@@ -36,10 +36,10 @@ function expenseForm(existing = null, selectedDebt = false) {
     { k: "a", l: "Valor de la operación (COP)", v: existing?.amount },
     { k: "cat", l: "Categoría", opts: (S.cats || CATS).map(c => [c, c]), v: existing?.cat || (S.cats || CATS)[0] },
     { k: "d", l: "Tarjeta o deuda", opts: ds.length ? ds.map(d => [d.id, `${d.name} · saldo ${cop(d.bal)}`]) : [["", "Primero agrega una deuda"]], v: currentDebt || ds[0]?.id },
-    { k: "capital", l: "Del total: capital realmente abonado (COP)", v: split ? split.capital : "", help: "Úsalo cuando el saldo registrado represente únicamente capital." },
-    { k: "balanceReduction", l: "Del total: reducción real del saldo consolidado (COP)", v: split ? split.balanceReduction : "", help: "Es cuánto bajó el total que debías. No significa necesariamente que todo fuera capital contable." },
-    { k: "interest", l: "Del total: intereses reales cobrados (COP)", v: split ? split.interest : "", help: splitUnverified ? "Este pago antiguo no tiene distribución confirmada. No uses estimaciones." : "Escribe el interés que realmente te cobraron. Si fue cero, escribe 0." },
-    { k: "fees", l: "Del total: otros cargos (COP)", v: split?.fees || "" },
+    { k: "capital", l: "Del total: capital realmente abonado (COP)", v: split?.allocationKnown ? split.capital : "", help: "Úsalo cuando el saldo registrado represente únicamente capital." },
+    { k: "balanceReduction", l: "Del total: reducción real del saldo consolidado (COP)", v: split?.balanceReductionKnown ? split.balanceReduction : "", help: "Es cuánto bajó el total que debías. No significa necesariamente que todo fuera capital contable." },
+    { k: "interest", l: "Del total: intereses reales cobrados (COP)", v: split?.allocationKnown ? split.interest : "", help: splitUnverified ? "Este pago antiguo no tiene distribución confirmada. No uses estimaciones." : "Escribe el interés que realmente te cobraron. Si fue cero, escribe 0." },
+    { k: "fees", l: "Del total: otros cargos (COP)", v: split?.allocationKnown ? split.fees : "" },
     { k: "note", l: "Concepto o nota (opcional)", t: "text", v: existing?.note },
   ];
   form(existing ? "Editar movimiento" : "Registrar movimiento", fields, async v => {
