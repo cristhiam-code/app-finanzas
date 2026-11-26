@@ -35,11 +35,11 @@ function planHTML(ds, prof, gastos, creditData = {}) {
     ].sort((a, b) => a.dia - b.dia),
     oblig = deben.reduce((s, x) => s + x.m, 0),
     fila = (t, v, c = "") => `<div class="transaction-row"><div class="transaction-info"><strong>${esc(t)}</strong></div><strong class="${c}">${v}</strong></div>`;
-  let h = `<section class="panel-card"><div class="panel-heading"><div><h2>Plan del mes</h2><p>Dinero disponible después de movimientos registrados: ${cop(libre)}</p></div></div>`;
+  let h = `<section class="panel-card"><div class="panel-heading"><div><h2>Plan del mes</h2><p>Flujo neto registrado del mes: ${cop(libre)}</p><small class="field-help">Ingresos recibidos menos salidas registradas. No representa el saldo total de tus cuentas ni incluye dinero disponible de meses anteriores.</small></div></div>`;
   if (creditData.ready === false) {
     h += `<p class="notice">No pudimos verificar las cuotas de créditos nuevos. Actualiza los datos antes de confiar en este plan.</p>`;
   }
-  if (libre <= 0) return h + `<p class="mu">Este mes todavía no queda dinero libre. No pasa nada: registra tus ingresos y vuelve a mirar. Lo importante es no dejar vencer lo obligatorio.</p>${deben.length ? fila("Obligatorio pendiente", cop(oblig)) : ""}</section>`;
+  if (libre <= 0) return h + `<p class="mu">El flujo registrado de este mes no deja un valor positivo para nuevas asignaciones. Revisa los compromisos pendientes antes de asumir nuevos pagos.</p>${deben.length ? fila("Obligatorio pendiente", cop(oblig)) : ""}</section>`;
   h += `<p class="b">1. Paga esto primero</p>` + (deben.map(x => fila(x.n, cop(x.m))).join("") || '<p class="mu">Nada obligatorio pendiente.</p>');
   if (libre < oblig) return h + `<p class="bad">No alcanza para lo obligatorio: faltan ${cop(oblig - libre)}.</p></section>`;
   let rest = libre - oblig;
