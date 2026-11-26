@@ -23,7 +23,7 @@ function closeModal(immediate = false) {
   const done = () => {
     closeTimer = null;
     modal.classList.remove("o", "closing");
-    sheet.classList.remove("closing", "dragging", "settings-panel", "help-panel", "category-panel", "report-panel");
+    sheet.classList.remove("closing", "dragging", "settings-panel", "help-panel", "category-panel", "report-panel", "profile-panel");
     sheet.style.transform = "";
     if (!modalBodyLocked) return;
     document.body.style.position = ""; document.body.style.top = "";
@@ -52,7 +52,7 @@ $("f").addEventListener("input", () => { $("f").dataset.dirty = "1"; });
 $("f").addEventListener("change", () => { $("f").dataset.dirty = "1"; });
 function form(title, fields, ok, successMessage = "Movimiento guardado") {
   const f = $("f");
-  f.classList.remove("settings-panel", "help-panel", "category-panel", "report-panel");
+  f.classList.remove("settings-panel", "help-panel", "category-panel", "report-panel", "profile-panel");
   f.onclick = null;
   f.oninput = null;
   f.dataset.dirty = "0";
