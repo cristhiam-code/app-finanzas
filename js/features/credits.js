@@ -493,6 +493,7 @@ globalThis.CreditModule = (() => {
           <p class="field-help">El abono se aplica al capital. El cronograma futuro se recalcula; las cuotas con pagos ya asignados conservan su trazabilidad.</p>
         </details>
         <section class="credit-preview" aria-live="polite"><h3>Aplicación del pago</h3><div id="credit-payment-preview"><p>Ingresa el valor para revisar su aplicación.</p></div></section>
+        <p class="field-help">El pago queda como movimiento protegido y no se puede editar ni eliminar desde aquí. Verifica fecha, monto y distribución antes de guardarlo.</p>
         <p id="credit-form-message" class="bad" role="alert"></p>
       </div>
       <div class="form-actions"><button type="button" data-credit-close>Cancelar</button><button type="submit" class="p" id="credit-save">Guardar pago</button></div>`;
