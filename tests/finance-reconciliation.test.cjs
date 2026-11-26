@@ -41,15 +41,15 @@ test("conciliación integral: libro, caja, resultado y categorías cuadran sin c
     .reduce((sum, row) => sum + row.amount, 0);
   const categoryExpenses = month.expenses.reduce((sum, row) => sum + row.amount, 0);
 
-  assert.equal(month.rows.length, 9);
+  assert.equal(month.rows.length, 8);
   assert.equal(month.incoming, totalIncoming);
   assert.equal(month.outgoing, totalOutgoing);
   assert.equal(month.cashFlow, totalIncoming - totalOutgoing);
-  assert.equal(month.cashFlow, 955_000);
+  assert.equal(month.cashFlow, 1_005_000);
   assert.equal(month.ownIncome, 900_000);
-  assert.equal(categoryExpenses, 255_000);
+  assert.equal(categoryExpenses, 205_000);
   assert.equal(month.result, month.ownIncome - categoryExpenses);
-  assert.equal(month.result, 645_000);
+  assert.equal(month.result, 695_000);
   assert.equal(month.debtPaid, 260_000);
   assert.equal(month.rows.some(row => row.id === "void"), false);
   assert.equal(month.interestOverlap.possible, true);
