@@ -604,10 +604,14 @@ test("credit summary combines payable balances and due installments but separate
       ],
       creditInstallments: [
         { id: "due-payable", creditId: "payable", isCurrent: true, dueDate: "2026-11-15", principalDue: 300, interestDue: 50, feesDue: 10 },
+        { id: "future-payable", creditId: "payable", isCurrent: true, dueDate: "2026-12-15", principalDue: 700, interestDue: 0, feesDue: 0 },
         { id: "due-receivable", creditId: "receivable", isCurrent: true, dueDate: "2026-11-20", principalDue: 100, interestDue: 10, feesDue: 0 },
+        { id: "future-receivable", creditId: "receivable", isCurrent: true, dueDate: "2026-12-20", principalDue: 400, interestDue: 0, feesDue: 0 },
       ],
       creditAllocations: [
         { installmentId: "due-payable", principal: 100, interest: 20, fees: 0 },
+        { installmentId: "future-payable", principal: 100, interest: 0, fees: 0 },
+        { installmentId: "due-receivable", principal: 100, interest: 0, fees: 0 },
       ],
     },
     A: {},
@@ -624,6 +628,8 @@ test("credit summary combines payable balances and due installments but separate
   assert.equal(summary.payableDueThisMonth, 240);
   assert.equal(summary.activePayableCount, 1);
   assert.equal(summary.activeReceivableCount, 1);
+  assert.equal(summary.reconciled, true);
+  assert.deepEqual(plain(summary.reconciliationIssues), []);
   assert.equal(summary.verified, true);
 });
 
@@ -706,4 +712,30 @@ test("backup validation requires reciprocal one-to-one legacy debt links", () =>
     ),
     /más de un crédito/,
   );
+});
+
+
+test("credit summary refuses verification when current schedule and principal ledger diverge", () => {
+  const creditContext = {
+    S: {
+      creditReady: true,
+      creditError: "",
+      creditContracts: [{ id: "payable", direction: "payable", status: "active", principal: 1000, name: "Crédito" }],
+      creditTransactions: [{ creditId: "payable", transactionType: "payment", principalAmount: 200 }],
+      creditInstallments: [{ id: "current", creditId: "payable", isCurrent: true, dueDate: "2026-11-15", principalDue: 700, interestDue: 0, feesDue: 0 }],
+      creditAllocations: [],
+    },
+    A: {},
+    globalThis: null,
+  };
+  creditContext.globalThis = creditContext;
+  vm.runInNewContext(
+    fs.readFileSync(path.join(__dirname, "../js/features/credits.js"), "utf8"),
+    creditContext,
+  );
+  const summary = creditContext.CreditModule.summary("2026-11");
+  assert.equal(summary.payableBalance, 800);
+  assert.equal(summary.reconciled, false);
+  assert.equal(summary.verified, false);
+  assert.ok(summary.reconciliationIssues[0].includes("no coincide"));
 });
