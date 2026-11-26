@@ -309,6 +309,10 @@ A.exportPdf = async () => {
 A.reporte = () => {
   const key = S.viewM || mk(), month = Finance.month(S, key);
   const categories = month.expenses.reduce((map, e) => { map[e.cat] = (map[e.cat] || 0) + e.amount; return map; }, {});
+  const overlap = month.interestOverlap;
+  const overlapNotice = overlap?.possible
+    ? '<p class="notice">Revisión necesaria: este mes hay gastos manuales en categorías de intereses y también intereses o cargos incluidos en pagos de deudas. Podrían corresponder a los mismos conceptos. NÚCLEO no los elimina automáticamente; verifica que no hayas registrado un mismo interés dos veces.</p>'
+    : '';
   const payments = S.payments.filter(p => !p.isVoided && p.date.startsWith(key));
   const paymentParts = payment => Finance.parts(payment, S.debts.find(debt => debt.id === payment.debtId));
   const interest = payments.reduce((s, p) => s + paymentParts(p).interest, 0);
@@ -324,7 +328,7 @@ A.reporte = () => {
   f.onclick = null; f.oninput = null; f.onsubmit = e => e.preventDefault();
   f.classList.remove("settings-panel", "help-panel", "category-panel");
   f.classList.add("report-panel");
-  f.innerHTML = `<header class="report-head"><h2>Reporte de ${esc(mLabel(key))}</h2><button type="button" id="x" class="settings-close" aria-label="Cerrar reporte">×</button></header>${row('Ingresos propios', month.ownIncome)}${row('Salidas de dinero', month.outgoing)}${row('Flujo de caja', month.cashFlow)}${row('Resultado financiero del mes', month.result)}<h3>Salidas por categoría</h3>${Object.entries(categories).sort((a, b) => b[1] - a[1]).map(([c, v]) => row(c, v)).join('') || '<p>Sin gastos clasificados.</p>'}<h3>Detalle de pagos de deudas anteriores</h3>${row('Capital que redujo tus deudas', capital)}${row('Intereses pagados', interest)}${row('Otros cargos', fees)}<h3>Detalle de créditos nuevos</h3>${row('Capital recibido o recuperado (no ingreso)', creditCapitalIn)}${row('Capital entregado o devuelto (no gasto)', creditCapitalOut)}${row('Intereses y cargos financieros recibidos', creditFinanceIn)}${row('Intereses y cargos financieros pagados', creditFinanceOut)}<p class="field-help">El capital recibido o abonado afecta la caja y el saldo de la deuda, no el resultado financiero. En los pagos de deudas anteriores, solo los intereses y cargos registrados se clasifican como gastos.</p>`;
+  f.innerHTML = `<header class="report-head"><h2>Reporte de ${esc(mLabel(key))}</h2><button type="button" id="x" class="settings-close" aria-label="Cerrar reporte">×</button></header>${overlapNotice}${row('Ingresos propios', month.ownIncome)}${row('Salidas de dinero', month.outgoing)}${row('Flujo de caja', month.cashFlow)}${row('Resultado financiero del mes', month.result)}<h3>Salidas por categoría</h3>${Object.entries(categories).sort((a, b) => b[1] - a[1]).map(([c, v]) => row(c, v)).join('') || '<p>Sin gastos clasificados.</p>'}<h3>Detalle de pagos de deudas anteriores</h3>${row('Capital que redujo tus deudas', capital)}${row('Intereses pagados', interest)}${row('Otros cargos', fees)}<h3>Detalle de créditos nuevos</h3>${row('Capital recibido o recuperado (no ingreso)', creditCapitalIn)}${row('Capital entregado o devuelto (no gasto)', creditCapitalOut)}${row('Intereses y cargos financieros recibidos', creditFinanceIn)}${row('Intereses y cargos financieros pagados', creditFinanceOut)}<p class="field-help">El capital recibido o abonado afecta la caja y el saldo de la deuda, no el resultado financiero. En los pagos de deudas anteriores, solo los intereses y cargos registrados se clasifican como gastos.</p>`;
 
   openModal(); $('x').onclick = () => closeForm(true);
 };
