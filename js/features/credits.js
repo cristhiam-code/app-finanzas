@@ -527,6 +527,39 @@ globalThis.CreditModule = (() => {
     return Math.max(0, credit.principal - paidPrincipal);
   }
 
+  function summary(monthKey) {
+    const contracts = S.creditContracts || [];
+    const active = contracts.filter(credit => credit.status === "active");
+    const payable = active.filter(credit => credit.direction === "payable");
+    const receivable = active.filter(credit => credit.direction === "receivable");
+    const payableBalance = payable.reduce((sum, credit) => sum + currentBalance(credit), 0);
+    const receivableBalance = receivable.reduce((sum, credit) => sum + currentBalance(credit), 0);
+    const payableDueThisMonth = (S.creditInstallments || [])
+      .filter(row => row.isCurrent && row.dueDate?.startsWith(monthKey))
+      .reduce((sum, row) => {
+        const contract = contracts.find(credit => credit.id === row.creditId);
+        if (!contract || contract.direction !== "payable" || contract.status !== "active") return sum;
+        const paid = (S.creditAllocations || []).filter(allocation => allocation.installmentId === row.id)
+          .reduce((total, allocation) => ({
+            principal: total.principal + Number(allocation.principal || 0),
+            interest: total.interest + Number(allocation.interest || 0),
+            fees: total.fees + Number(allocation.fees || 0),
+          }), { principal: 0, interest: 0, fees: 0 });
+        return sum +
+          Math.max(0, Number(row.principalDue || 0) - paid.principal) +
+          Math.max(0, Number(row.interestDue || 0) - paid.interest) +
+          Math.max(0, Number(row.feesDue || 0) - paid.fees);
+      }, 0);
+    return {
+      payableBalance,
+      receivableBalance,
+      payableDueThisMonth,
+      activePayableCount: payable.length,
+      activeReceivableCount: receivable.length,
+      verified: S.creditReady === true && !S.creditError,
+    };
+  }
+
   function creditCard(credit) {
     const schedule = contractSchedule(credit.id);
     const allocations = contractAllocations(credit.id);
@@ -562,7 +595,7 @@ globalThis.CreditModule = (() => {
     </section>`;
   }
 
-  return Object.freeze({ load, normalizeData, openCreate, openPayment, html });
+  return Object.freeze({ load, normalizeData, openCreate, openPayment, summary, html });
 })();
 
 A.creditCreate = () => CreditModule.openCreate();
