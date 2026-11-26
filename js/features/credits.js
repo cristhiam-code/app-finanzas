@@ -69,6 +69,7 @@ globalThis.CreditModule = (() => {
       creditId: row.credit_id,
       transactionType: row.transaction_type,
       date: row.transaction_date,
+      createdAt: row.created_at || "",
       amount: Number(row.amount),
       principalAmount: Number(row.principal_amount),
       interestAmount: Number(row.interest_amount),
@@ -529,7 +530,9 @@ globalThis.CreditModule = (() => {
     const credit = S.creditContracts.find(row => row.id === tx.creditId);
     if (!credit) throw Error("No encontramos el crédito asociado.");
     if (S.creditTransactions.some(row => row.creditId === tx.creditId && row.transactionType === "payment" && !row.isVoided &&
-      (row.date > tx.date || (row.date === tx.date && row.id !== tx.id)))) {
+      (row.createdAt && tx.createdAt
+        ? row.createdAt > tx.createdAt || (row.createdAt === tx.createdAt && row.id > tx.id)
+        : row.date > tx.date || (row.date === tx.date && row.id !== tx.id)))) {
       throw Error("Para editar este pago primero debes corregir los pagos posteriores.");
     }
     const ownAllocations = S.creditAllocations.filter(row => row.transactionId === tx.id);
