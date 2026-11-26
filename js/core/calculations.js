@@ -4,7 +4,7 @@ function calc() {
   const ds = [...S.debts]
     .sort((a, b) => a.priority - b.priority)
     .map((d) => {
-      const p = S.payments.filter((x) => x.debtId === d.id),
+      const p = S.payments.filter((x) => x.debtId === d.id && !x.isVoided),
         cap = p.reduce((s, x) => s + Finance.parts(x, d).capital, 0),
         int = p.reduce((s, x) => s + Finance.parts(x, d).interest, 0);
       const bal = Math.max(0, d.initialAmount - cap),
