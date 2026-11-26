@@ -83,6 +83,8 @@ A.profileEdit = async () => {
   const f = $("f");
   f.classList.remove("settings-panel", "help-panel", "category-panel", "report-panel");
   f.classList.add("profile-panel");
+  f.dataset.dirty = "0";
+  returnFocus = document.activeElement;
   f.onsubmit = e => e.preventDefault();
   f.onclick = null;
   f.oninput = null;
@@ -128,8 +130,8 @@ A.profileEdit = async () => {
     <p id="profile-feedback" class="profile-feedback" role="status" aria-live="polite"></p>
     <div class="profile-actions"><button type="button" id="profile-cancel">Cancelar</button><button type="button" class="p" id="profile-save">Guardar información</button></div>`;
   openModal();
-  $("x").onclick = () => closeForm(true);
-  $("profile-cancel").onclick = () => closeForm(true);
+  $("x").onclick = closeForm;
+  $("profile-cancel").onclick = closeForm;
   $("profile-save").onclick = async () => {
     const button = $("profile-save"), feedback = $("profile-feedback");
     const first = $("profile-first").value.trim(), last = $("profile-last").value.trim();
