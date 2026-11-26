@@ -35,6 +35,7 @@ function expenseForm(existing = null, selectedDebt = false) {
     { k: "a", l: "Valor de la operación (COP)", v: existing?.amount },
     { k: "cat", l: "Categoría", opts: (S.cats || CATS).map(c => [c, c]), v: existing?.cat || (S.cats || CATS)[0] },
     { k: "d", l: "Tarjeta o deuda", opts: ds.length ? ds.map(d => [d.id, `${d.name} · saldo ${cop(d.bal)}`]) : [["", "Primero agrega una deuda"]], v: currentDebt || ds[0]?.id },
+    { k: "capital", l: "Del total: capital que realmente abonaste (COP)", v: split ? split.capital : "", help: "Escribe cuánto redujo realmente el saldo de la deuda. No incluyas intereses ni cargos." },
     { k: "interest", l: "Del total: intereses reales cobrados (COP)", v: split ? split.interest : "", help: "Escribe el interés que realmente te cobraron, no el estimado de NÚCLEO. Si no cobraron intereses, escribe 0. Si no conoces el valor, no lo adivines." },
     { k: "fees", l: "Del total: otros cargos (COP)", v: split?.fees || "" },
     { k: "note", l: "Concepto o nota (opcional)", t: "text", v: existing?.note },
@@ -48,7 +49,9 @@ function expenseForm(existing = null, selectedDebt = false) {
       const debt = calc().find(d => d.id === v.d);
       if (!debt) throw Error("Selecciona una deuda válida.");
       if (String(v.interest ?? "").trim() === "") throw Error("Confirma el interés real cobrado. Si fue cero, escribe 0; no uses una estimación.");
-      const interest = num(v.interest), fees = num(v.fees), capital = amount - interest - fees;
+      if (String(v.capital ?? "").trim() === "") throw Error("Confirma cuánto del pago redujo realmente el capital.");
+      const capital = num(v.capital), interest = num(v.interest), fees = num(v.fees);
+      if (capital + interest + fees !== amount) throw Error("Capital, intereses y otros cargos deben sumar exactamente el total pagado.");
       const payment = { debtId: debt.id, date: v.date, amount, type: "mixto", parts: { capital, interest, fees }, note: v.note.trim() };
       Finance.validatePayment(payment);
       const previous = S.payments.find(p => p.id === recordId && p.debtId === debt.id);
@@ -85,7 +88,7 @@ function expenseForm(existing = null, selectedDebt = false) {
       option.hidden = cardMode ? debt?.kind !== "credit_card" : false;
       option.disabled = cardMode ? debt?.kind !== "credit_card" : false;
     }
-    for (const key of ["d", "interest", "fees"]) {
+    for (const key of ["d", "capital", "interest", "fees"]) {
       const input = $("field-" + key);
       const visible = key === "d" ? debtMode : mode === "debt";
       input.hidden = !visible; input.disabled = !visible;
@@ -96,12 +99,13 @@ function expenseForm(existing = null, selectedDebt = false) {
     $("field-cat").disabled = mode === "debt";
     $("f").querySelector('label[for="field-cat"]').hidden = mode === "debt";
     const total = num($("field-a").value);
+    const capital = num($("field-capital").value);
     const interest = num($("field-interest").value), fees = num($("field-fees").value);
     $("form-preview").hidden = !debtMode;
     $("form-preview").textContent = mode === "card"
       ? "La compra se registra como gasto y aumenta el saldo de la tarjeta. No reduce tu efectivo hasta que registres el pago de la tarjeta."
       : mode === "debt"
-        ? `Capital que reducirá la deuda: ${cop(Math.max(0, total - interest - fees))}. El pago reduce efectivo; el capital no se vuelve a contar como gasto.`
+        ? `Distribución confirmada: capital ${cop(capital)}, intereses ${cop(interest)} y cargos ${cop(fees)}. Total: ${cop(capital + interest + fees)} de ${cop(total)}. El capital no se vuelve a contar como gasto.`
         : "";
     if (mode === "card" && debtSelect.value) {
       const selected = S.debts.find(d => d.id === debtSelect.value);
