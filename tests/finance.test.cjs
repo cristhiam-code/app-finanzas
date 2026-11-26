@@ -233,3 +233,41 @@ test("principal recovered from a receivable credit is cash inflow, not income or
   assert.equal(month.debtPaid, 0);
   assert.equal(month.creditPrincipalRecovered, 500);
 });
+
+
+test("standalone interest expenses are classified as financial cost, not ordinary expense", () => {
+  const month = Finance.month({
+    debts: [{ id: "d", name: "Préstamo" }],
+    incomes: [{ id: "salary", date: "2026-11-01", source: "Salario", gross: 1000000, cost: 0, kind: "own" }],
+    payments: [{ id: "p", debtId: "d", date: "2026-11-03", amount: 50000, parts: { capital: 0, interest: 50000, fees: 0 } }],
+    expenses: [
+      { id: "rent", date: "2026-11-02", amount: 300000, cat: "Arriendo" },
+      { id: "interest", date: "2026-11-04", amount: 80000, cat: "Intereses" },
+    ],
+  }, "2026-11");
+
+  assert.equal(month.ordinaryExpenses, 300000);
+  assert.equal(month.standaloneInterestPaid, 80000);
+  assert.equal(month.embeddedInterestPaid, 50000);
+  assert.equal(month.interestPaid, 130000);
+  assert.equal(month.economicExpenses, 430000);
+  assert.equal(month.economicResult, 570000);
+  assert.equal(month.cashOutflow, 480000);
+  assert.equal(month.cashFlowChange, 520000);
+  assert.equal(month.expenses.reduce((total, row) => total + row.amount, 0), 380000);
+});
+
+test("debt principal payments are excluded from expense categories", () => {
+  const month = Finance.month({
+    debts: [{ id: "d", name: "Préstamo" }],
+    incomes: [],
+    expenses: [{ id: "market", date: "2026-11-01", amount: 100000, cat: "Mercado" }],
+    payments: [{ id: "p", debtId: "d", date: "2026-11-02", amount: 250000, parts: { capital: 250000, interest: 0, fees: 0 } }],
+  }, "2026-11");
+
+  assert.equal(month.ordinaryExpenses, 100000);
+  assert.equal(month.expenses.reduce((total, row) => total + row.amount, 0), 100000);
+  assert.equal(month.debtPrincipalPaid, 250000);
+  assert.equal(month.cashOutflow, 350000);
+  assert.equal(month.economicExpenses, 100000);
+});
