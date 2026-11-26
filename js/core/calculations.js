@@ -9,13 +9,19 @@ function calc() {
     .map((d) => {
       const p = S.payments.filter((x) => x.debtId === d.id),
         cap = p.reduce((s, x) => s + Finance.parts(x).capital, 0),
+        balanceReduction = p.reduce((s, x) => s + Finance.parts(x).balanceReduction, 0),
         int = p.reduce((s, x) => s + Finance.parts(x).interest, 0),
-        unclassifiedPaymentAmount = p.filter(x => !Finance.parts(x).allocationKnown)
-          .reduce((total, x) => total + Number(x.amount || 0), 0);
+        unclassifiedPayments = p.filter(x => !Finance.parts(x).allocationKnown),
+        unclassifiedPaymentAmount = unclassifiedPayments.reduce((total, x) => {
+          const split = Finance.parts(x);
+          return total + Math.max(0, Number(x.amount || 0) - (split.balanceReductionKnown ? split.balanceReduction : 0));
+        }, 0),
+        unclassifiedPaymentCount = unclassifiedPayments.length,
+        balanceReductionUnknown = p.some(x => !Finance.parts(x).balanceReductionKnown);
       const cardCharges = d.kind === "credit_card"
         ? S.expenses.filter(x => x.paymentMethod === "credit_card" && x.debtId === d.id).reduce((s, x) => s + Number(x.amount || 0), 0)
         : 0;
-      const bal = Math.max(0, d.initialAmount + cardCharges - cap),
+      const bal = Math.max(0, d.initialAmount + cardCharges - balanceReduction),
         act = bal > 0;
       const intM = p.filter(x => x.date.startsWith(mkey)).reduce((s, x) => s + Finance.parts(x).interest, 0),
         cuM = p.filter(x => x.date.startsWith(mkey) && (x.type === "cuota" || x.parts)).reduce((s, x) => s + Finance.parts(x).capital, 0);
@@ -26,7 +32,7 @@ function calc() {
       const baseCompatible = interestBase === "fixed_amount" ||
         (balanceType === "principal_only" && ["current_principal", "original_principal"].includes(interestBase)) ||
         (balanceType === "consolidated_includes_interest" && interestBase === "consolidated_balance");
-      const interestEstimateKnown = unclassifiedPaymentAmount === 0 && profileKnown &&
+      const interestEstimateKnown = unclassifiedPaymentCount === 0 && profileKnown &&
         (interestStatus !== "accruing" || (interestBase !== "unknown" && baseCompatible &&
           (balanceType !== "unknown" || interestBase === "fixed_amount")));
       const interestBaseAmount = interestBase === "current_principal" || interestBase === "consolidated_balance"
@@ -53,7 +59,9 @@ function calc() {
         cap,
         int,
         unclassifiedPaymentAmount,
-        balanceProvisional: unclassifiedPaymentAmount > 0,
+        unclassifiedPaymentCount,
+        balanceReduction,
+        balanceProvisional: balanceReductionUnknown,
         interestEstimateKnown,
         balanceType,
         interestStatus,
