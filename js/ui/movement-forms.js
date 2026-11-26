@@ -36,8 +36,9 @@ function expenseForm(existing = null, selectedDebt = false) {
     { k: "a", l: "Valor de la operación (COP)", v: existing?.amount },
     { k: "cat", l: "Categoría", opts: (S.cats || CATS).map(c => [c, c]), v: existing?.cat || (S.cats || CATS)[0] },
     { k: "d", l: "Tarjeta o deuda", opts: ds.length ? ds.map(d => [d.id, `${d.name} · saldo ${cop(d.bal)}`]) : [["", "Primero agrega una deuda"]], v: currentDebt || ds[0]?.id },
-    { k: "capital", l: "Del total: capital que realmente abonaste (COP)", v: split ? split.capital : "", help: splitUnverified ? "Este pago antiguo no tiene una distribución confirmada. No guardes cambios hasta identificar cuánto fue capital, interés y otros cargos." : "Escribe cuánto redujo realmente el saldo de la deuda. No incluyas intereses ni cargos." },
-    { k: "interest", l: "Del total: intereses reales cobrados (COP)", v: split ? split.interest : "", help: splitUnverified ? "El desglose de este pago está pendiente de confirmar. No uses estimaciones para completar los valores." : "Escribe el interés que realmente te cobraron, no el estimado de NÚCLEO. Si no cobraron intereses, escribe 0. Si no conoces el valor, no lo adivines." },
+    { k: "capital", l: "Del total: capital realmente abonado (COP)", v: split ? split.capital : "", help: "Úsalo cuando el saldo registrado represente únicamente capital." },
+    { k: "balanceReduction", l: "Del total: reducción real del saldo consolidado (COP)", v: split ? split.balanceReduction : "", help: "Es cuánto bajó el total que debías. No significa necesariamente que todo fuera capital contable." },
+    { k: "interest", l: "Del total: intereses reales cobrados (COP)", v: split ? split.interest : "", help: splitUnverified ? "Este pago antiguo no tiene distribución confirmada. No uses estimaciones." : "Escribe el interés que realmente te cobraron. Si fue cero, escribe 0." },
     { k: "fees", l: "Del total: otros cargos (COP)", v: split?.fees || "" },
     { k: "note", l: "Concepto o nota (opcional)", t: "text", v: existing?.note },
   ];
@@ -49,15 +50,31 @@ function expenseForm(existing = null, selectedDebt = false) {
     if (v.mode === "debt") {
       const debt = calc().find(d => d.id === v.d);
       if (!debt) throw Error("Selecciona una deuda válida.");
-      if (String(v.interest ?? "").trim() === "") throw Error("Confirma el interés real cobrado. Si fue cero, escribe 0; no uses una estimación.");
-      if (String(v.capital ?? "").trim() === "") throw Error("Confirma cuánto del pago redujo realmente el capital.");
-      const capital = num(v.capital), interest = num(v.interest), fees = num(v.fees);
-      if (capital + interest + fees !== amount) throw Error("Capital, intereses y otros cargos deben sumar exactamente el total pagado.");
-      const payment = { debtId: debt.id, date: v.date, amount, type: "mixto", parts: { capital, interest, fees }, note: v.note.trim() };
+      let payment;
+      if (debt.balanceType === "principal_only") {
+        if (String(v.interest ?? "").trim() === "" || String(v.capital ?? "").trim() === "")
+          throw Error("Confirma el capital y los intereses reales. Si no hubo intereses, escribe 0.");
+        const capital = num(v.capital), interest = num(v.interest), fees = num(v.fees);
+        if (capital + interest + fees !== amount) throw Error("Capital, intereses y otros cargos deben sumar exactamente el total pagado.");
+        payment = { debtId: debt.id, date: v.date, amount, type: "mixto", allocationMode: "principal_split", parts: { capital, interest, fees }, note: v.note.trim() };
+      } else if (debt.balanceType === "consolidated_includes_interest") {
+        if (String(v.balanceReduction ?? "").trim() === "" || String(v.interest ?? "").trim() === "")
+          throw Error("Confirma cuánto redujo el saldo consolidado y cuánto fue interés real. Si no hubo interés nuevo, escribe 0.");
+        const balanceReduction = num(v.balanceReduction), interest = num(v.interest), fees = num(v.fees);
+        if (balanceReduction + interest + fees !== amount) throw Error("Reducción del saldo, intereses y cargos deben sumar exactamente el total pagado.");
+        payment = { debtId: debt.id, date: v.date, amount, type: "mixto", allocationMode: "consolidated_balance", balanceReduction, parts: { capital: 0, interest, fees }, note: v.note.trim() };
+      } else {
+        const rawReduction = String(v.balanceReduction ?? "").trim();
+        const balanceReduction = rawReduction === "" ? undefined : num(rawReduction);
+        if (balanceReduction !== undefined && (!Number.isSafeInteger(balanceReduction) || balanceReduction < 0 || balanceReduction > amount))
+          throw Error("La reducción del saldo debe estar entre cero y el total pagado.");
+        payment = { debtId: debt.id, date: v.date, amount, type: "cuota", allocationMode: "unknown", ...(balanceReduction === undefined ? {} : { balanceReduction }), note: v.note.trim() };
+      }
       Finance.validatePayment(payment);
       const previous = S.payments.find(p => p.id === recordId && p.debtId === debt.id);
-      const available = debt.bal + (previous ? Finance.parts(previous).capital : 0);
-      if (capital > available) throw Error(`El capital supera el saldo de la deuda (${cop(available)}).`);
+      const available = debt.bal + (previous ? Finance.parts(previous).balanceReduction : 0);
+      const reduction = debt.balanceType === "principal_only" ? num(v.capital) : num(v.balanceReduction);
+      if (reduction > available) throw Error(`La reducción supera el saldo pendiente (${cop(available)}).`);
       if (existing) await S.db.doc("payments/" + existing.id).set(payment);
       else await S.db.doc("payments/" + recordId).set(payment);
     } else if (v.mode === "card") {
@@ -89,9 +106,14 @@ function expenseForm(existing = null, selectedDebt = false) {
       option.hidden = cardMode ? debt?.kind !== "credit_card" : false;
       option.disabled = cardMode ? debt?.kind !== "credit_card" : false;
     }
-    for (const key of ["d", "capital", "interest", "fees"]) {
+    const selectedDebt = S.debts.find(debt => debt.id === debtSelect.value);
+    const profile = selectedDebt?.balanceType || "unknown";
+    for (const key of ["d", "capital", "balanceReduction", "interest", "fees"]) {
       const input = $("field-" + key);
-      const visible = key === "d" ? debtMode : mode === "debt";
+      const visible = key === "d" ? debtMode :
+        key === "capital" ? mode === "debt" && profile === "principal_only" :
+        key === "balanceReduction" ? mode === "debt" && profile !== "principal_only" :
+        mode === "debt" && profile !== "unknown";
       input.hidden = !visible; input.disabled = !visible;
       $("f").querySelector(`label[for="field-${key}"]`).hidden = !visible;
       if (input.nextElementSibling?.classList.contains("field-help")) input.nextElementSibling.hidden = !visible;
@@ -101,13 +123,18 @@ function expenseForm(existing = null, selectedDebt = false) {
     $("f").querySelector('label[for="field-cat"]').hidden = mode === "debt";
     const total = num($("field-a").value);
     const capital = num($("field-capital").value);
+    const balanceReduction = num($("field-balanceReduction").value);
     const interest = num($("field-interest").value), fees = num($("field-fees").value);
     $("form-preview").hidden = !debtMode;
     $("form-preview").textContent = mode === "card"
       ? "La compra se registra como gasto y aumenta el saldo de la tarjeta. No reduce tu efectivo hasta que registres el pago de la tarjeta."
-      : mode === "debt"
-        ? `Distribución confirmada: capital ${cop(capital)}, intereses ${cop(interest)} y cargos ${cop(fees)}. Total: ${cop(capital + interest + fees)} de ${cop(total)}. El capital no se vuelve a contar como gasto.`
-        : "";
+      : mode === "debt" && profile === "principal_only"
+        ? `Distribución: capital ${cop(capital)}, intereses ${cop(interest)} y cargos ${cop(fees)}. Total informado: ${cop(capital + interest + fees)} de ${cop(total)}.`
+        : mode === "debt" && profile === "consolidated_includes_interest"
+          ? `Reducción del saldo ${cop(balanceReduction)}, intereses ${cop(interest)} y cargos ${cop(fees)}. Total informado: ${cop(balanceReduction + interest + fees)} de ${cop(total)}. La reducción no se presenta como capital contable.`
+          : mode === "debt"
+            ? "La composición de esta deuda no está confirmada. El pago se guardará sin atribuirlo a capital ni a intereses; puedes indicar cuánto bajó el saldo total si conoces ese dato."
+            : "";
     if (mode === "card" && debtSelect.value) {
       const selected = S.debts.find(d => d.id === debtSelect.value);
       if (selected?.kind !== "credit_card") $("form-preview").textContent = "Selecciona una tarjeta de crédito registrada en Deudas.";
