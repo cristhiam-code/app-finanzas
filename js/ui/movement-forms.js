@@ -27,13 +27,17 @@ function expenseForm(existing = null, selectedDebt = false) {
   const isPayment = !!selectedDebt;
   const ds = calc().filter(d => d.act || d.id === existing?.debtId);
   const currentDebt = typeof selectedDebt === "string" ? selectedDebt : existing?.debtId;
-  const split = existing && isPayment ? Finance.parts(existing) : null;
+  const existingDebt = existing && isPayment ? S.debts.find(debt => debt.id === existing.debtId) : null;
+  const split = existing && isPayment ? Finance.parts(existing, existingDebt) : null;
+  const hasKnownSplit = !!(split && split.unclassified === 0 &&
+    (split.capital > 0 || split.interest > 0 || split.fees > 0));
   const fields = [
     { k: "mode", l: "¿Qué salida quieres registrar?", opts: [["normal", "Gasto cotidiano"], ["debt", "Pago de deuda"]], v: isPayment ? "debt" : "normal" },
     { k: "date", l: "Fecha", t: "date", v: existing?.date || entryDate() },
     { k: "a", l: "Total pagado (COP)", v: existing?.amount },
     { k: "cat", l: "Categoría", opts: (S.cats || CATS).map(c => [c, c]), v: existing?.cat || (S.cats || CATS)[0] },
     { k: "d", l: "¿Qué deuda pagaste?", opts: ds.length ? ds.map(d => [d.id, `${d.name} · saldo ${cop(d.bal)}`]) : [["", "Primero agrega una deuda en Deudas"]], v: currentDebt || ds[0]?.id },
+    { k: "allocation", l: "¿Conoces cómo se distribuyó el pago?", opts: [["unknown", "No conozco el desglose"], ["known", "Sí, conozco capital e intereses"]], v: !existing || !hasKnownSplit ? "unknown" : "known", help: "Si no conoces la distribución, NÚCLEO conserva el total sin inventar capital ni intereses." },
     { k: "interest", l: "Del total: intereses (COP)", v: split?.interest || "", help: "Los intereses no reducen lo que debes." },
     { k: "fees", l: "Del total: otros cargos (COP)", v: split?.fees || "" },
     { k: "note", l: "Concepto o nota (opcional)", t: "text", v: existing?.note },
@@ -46,11 +50,14 @@ function expenseForm(existing = null, selectedDebt = false) {
     if (v.mode === "debt") {
       const debt = calc().find(d => d.id === v.d);
       if (!debt) throw Error("Primero agrega una deuda en la sección Deudas.");
-      const interest = num(v.interest), fees = num(v.fees), capital = amount - interest - fees;
-      const payment = { debtId: debt.id, date: v.date, amount, type: "mixto", parts: { capital, interest, fees }, note: v.note.trim() };
+      const unknown = v.allocation !== "known";
+      const interest = unknown ? 0 : num(v.interest), fees = unknown ? 0 : num(v.fees), capital = unknown ? 0 : amount - interest - fees;
+      const payment = unknown
+        ? { debtId: debt.id, date: v.date, amount, type: "sin_desglose", parts: { capital: 0, interest: 0, fees: 0, unclassified: amount }, note: v.note.trim() }
+        : { debtId: debt.id, date: v.date, amount, type: "mixto", parts: { capital, interest, fees, unclassified: 0 }, note: v.note.trim() };
       Finance.validatePayment(payment);
       const previous = S.payments.find(p => p.id === recordId && p.debtId === debt.id);
-      const available = debt.bal + (previous ? Finance.parts(previous).capital : 0);
+      const available = debt.bal + (previous ? Finance.parts(previous, debt).capital : 0);
       if (capital > available) throw Error(`El capital supera el saldo de la deuda (${cop(available)}).`);
       if (existing) await S.db.doc("payments/" + existing.id).set(payment);
       else await S.db.doc("payments/" + recordId).set(payment);
@@ -67,12 +74,14 @@ function expenseForm(existing = null, selectedDebt = false) {
   }
   function preview() {
     const debtMode = $("field-mode").value === "debt";
-    for (const key of ["d", "interest", "fees"]) {
+    const detailed = debtMode && $("field-allocation").value === "known";
+    for (const key of ["d", "allocation", "interest", "fees"]) {
       const input = $("field-" + key);
-      input.hidden = !debtMode;
-      input.disabled = !debtMode;
-      $("f").querySelector(`label[for="field-${key}"]`).hidden = !debtMode;
-      if (input.nextElementSibling?.classList.contains("field-help")) input.nextElementSibling.hidden = !debtMode;
+      const visible = key === "d" || key === "allocation" ? debtMode : detailed;
+      input.hidden = !visible;
+      input.disabled = !visible;
+      $("f").querySelector(`label[for="field-${key}"]`).hidden = !visible;
+      if (input.nextElementSibling?.classList.contains("field-help")) input.nextElementSibling.hidden = !visible;
     }
     $("field-cat").hidden = debtMode;
     $("field-cat").disabled = debtMode;
@@ -81,11 +90,12 @@ function expenseForm(existing = null, selectedDebt = false) {
     try { total = num($("field-a").value); capital = total - num($("field-interest").value) - num($("field-fees").value); }
     catch (error) { $("form-preview").hidden = false; $("form-preview").textContent = error.message; return; }
     $("form-preview").hidden = !debtMode;
-    $("form-preview").textContent = debtMode
-      ? `Registrarás un gasto de ${cop(total)}. Tu deuda bajará ${cop(Math.max(0, capital))}. Capital = total − intereses − cargos.${capital < 0 ? " Revisa: los intereses y cargos superan el total." : ""}`
-      : "";
+    $("form-preview").textContent = !debtMode ? "" : !detailed
+      ? `Registrarás una salida de caja de ${cop(total)}. El pago quedará sin desglose y no reducirá el capital ni se contabilizará como interés hasta contar con información verificable.`
+      : `Registrarás una salida de caja de ${cop(total)}. Tu deuda bajará ${cop(Math.max(0, capital))}. Capital = total − intereses − cargos.${capital < 0 ? " Revisa: los intereses y cargos superan el total." : ""}`;
   }
   $("f").oninput = preview;
   $("field-mode").onchange = preview;
+  $("field-allocation").onchange = preview;
   preview();
 }
