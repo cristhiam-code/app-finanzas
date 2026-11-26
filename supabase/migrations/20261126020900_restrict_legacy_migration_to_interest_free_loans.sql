@@ -139,7 +139,7 @@ begin
   return v_result;
 end;
 $function$
-
+;
      or coalesce(v_debt_data ->> 'interestRate', '0') !~ '^[0-9]+
   if coalesce(v_debt_data ->> 'initialAmount', '') !~ '^[0-9]+$' then
     raise exception 'El saldo inicial de la deuda no tiene un formato válido.';
@@ -238,10 +238,12 @@ $function$
   return v_result;
 end;
 $function$
-
-     or (coalesce(v_debt_data ->> 'monthlyInterest', '0'))::bigint > 0
-     or (coalesce(v_debt_data ->> 'interestRate', '0'))::bigint > 0 then
-    raise exception 'El historial contiene condiciones de interés; no se puede trasladar como deuda sin intereses.';
+; then
+    raise exception 'El historial contiene condiciones de interés no válidas.';
+  end if;
+  if coalesce((v_debt_data ->> 'monthlyInterest')::numeric, 0) > 0
+     or coalesce((v_debt_data ->> 'interestRate')::numeric, 0) > 0 then
+    raise exception 'El historial contiene intereses; no se puede trasladar como deuda sin intereses.';
   end if;
   if coalesce(v_debt_data ->> 'initialAmount', '') !~ '^[0-9]+$' then
     raise exception 'El saldo inicial de la deuda no tiene un formato válido.';
@@ -340,6 +342,6 @@ $function$
   return v_result;
 end;
 $function$
-;
+;;
 revoke all on function public.migrate_legacy_debt_to_credit(text, jsonb, jsonb, uuid) from public, anon;
 grant execute on function public.migrate_legacy_debt_to_credit(text, jsonb, jsonb, uuid) to authenticated;
