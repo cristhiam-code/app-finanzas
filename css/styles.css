@@ -2763,3 +2763,10 @@ body.modal-open {
 :root[data-theme="dark"] #app .credit-status.overdue { color:#ff8585; }
 :root[data-theme="dark"] #app .credit-status.partial { color:#ffc36a; }
 :root[data-theme="dark"] #app .credit-status.paid { color:#72d6a2; }
+
+#app .credit-payment-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 0; border-bottom:1px solid var(--bd); }
+#app .credit-payment-row:last-child { border-bottom:0; }
+#app .credit-payment-row > div { display:grid; gap:3px; min-width:0; }
+#app .credit-payment-row strong { font-size:13px; font-variant-numeric:tabular-nums; }
+#app .credit-payment-row small { color:var(--mu); font-size:11px; }
+#app .credit-payment-history { margin-bottom:8px; }
