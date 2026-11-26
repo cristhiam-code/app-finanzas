@@ -11,6 +11,8 @@ test('la migración clasifica contratos existentes como estimados y exige soport
   assert.match(sql, /interest_evidence text not null default ''/);
   assert.match(sql, /interest_status <> 'confirmed' or length\(btrim\(interest_evidence\)\) > 0/);
   assert.match(sql, /create_credit_contract_with_interest_classification/);
+  assert.match(sql, /public\.create_credit_contract\(\s*p_credit,/);
+  assert.doesNotMatch(sql, /p_credit\s*-\s*'interest_status'/);
   assert.match(sql, /auth\.uid\(\)/);
   assert.match(sql, /revoke all .* from public, anon/);
   assert.match(sql, /grant execute .* to authenticated/);
