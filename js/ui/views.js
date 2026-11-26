@@ -77,7 +77,7 @@ function render() {
       </article>
       <div class="flow-cards">
         <article class="flow-card flow-income"><span class="flow-marker income">${nucleoIcon("income")}</span><div><span>Ingresos propios</span><strong>${cop(month.ownIncome)}</strong><small>Dinero que ganaste · ${month.incomes.filter(i => i.kind !== 'loan').length} registros</small>${month.financingInflows ? `<small>Préstamos recibidos: ${cop(month.financingInflows)}</small>` : ''}</div></article>
-        <article class="flow-card flow-expense"><span class="flow-marker expense">${nucleoIcon("expense")}</span><div><span>Salidas de dinero</span><strong>${cop(month.cashOutflow)}</strong><small>Dinero que salió · incluye ${cop(month.debtPrincipalPaid)} de capital</small></div></article>
+        <article class="flow-card flow-expense"><span class="flow-marker expense">${nucleoIcon("expense")}</span><div><span>Salidas de dinero</span><strong>${cop(month.cashOutflow)}</strong><small>Dinero que salió · incluye ${cop(month.debtPrincipalPaid)} de capital${month.unclassifiedPaymentAmount ? ` · ${cop(month.unclassifiedPaymentAmount)} por clasificar` : ''}</small></div></article>
       </div>
     </section>
     ${!month.rows.length ? `<section class="welcome-card"><div><h2>Empieza con un movimiento</h2><p>Registra lo que recibes y lo que pagas. Si pagas una deuda, elige esa opción dentro de Gasto.</p></div><button class="p" data-a="addInc">Registrar ingreso</button><button data-a="addExp">Registrar gasto</button></section>` : ''}
