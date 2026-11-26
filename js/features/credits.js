@@ -97,6 +97,9 @@ globalThis.CreditModule = (() => {
     S.creditAllocations = allocations;
     S.creditReady = true;
     S.creditError = "";
+    const reconciliation = summary(typeof mk === "function" ? mk() : today().slice(0, 7));
+    S.creditReconciliationIssues = reconciliation.reconciliationIssues;
+    S.creditIntegrityError = reconciliation.reconciliationIssues.join(" ");
     return { contracts, installments, transactions, allocations };
   }
 
