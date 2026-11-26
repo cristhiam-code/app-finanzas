@@ -142,7 +142,7 @@ async function supaDb() {
   }
   async function createCredit(payload) {
     await sessionUser();
-    const { data, error } = await client.rpc("create_credit_contract", {
+    const { data, error } = await client.rpc("create_credit_contract_with_interest_classification", {
       p_credit: payload.credit,
       p_schedule: payload.schedule,
       p_record_disbursement: payload.recordDisbursement,
