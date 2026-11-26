@@ -33,7 +33,8 @@ test("monthly totals preserve legacy payments and income costs", () => {
   assert.equal(month.outgoing, 180);
   assert.equal(month.result, 820);
   assert.equal(month.ownIncome, 1000);
-  assert.equal(month.netIncome, 970);
+  assert.equal(month.netIncome, 870);
+  assert.equal(month.expenses.reduce((total, row) => total + row.amount, 0), 180);
   assert.equal(month.debtPaid, 100);
   assert.equal(month.rows.length, 4);
 });
@@ -80,7 +81,7 @@ test("new credit principal affects cash flow but not income or expenses", () => 
   assert.equal(month.netIncome, 950);
   // Incluye pagos salientes y excluye pagos recibidos de créditos por cobrar.
   assert.equal(month.debtPaid, 1150);
-  assert.equal(month.expenses.reduce((total, row) => total + row.amount, 0), 250);
+  assert.equal(month.expenses.reduce((total, row) => total + row.amount, 0), 200);
   assert.equal(month.rows.filter(row => row.source === "creditTransactions").length, 3);
 });
 
@@ -107,4 +108,51 @@ test("voided credit payments are excluded from cash, debt paid, and monthly move
   assert.equal(month.debtPaid, 0);
   assert.equal(month.rows.length, 2);
   assert.deepEqual(month.rows.map(row => row.id).sort(), ["disbursement", "replacement-payment"]);
+});
+
+test("legacy debt principal is excluded from expenses and result; interest and fees remain expenses", () => {
+  const monthState = {
+    debts: [{ id: "debt-1", name: "Préstamo personal" }],
+    payments: [{
+      id: "mixed-payment", debtId: "debt-1", date: "2026-11-12", amount: 1125, type: "mixto",
+      parts: { capital: 1000, interest: 100, fees: 25 },
+    }],
+    incomes: [
+      { id: "salary", date: "2026-11-10", source: "Salario", gross: 2000, cost: 0, kind: "own" },
+      { id: "loan", date: "2026-11-11", source: "Préstamo recibido", gross: 5000, cost: 0, kind: "loan" },
+    ],
+    expenses: [{ id: "market", date: "2026-11-13", amount: 400, cat: "Mercado" }],
+  };
+  const month = Finance.month(monthState, "2026-11");
+
+  assert.equal(month.incoming, 7000);
+  assert.equal(month.outgoing, 1525);
+  assert.equal(month.cashFlow, 5475);
+  assert.equal(month.ownIncome, 2000);
+  assert.equal(month.result, 1475);
+  assert.equal(month.netIncome, 1875);
+  assert.equal(month.debtPaid, 1125);
+  assert.equal(month.expenses.reduce((total, row) => total + row.amount, 0), 525);
+  assert.deepEqual(
+    month.expenses.map(row => row.cat).sort(),
+    ["Intereses y cargos de deudas", "Mercado"],
+  );
+});
+
+test("legacy principal-only debt payment and received loan do not affect financial result", () => {
+  const monthState = {
+    debts: [{ id: "debt-1", name: "Deuda de capital" }],
+    payments: [{ id: "principal", debtId: "debt-1", date: "2026-11-14", amount: 900, type: "capital" }],
+    incomes: [{ id: "loan", date: "2026-11-14", source: "Préstamo", gross: 3000, cost: 0, kind: "loan" }],
+    expenses: [],
+  };
+  const month = Finance.month(monthState, "2026-11");
+
+  assert.equal(month.incoming, 3000);
+  assert.equal(month.outgoing, 900);
+  assert.equal(month.cashFlow, 2100);
+  assert.equal(month.result, 0);
+  assert.equal(month.ownIncome, 0);
+  assert.equal(month.debtPaid, 900);
+  assert.equal(month.expenses.length, 0);
 });
