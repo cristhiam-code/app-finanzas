@@ -55,9 +55,10 @@ test("monthly plan deducts partial credit allocations and excludes receivables a
   assert.doesNotMatch(html, /i3/);
 });
 
-test("monthly plan warns when credit installments cannot be verified", () => {
+test("monthly plan stops recommendations when credit installments cannot be verified", () => {
   const html = context.planHTML([], 1_000_000, 0, { ready: false, month: "2026-11" });
-  assert.match(html, /No pudimos verificar las cuotas/);
+  assert.match(html, /no se pudieron verificar las cuotas de los créditos nuevos/i);
+  assert.doesNotMatch(html, /Abona a capital solo el excedente disponible/);
 });
 
 test("monthly plan pauses recommendations when traditional debt payments are unclassified", () => {
