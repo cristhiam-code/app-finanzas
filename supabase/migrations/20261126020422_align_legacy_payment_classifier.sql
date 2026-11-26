@@ -137,7 +137,7 @@ begin
   end if;
   return v_result;
 end;
-$function$
+$function$;
 
 revoke all on function public.migrate_legacy_debt_to_credit(text, jsonb, jsonb, uuid) from public, anon;
 grant execute on function public.migrate_legacy_debt_to_credit(text, jsonb, jsonb, uuid) to authenticated;
