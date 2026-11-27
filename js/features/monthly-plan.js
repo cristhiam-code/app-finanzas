@@ -5,13 +5,14 @@ function planHTML(ds, prof, gastos, creditData = {}) {
     creditContracts = creditData.contracts || [],
     creditInstallments = creditData.installments || [],
     creditAllocations = creditData.allocations || [],
+    activeTransactionIds = new Set((creditData.transactions || []).filter(transaction => transaction.isVoided !== true).map(transaction => transaction.id)),
     creditById = new Map(creditContracts.map(credit => [credit.id, credit])),
     creditDues = creditInstallments
       .filter(installment => installment.isCurrent && installment.dueDate?.startsWith(monthKey))
       .map(installment => {
         const contract = creditById.get(installment.creditId);
         if (!contract || contract.direction !== "payable" || contract.status !== "active") return null;
-        const paid = creditAllocations.filter(allocation => allocation.installmentId === installment.id)
+        const paid = creditAllocations.filter(allocation => allocation.installmentId === installment.id && activeTransactionIds.has(allocation.transactionId))
           .reduce((total, allocation) => ({
             principal: total.principal + Number(allocation.principal || 0),
             interest: total.interest + Number(allocation.interest || 0),
