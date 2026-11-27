@@ -833,7 +833,10 @@ body {
 
 /* Formularios modales: cabecera y acciones persistentes, cuerpo desplazable. */
 #m { align-items:flex-end; }
-#m > form#f {
+#m > form#f.credit-form,
+#m > form#f.settings-panel,
+#m > form#f.help-panel,
+#m > form#f.category-panel {
   display:flex;
   flex-direction:column;
   min-height:0;
@@ -841,6 +844,16 @@ body {
   overflow:hidden;
   background:var(--glass-modal);
   border-color:var(--glass-border);
+  color:var(--glass-ink);
+}
+#m > form#f:not(.credit-form):not(.settings-panel):not(.help-panel):not(.category-panel) {
+  display:block;
+  max-height:90dvh;
+  overflow-x:hidden;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain;
+  background:var(--glass-modal);
   color:var(--glass-ink);
 }
 #m > form#f.credit-form { height:min(90dvh,900px); }
@@ -992,3 +1005,6 @@ body {
   #m .credit-table { min-width:540px; }
   #app .panel-card:has(.transaction-row button[data-a="addPay"]) .transaction-row { column-gap:9px; }
 }
+
+#app button.p,#m button.p { color:#071625; background:#4db3f5; border-color:#4db3f5; }
+#app button.p:hover:not(:disabled),#m button.p:hover:not(:disabled) { background:#72c5fb; }
