@@ -145,7 +145,7 @@ function expenseForm(existing = null, selectedDebt = false) {
     const balanceBeforeThisPayment = selectedDebt ? selectedDebt.bal + previousCapitalReduction : 0;
     const principalPreview = mode === "debt" && profile === "principal_only" && selectedDebt
       ? `\nSaldo de capital antes de este cambio: ${cop(balanceBeforeThisPayment)} · Abono a capital: ${cop(capital)} · Saldo proyectado después de guardar: ${cop(Math.max(0, balanceBeforeThisPayment - capital))} · Intereses cobrados: ${cop(interest)} · Otros cargos: ${cop(fees)}`
-      : "";";
+      : "";
     $("form-preview").hidden = !debtMode;
     $("form-preview").textContent = mode === "card"
       ? "La compra se registra como gasto y aumenta el saldo de la tarjeta. No reduce tu efectivo hasta que registres el pago de la tarjeta."
