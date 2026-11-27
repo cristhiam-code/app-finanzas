@@ -50,6 +50,9 @@ function expenseForm(existing = null, selectedDebt = false) {
     if (v.mode === "debt") {
       const debt = calc().find(d => d.id === v.d);
       if (!debt) throw Error("Selecciona una deuda válida.");
+      if (existing && existing.debtId !== debt.id) {
+        throw Error("Para conservar el historial, no puedes cambiar la deuda asociada a un pago existente. Edita únicamente su fecha, valor o distribución.");
+      }
       const unresolvedOtherPayments = S.payments.some(payment =>
         payment.debtId === debt.id && payment.id !== existing?.id && !Finance.parts(payment).allocationKnown
       );
@@ -137,9 +140,12 @@ function expenseForm(existing = null, selectedDebt = false) {
     const capital = num($("field-capital").value);
     const balanceReduction = num($("field-balanceReduction").value);
     const interest = num($("field-interest").value), fees = num($("field-fees").value);
+    const previousParts = existing && selectedDebt && existing.debtId === selectedDebt.id ? Finance.parts(existing) : null;
+    const previousCapitalReduction = previousParts?.balanceReductionKnown ? previousParts.balanceReduction : 0;
+    const balanceBeforeThisPayment = selectedDebt ? selectedDebt.bal + previousCapitalReduction : 0;
     const principalPreview = mode === "debt" && profile === "principal_only" && selectedDebt
-      ? `\nCapital anterior: ${cop(selectedDebt.bal)} · Abono a capital: ${cop(capital)} · Nuevo capital pendiente: ${cop(Math.max(0, selectedDebt.bal - capital))} · Intereses pagados: ${cop(interest)}`
-      : "";
+      ? `\nSaldo de capital antes de este cambio: ${cop(balanceBeforeThisPayment)} · Abono a capital: ${cop(capital)} · Saldo proyectado después de guardar: ${cop(Math.max(0, balanceBeforeThisPayment - capital))} · Intereses cobrados: ${cop(interest)} · Otros cargos: ${cop(fees)}`
+      : "";";
     $("form-preview").hidden = !debtMode;
     $("form-preview").textContent = mode === "card"
       ? "La compra se registra como gasto y aumenta el saldo de la tarjeta. No reduce tu efectivo hasta que registres el pago de la tarjeta."
