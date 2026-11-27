@@ -33,6 +33,10 @@ function enhanceDebtForm() {
     if(control.nextElementSibling?.classList.contains("field-help"))wrap.append(control.nextElementSibling);
     nodes[key]=wrap;
   }
+  const statusLabel=f.querySelector('label[for="field-interestStatus"]');
+  const statusControl=$("field-interestStatus");
+  if(statusLabel)statusLabel.hidden=true;
+  if(statusControl)statusControl.hidden=true;
   const intro=document.createElement("p"); intro.className="guided-debt-intro";
   intro.textContent="No necesitas conocer todos los datos. Responde lo que sabes; NÚCLEO no supondrá tasas ni condiciones.";
   f.querySelector(".form-header")?.after(intro);
@@ -51,7 +55,9 @@ function enhanceDebtForm() {
   }
   const visible=(key,on)=>{if(nodes[key])nodes[key].hidden=!on;};
   const refresh=()=>{
-    const status=$("field-interestStatus")?.value||"unknown";
+    const repayment=$("field-repaymentStyle")?.value||"unknown";
+    const status=repayment==="no_interest"?"none":repayment==="frozen"?"frozen":["interest_only","variable_split","fixed_installment"].includes(repayment)?"accruing":"unknown";
+    if($("field-interestStatus"))$("field-interestStatus").value=status;
     const mode=$("field-interestMode")?.value||"percentage";
     const frequency=$("field-frequency")?.value||"monthly";
     const active=status==="accruing";
@@ -66,7 +72,7 @@ function enhanceDebtForm() {
     const tip=f.querySelector(".guided-debt-intro");
     if(tip)tip.textContent=status==="unknown"?"Si no conoces las condiciones, déjalas por confirmar. NÚCLEO no estimará intereses.":status==="none"||status==="frozen"?"No necesitas completar tasas: esta deuda no genera nuevos intereses.":"Completa solo las condiciones que realmente te cobran.";
   };
-  ["interestStatus","interestMode","frequency"].forEach(k=>$( "field-"+k)?.addEventListener("change",refresh));
+  ["repaymentStyle","interestMode","frequency"].forEach(k=>$( "field-"+k)?.addEventListener("change",refresh));
   refresh();
 }
 const A = {
@@ -77,6 +83,7 @@ const A = {
       [
         { k: "name", l: "¿A quién le debes?", t: "text" },
         { k: "kind", l: "¿Qué tipo de deuda es?", opts: [["loan", "Préstamo u otra deuda"], ["credit_card", "Tarjeta de crédito"]], v: "loan", help: "Selecciona tarjeta para registrar compras a crédito y pagos sin duplicar gastos." },
+        { k: "repaymentStyle", l: "¿Cómo funciona el pago de esta deuda?", opts: [["interest_only","Pago solo intereses"],["variable_split","Pago capital e intereses"],["fixed_installment","Pago una cuota fija"],["no_interest","No genera intereses"],["frozen","Los intereses quedaron congelados"],["unknown","No conozco las condiciones"]], v: "unknown", help: "Esto orienta a NÚCLEO. El desglose real se confirma en cada pago." },
         { k: "ia", l: "¿Cuánto debes actualmente? (COP)", help: "Es el total pendiente en la fecha de inicio. Si ya incluye intereses acumulados, indícalo en el tipo de saldo." },
         { k: "balanceType", l: "¿Ese saldo incluye intereses anteriores?", opts: [["principal_only", "Solo capital pendiente"], ["consolidated_includes_interest", "Saldo consolidado: ya incluye intereses"], ["unknown", "No conozco cómo está compuesto"]], v: "unknown", help: "No cambia el valor registrado; le indica a NÚCLEO qué puede calcular con seguridad." },
         { k: "interestStatus", l: "¿Te siguen cobrando intereses?", opts: [["accruing", "Sí, siguen aumentando"], ["frozen", "No: los intereses quedaron congelados"], ["none", "No genera intereses"], ["unknown", "No lo sé / debo confirmarlo"]], v: "unknown" },
@@ -127,6 +134,7 @@ const A = {
           .set({
             name: v.name.trim(),
             kind: v.kind === "credit_card" ? "credit_card" : "loan",
+            repaymentStyle: ["interest_only","variable_split","fixed_installment","no_interest","frozen","unknown"].includes(v.repaymentStyle) ? v.repaymentStyle : "unknown",
             initialAmount: num(v.ia),
             balanceType,
             interestStatus,
@@ -159,6 +167,7 @@ const A = {
       { k: "name", l: "¿A quién le debes?", t: "text", v: d.name,
         help: hasPayments ? "El capital inicial está protegido porque esta deuda ya tiene pagos registrados." : "" },
       { k: "kind", l: "¿Qué tipo de deuda es?", opts: [["loan", "Préstamo u otra deuda"], ["credit_card", "Tarjeta de crédito"]], v: d.kind || "loan", help: "No cambies el tipo si ya registraste compras o pagos asociados." },
+      { k: "repaymentStyle", l: "¿Cómo funciona el pago de esta deuda?", opts: [["interest_only","Pago solo intereses"],["variable_split","Pago capital e intereses"],["fixed_installment","Pago una cuota fija"],["no_interest","No genera intereses"],["frozen","Los intereses quedaron congelados"],["unknown","No conozco las condiciones"]], v: d.repaymentStyle || (d.interestStatus === "none" ? "no_interest" : d.interestStatus === "frozen" ? "frozen" : d.interestStatus === "accruing" ? "variable_split" : "unknown"), help: "Esto orienta a NÚCLEO. El desglose real se confirma en cada pago." },
       ...(!hasPayments ? [{ k: "ia", l: "¿Cuánto debías al comenzar? (COP)", v: d.initialAmount }] : []),
       { k: "balanceType", l: "¿Ese saldo incluye intereses anteriores?", opts: [["principal_only", "Solo capital pendiente"], ["consolidated_includes_interest", "Saldo consolidado: ya incluye intereses"], ["unknown", "No conozco cómo está compuesto"]], v: d.balanceType || "unknown", help: "Las deudas anteriores aparecen como 'desconocido' hasta que confirmes su composición." },
       { k: "interestStatus", l: "¿Te siguen cobrando intereses?", opts: [["accruing", "Sí, siguen aumentando"], ["frozen", "No: los intereses quedaron congelados"], ["none", "No genera intereses"], ["unknown", "No lo sé / debo confirmarlo"]], v: d.interestStatus || "unknown" },
@@ -210,6 +219,7 @@ const A = {
       const update = {
         name,
         kind: v.kind === "credit_card" ? "credit_card" : "loan",
+        repaymentStyle: ["interest_only","variable_split","fixed_installment","no_interest","frozen","unknown"].includes(v.repaymentStyle) ? v.repaymentStyle : "unknown",
         balanceType,
         interestStatus,
         interestBase,
