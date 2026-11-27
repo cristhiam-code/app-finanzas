@@ -20,7 +20,7 @@ function enhanceDebtForm() {
   if (!f || !$("field-name")) return;
   f.classList.add("guided-debt-form");
   const groups = [
-    { id:"debt-basic", title:"Datos de la deuda", intro:"Registra a quién le debes y cuánto debes hoy.", keys:["name","kind","ia","balanceType","interestStatus","frequency","firstDueDate"] },
+    { id:"debt-basic", title:"Datos de la deuda", intro:"Registra a quién le debes y cuánto debes hoy.", keys:["name","kind","repaymentStyle","ia","balanceType","frequency","firstDueDate"] },
     { id:"debt-interest", title:"Condiciones de intereses", intro:"Completa esta parte solo si te siguen cobrando intereses.", keys:["interestBase","interestMode","rate","period","mi"] },
     { id:"debt-schedule", title:"Detalles de cuotas (opcional)", intro:"Si tienes un acuerdo de cuotas, completa estos datos.", keys:["ca","tc","dd","secondDueDay","dueDates"] }
   ];
