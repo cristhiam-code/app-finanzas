@@ -111,6 +111,16 @@ async function init() {
 A.toggleDebtCardValues = () => { debtCardValuesVisible = !debtCardValuesVisible; render(); };
 
 $("app").onclick = async event => {
+  const scheduleButton = event.target.closest("[data-credit-schedule]");
+  if (scheduleButton) {
+    const schedule = document.getElementById(`credit-schedule-${scheduleButton.dataset.creditSchedule}`);
+    if (schedule instanceof HTMLDetailsElement) {
+      schedule.open = true;
+      schedule.querySelector("summary")?.focus();
+    }
+    return;
+  }
+
   const target = event.target.closest("[data-a]");
   if (target && (S.db || ["tab", "out"].includes(target.dataset.a))) {
     try {
