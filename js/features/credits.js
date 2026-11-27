@@ -198,9 +198,12 @@ globalThis.CreditModule = (() => {
 
   function previewTable(rows) {
     const shown = rows.length > 7 ? [...rows.slice(0, 6), rows.at(-1)] : rows;
-    const body = shown.map(row => `<tr><td>${row.installmentNo}</td><td>${esc(shortDate(row.dueDate))}</td><td>${cop(row.principalDue)}</td><td>${cop(row.interestDue)}</td><td>${cop(row.feesDue)}</td><td>${cop(row.totalDue)}</td></tr>`).join("");
+    const renderRows = items => items.map(row => `<tr><td>${row.installmentNo}</td><td>${esc(shortDate(row.dueDate))}</td><td>${cop(row.principalDue)}</td><td>${cop(row.interestDue)}</td><td>${cop(row.feesDue)}</td><td>${cop(row.totalDue)}</td></tr>`).join("");
+    const table = items => `<div class="credit-table-wrap"><table class="credit-table"><thead><tr><th>#</th><th>Vence</th><th>Capital</th><th>Interés</th><th>Cargos</th><th>Cuota</th></tr></thead><tbody>${renderRows(items)}</tbody></table></div>`;
     const total = rows.reduce((sum, row) => sum + row.totalDue, 0);
-    return `<div class="credit-preview-summary"><strong>${rows.length} ${rows.length === 1 ? "cuota" : "cuotas"}</strong><span>Capital ${cop(rows.reduce((sum, row) => sum + row.principalDue, 0))}</span><span>Intereses ${cop(rows.reduce((sum, row) => sum + row.interestDue, 0))}</span><span>Total ${cop(total)}</span></div>${rows.length > 7 ? `<p class="field-help">Se muestran las primeras 6 y la última cuota. El cronograma completo se guardará.</p>` : ""}<div class="credit-table-wrap"><table class="credit-table"><thead><tr><th>#</th><th>Vence</th><th>Capital</th><th>Interés</th><th>Cargos</th><th>Cuota</th></tr></thead><tbody>${body}</tbody></table></div>`;
+    const summary = `<div class="credit-preview-summary"><strong>${rows.length} ${rows.length === 1 ? "cuota" : "cuotas"}</strong><span>Capital ${cop(rows.reduce((sum, row) => sum + row.principalDue, 0))}</span><span>Intereses ${cop(rows.reduce((sum, row) => sum + row.interestDue, 0))}</span><span>Total ${cop(total)}</span></div>`;
+    if (rows.length <= 7) return summary + table(rows);
+    return summary + `<p class="field-help">Vista resumida: primeras 6 cuotas y la última. Puedes consultar el calendario completo antes de crear el crédito.</p>` + table(shown) + `<details class="credit-full-schedule"><summary>Ver las ${rows.length} cuotas completas</summary>${table(rows)}</details>`;
   }
 
   function setFormStatus(message, bad = false) {
