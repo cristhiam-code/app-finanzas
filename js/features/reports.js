@@ -335,92 +335,140 @@ A.exportDebtPdf = async () => {
   if (button) { button.disabled = true; button.textContent = "Preparando informe…"; }
   try {
     const JsPDF = await loadPdfLibraries();
-    const debts = calc();
+    // Tomar una fotografía coherente del estado después de cargar las librerías.
+    const legacyDebts = calc();
+    const contracts = [...(S.creditContracts || [])];
+    const transactions = (S.creditTransactions || []).filter(tx => tx.isVoided !== true);
     const payments = [...S.payments].sort((a, b) =>
       a.date.localeCompare(b.date) || String(a.id).localeCompare(String(b.id))
+    );
+    const linkedLegacyIds = new Set(contracts.map(c => c.sourceLegacyDebtId).filter(Boolean));
+    const visibleLegacyDebts = legacyDebts.filter(debt => !linkedLegacyIds.has(debt.id));
+    const creditStats = contracts.map(contract => {
+      const rows = transactions.filter(tx => tx.creditId === contract.id);
+      const principalPaid = rows
+        .filter(tx => contract.direction === "payable" ? tx.cashDirection === "outflow" : tx.cashDirection === "inflow")
+        .reduce((sum, tx) => sum + Number(tx.principalAmount || 0), 0);
+      const principalDisbursed = rows
+        .filter(tx => tx.transactionType === "disbursement")
+        .reduce((sum, tx) => sum + Number(tx.principalAmount || 0), 0);
+      const initial = Number(contract.principal || 0);
+      const basis = initial || principalDisbursed;
+      return {
+        ...contract,
+        initial: basis,
+        principalPaid,
+        balance: Math.max(0, basis - principalPaid),
+        rows,
+        interestPaid: rows.reduce((sum, tx) => sum + Number(tx.interestAmount || 0), 0),
+        feesPaid: rows.reduce((sum, tx) => sum + Number(tx.feesAmount || 0), 0),
+      };
+    });
+    const creditPayable = creditStats.filter(c => c.direction === "payable");
+    const creditReceivable = creditStats.filter(c => c.direction === "receivable");
+    const legacyPayments = payments.map(payment => {
+      const parts = Finance.parts(payment);
+      return {
+        date: payment.date, name: S.debts.find(d => d.id === payment.debtId)?.name || "Deuda archivada",
+        type: "Pago de deuda histórica", capital: parts.capital, interest: parts.interest,
+        fees: parts.fees, amount: Number(payment.amount || 0), note: payment.note || "—",
+      };
+    });
+    const creditHistory = transactions.map(tx => {
+      const contract = contracts.find(c => c.id === tx.creditId);
+      return {
+        date: tx.date, name: contract?.name || "Crédito archivado",
+        type: tx.transactionType === "disbursement" ? "Desembolso" :
+          (contract?.direction === "receivable" ? "Pago recibido" : "Pago de crédito"),
+        capital: Number(tx.principalAmount || 0), interest: Number(tx.interestAmount || 0),
+        fees: Number(tx.feesAmount || 0), amount: Number(tx.amount || 0),
+        note: tx.transactionType === "disbursement" ? "Entrega / recepción de capital" : "—",
+      };
+    });
+    const history = [...legacyPayments, ...creditHistory].sort((a, b) =>
+      a.date.localeCompare(b.date) || a.name.localeCompare(b.name)
     );
     const doc = new JsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
     const width = doc.internal.pageSize.getWidth();
     const ink = [30, 41, 59], blue = [30, 58, 138], muted = [100, 116, 139];
     const money = value => "$ " + new Intl.NumberFormat("es-CO", { maximumFractionDigits: 0 }).format(Math.round(Number(value) || 0));
     const generated = new Date().toLocaleString("es-CO", { dateStyle: "long", timeStyle: "short" });
-    const debtName = id => S.debts.find(d => d.id === id)?.name || "Deuda archivada";
+    const totalLegacyInitial = visibleLegacyDebts.reduce((sum, debt) => sum + Number(debt.initialAmount || 0), 0);
+    const totalLegacyPaid = visibleLegacyDebts.reduce((sum, debt) => sum + Number(debt.cap || 0), 0);
+    const totalLegacyBalance = visibleLegacyDebts.reduce((sum, debt) => sum + Number(debt.bal || 0), 0);
+    const totalCreditInitial = creditPayable.reduce((sum, c) => sum + c.initial, 0);
+    const totalCreditPaid = creditPayable.reduce((sum, c) => sum + c.principalPaid, 0);
+    const totalCreditBalance = creditPayable.reduce((sum, c) => sum + c.balance, 0);
+    const totalInterest = history.reduce((sum, item) => sum + item.interest, 0);
+    const totalFees = history.reduce((sum, item) => sum + item.fees, 0);
+    const totalPayableBalance = totalLegacyBalance + totalCreditBalance;
+    const summary = [
+      ["Capital inicial por pagar", money(totalLegacyInitial + totalCreditInitial)],
+      ["Capital abonado", money(totalLegacyPaid + totalCreditPaid)],
+      ["Saldo por pagar", money(totalPayableBalance)],
+      ["Intereses registrados", money(totalInterest)],
+      ["Otros cargos registrados", money(totalFees)]
+    ];
 
-    doc.setTextColor(...blue);
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(20);
+    doc.setTextColor(...blue); doc.setFont("helvetica", "bold"); doc.setFontSize(20);
     doc.text("NUCLEO FINANZAS", 14, 17);
-    doc.setFontSize(13);
-    doc.text("Informe general de deudas", 14, 26);
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(8);
-    doc.setTextColor(...muted);
+    doc.setFontSize(13); doc.text("Informe general de deudas y créditos", 14, 26);
+    doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(...muted);
     doc.text("Generado: " + generated, width - 14, 17, { align: "right" });
 
-    const totalInitial = debts.reduce((sum, debt) => sum + Number(debt.initialAmount || 0), 0);
-    const totalCapitalPaid = debts.reduce((sum, debt) => sum + debt.cap, 0);
-    const totalBalance = debts.reduce((sum, debt) => sum + debt.bal, 0);
-    const totalInterest = payments.reduce((sum, payment) => sum + Finance.parts(payment).interest, 0);
-    const totalFees = payments.reduce((sum, payment) => sum + Finance.parts(payment).fees, 0);
-    const summary = [
-      ["Capital inicial", money(totalInitial)],
-      ["Capital abonado", money(totalCapitalPaid)],
-      ["Saldo pendiente", money(totalBalance)],
-      ["Intereses pagados", money(totalInterest)],
-      ["Otros cargos", money(totalFees)]
-    ];
     let x = 14;
     const cardWidth = (width - 28 - 16) / summary.length;
     summary.forEach(([label, value]) => {
-      doc.setFillColor(246, 248, 252);
-      doc.setDrawColor(220, 226, 239);
+      doc.setFillColor(246, 248, 252); doc.setDrawColor(220, 226, 239);
       doc.roundedRect(x, 33, cardWidth, 17, 2, 2, "FD");
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(7);
-      doc.setTextColor(...muted);
+      doc.setFont("helvetica", "normal"); doc.setFontSize(7); doc.setTextColor(...muted);
       doc.text(label.toUpperCase(), x + 3, 39);
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(10);
-      doc.setTextColor(...ink);
-      doc.text(value, x + 3, 46);
-      x += cardWidth + 4;
+      doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.setTextColor(...ink);
+      doc.text(value, x + 3, 46); x += cardWidth + 4;
     });
 
+    const debtRows = [
+      ...visibleLegacyDebts.map(debt => [
+        debt.name, "Histórica por pagar", money(debt.initialAmount), money(debt.cap),
+        money(debt.bal), money(debt.monthlyInterest), String(payments.filter(p => p.debtId === debt.id).length)
+      ]),
+      ...creditPayable.map(c => [
+        c.name, "Crédito por pagar", money(c.initial), money(c.principalPaid),
+        money(c.balance), "Según contrato", String(c.rows.filter(tx => tx.transactionType === "payment").length)
+      ]),
+      ...creditReceivable.map(c => [
+        c.name, "Crédito por cobrar", money(c.initial), money(c.principalPaid),
+        money(c.balance), "Según contrato", String(c.rows.filter(tx => tx.transactionType === "payment").length)
+      ])
+    ];
     doc.autoTable({
       startY: 56,
-      head: [["Deuda", "Capital inicial", "Capital abonado", "Saldo actual", "Interés mensual", "Pagos"]],
-      body: debts.map(debt => [
-        debt.name, money(debt.initialAmount), money(debt.cap), money(debt.bal),
-        money(debt.monthlyInterest), String(payments.filter(payment => payment.debtId === debt.id).length)
-      ]),
-      theme: "grid",
-      styles: { font: "helvetica", fontSize: 8, textColor: ink, cellPadding: 3, overflow: "linebreak" },
-      headStyles: { fillColor: blue, textColor: [255, 255, 255] },
-      columnStyles: { 0: { cellWidth: 68 }, 1: { halign: "right" }, 2: { halign: "right" }, 3: { halign: "right" }, 4: { halign: "right" }, 5: { halign: "center" } }
-    });
-
-    let nextY = doc.lastAutoTable.finalY + 10;
-    if (nextY > 175) { doc.addPage(); nextY = 18; }
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(12);
-    doc.setTextColor(...blue);
-    doc.text("Historial de pagos", 14, nextY);
-    doc.autoTable({
-      startY: nextY + 4,
-      head: [["Fecha", "Deuda", "Capital", "Intereses", "Otros cargos", "Total pagado", "Nota"]],
-      body: payments.length ? payments.map(payment => {
-        const parts = Finance.parts(payment);
-        return [payment.date, debtName(payment.debtId), money(parts.capital), money(parts.interest), money(parts.fees), money(payment.amount), payment.note || "—"];
-      }) : [["—", "Sin pagos registrados", "—", "—", "—", "—", "—"]],
+      head: [["Obligación", "Tipo", "Capital inicial", "Capital pagado/recuperado", "Saldo", "Interés", "Movimientos"]],
+      body: debtRows.length ? debtRows : [["—", "—", "—", "—", "—", "—", "Sin obligaciones registradas"]],
       theme: "grid",
       styles: { font: "helvetica", fontSize: 7, textColor: ink, cellPadding: 2.5, overflow: "linebreak" },
       headStyles: { fillColor: blue, textColor: [255, 255, 255] },
-      columnStyles: { 0: { cellWidth: 23 }, 1: { cellWidth: 48 }, 2: { halign: "right" }, 3: { halign: "right" }, 4: { halign: "right" }, 5: { halign: "right" }, 6: { cellWidth: 65 } },
+      columnStyles: { 0: { cellWidth: 48 }, 1: { cellWidth: 34 }, 2: { halign: "right" }, 3: { halign: "right" }, 4: { halign: "right" }, 5: { halign: "right" }, 6: { halign: "center" } }
+    });
+
+    let nextY = doc.lastAutoTable.finalY + 8;
+    if (nextY > 175) { doc.addPage(); nextY = 18; }
+    doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.setTextColor(...blue);
+    doc.text("Historial de pagos y desembolsos", 14, nextY);
+    doc.autoTable({
+      startY: nextY + 4,
+      head: [["Fecha", "Obligación", "Movimiento", "Capital", "Intereses", "Cargos", "Total", "Nota"]],
+      body: history.length ? history.map(item => [
+        item.date, item.name, item.type, money(item.capital), money(item.interest),
+        money(item.fees), money(item.amount), item.note
+      ]) : [["—", "—", "—", "—", "—", "—", "—", "Sin movimientos registrados"]],
+      theme: "grid",
+      styles: { font: "helvetica", fontSize: 6.5, textColor: ink, cellPadding: 2, overflow: "linebreak" },
+      headStyles: { fillColor: blue, textColor: [255, 255, 255] },
+      columnStyles: { 0: { cellWidth: 21 }, 1: { cellWidth: 39 }, 2: { cellWidth: 34 }, 3: { halign: "right" }, 4: { halign: "right" }, 5: { halign: "right" }, 6: { halign: "right" }, 7: { cellWidth: 43 } },
       didDrawPage: () => {
         const page = doc.internal.getNumberOfPages();
-        doc.setFont("helvetica", "normal");
-        doc.setFontSize(7);
-        doc.setTextColor(...muted);
+        doc.setFont("helvetica", "normal"); doc.setFontSize(7); doc.setTextColor(...muted);
         doc.text("NUCLEO Finanzas · Informe de deudas", 14, doc.internal.pageSize.getHeight() - 8);
         doc.text("Página " + page, width - 14, doc.internal.pageSize.getHeight() - 8, { align: "right" });
       }
@@ -430,6 +478,6 @@ A.exportDebtPdf = async () => {
   } catch (error) {
     toast(error.message || "No se pudo generar el informe", "err");
   } finally {
-    if (button) { button.disabled = false; button.textContent = "Descargar informe PDF"; }
+    if (button) { button.disabled = false; button.textContent = "Descargar informe de deudas PDF"; }
   }
 };
