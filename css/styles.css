@@ -12,15 +12,6 @@
   padding-top: env(safe-area-inset-top, 0px);
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #0b1220;
-    --card: #131c2e;
-    --tx: #e5e7eb;
-    --mu: #94a3b8;
-    --bd: #24304a;
-  }
-}
 :root[data-theme="dark"] {
   --bg: #0b1220;
   --card: #131c2e;
@@ -2879,3 +2870,19 @@ body.modal-open {
     text-align:right;
   }
 }
+
+
+/* NÚCLEO: paleta oscura fija, independiente del sistema operativo. */
+:root {
+  color-scheme: dark;
+  --bg: #0b1a2e;
+  --card: #10233d;
+  --tx: #edf5ff;
+  --mu: #9db2cc;
+  --bd: #263c59;
+  --ac: #4db3f5;
+  --rd: #ff8d83;
+}
+html, body { background-color: var(--bg); color: var(--tx); }
+input, select, textarea { color-scheme: dark; }
+input::placeholder, textarea::placeholder { color: #8298b4; opacity: 1; }
