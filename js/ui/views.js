@@ -31,8 +31,11 @@ function render() {
     return;
   }
   const key = S.viewM || mk(), movements = Finance.movements(S), month = Finance.month(S, key, movements), debts = calc();
-  const balance = debts.reduce((sum, d) => sum + d.bal, 0);
-  const pending = debts.reduce((sum, d) => sum + d.intDue + d.cuDue, 0);
+  const debtSummary = S.creditReady && !S.creditError && globalThis.CreditModule?.debtSummary
+    ? CreditModule.debtSummary(debts)
+    : { balance: debts.reduce((sum, d) => sum + d.bal, 0), pending: debts.reduce((sum, d) => sum + d.intDue + d.cuDue, 0) };
+  const balance = debtSummary.balance;
+  const pending = debtSummary.pending;
   const closed = S.closed?.[key], tab = S.tab || 'summary';
   const tabs = [['summary', 'Resumen'], ['movements', 'Movimientos'], ['debts', 'Deudas'], ['credits', 'Créditos'], ['budget', 'Presupuesto'], ...(S.isAdmin ? [['admin', 'Administración']] : [])];
   $('app').innerHTML = `<div class="dashboard">
