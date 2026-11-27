@@ -81,8 +81,9 @@ function expenseForm(existing = null, selectedDebt = false) {
     try { total = num($("field-a").value); capital = total - num($("field-interest").value) - num($("field-fees").value); }
     catch (error) { $("form-preview").hidden = false; $("form-preview").textContent = error.message; return; }
     $("form-preview").hidden = !debtMode;
+    const financialExpense = num($("field-interest").value) + num($("field-fees").value);
     $("form-preview").textContent = debtMode
-      ? `Registrarás un gasto de ${cop(total)}. Tu deuda bajará ${cop(Math.max(0, capital))}. Capital = total − intereses − cargos.${capital < 0 ? " Revisa: los intereses y cargos superan el total." : ""}`
+      ? `Saldrá de tu dinero: ${cop(total)}. Gasto financiero: ${cop(financialExpense)}. Tu deuda bajará: ${cop(Math.max(0, capital))} de capital.${capital < 0 ? " Revisa: los intereses y cargos superan el total." : ""}`
       : "";
   }
   $("f").oninput = preview;
