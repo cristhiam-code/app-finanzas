@@ -83,9 +83,11 @@ async function exportarExtractoPDF() {
       : item.cat || "Sin categoría";
     let description;
     if (item.source === "payments") {
-      description = item.note?.trim()
-        ? item.note.trim() + " · Deuda: " + item.title
-        : "Abono a deuda: " + item.title;
+      const parts = Finance.parts(item);
+      const breakdown = parts.allocationKnown
+        ? `Capital ${money(parts.capital)} · intereses ${money(parts.interest)} · cargos ${money(parts.fees)}`
+        : `Desglose sin confirmar${parts.balanceReductionKnown ? ` · reducción de saldo ${money(parts.balanceReduction)}` : ""}`;
+      description = (item.note?.trim() ? item.note.trim() + " · " : "") + "Deuda: " + item.title + " · " + breakdown;
     } else if (item.source === "creditTransactions") {
       description = (item.transactionType === "disbursement" ? "Desembolso de crédito: " : "Movimiento de crédito: ") + item.title +
         ` · Capital ${money(item.parts.capital)} · intereses ${money(item.parts.interest)} · cargos ${money(item.parts.fees)}`;
