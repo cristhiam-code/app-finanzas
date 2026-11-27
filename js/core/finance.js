@@ -43,22 +43,32 @@ globalThis.Finance = (() => {
     const financeExpense = creditFinanceExpense + creditFinanceFeesExpense;
     const incomes = legacyRows.filter(r => r.direction === 'income');
     const expenses = [
-      ...legacyRows.filter(r => r.direction === 'expense'),
+      ...legacyRows.filter(r => r.direction === 'expense' && r.source !== 'payments'),
+      ...legacyRows.filter(r => r.source === 'payments')
+        .map(row => ({
+          ...row,
+          cat: 'Gastos financieros',
+          amount: Number(row.parts.interest || 0) + Number(row.parts.fees || 0),
+        }))
+        .filter(row => row.amount > 0),
       ...creditRows.filter(row => row.direction === 'expense' && Number(row.parts.interest || 0) + Number(row.parts.fees || 0) > 0)
         .map(row => ({ ...row, uid: `credit-expense:${row.id}`, cat: 'Intereses y cargos de créditos', amount: Number(row.parts.interest || 0) + Number(row.parts.fees || 0) })),
     ];
+    // El flujo de caja conserva el total real pagado, incluido el capital.
     const incoming = sum(rows.filter(r => r.direction === 'income'));
     const outgoing = sum(rows.filter(r => r.direction === 'expense'));
-    const legacyIncoming = sum(incomes);
-    const legacyOutgoing = sum(legacyRows.filter(r => r.direction === 'expense'));
-    const ownIncome = sum(incomes.filter(i => i.kind !== 'loan')) + financeIncome;
+    // Los préstamos recibidos son financiación, no ingreso económico.
+    const ownLegacyIncome = sum(incomes.filter(i => i.kind !== 'loan'));
+    const ownIncome = ownLegacyIncome + financeIncome;
+    // En pagos de deudas solo intereses y cargos son gasto; el capital reduce el pasivo.
+    const legacyExpenseTotal = sum(expenses.filter(e => e.source !== 'creditTransactions'));
     const incomeCosts = sum(expenses.filter(e => e.source === 'incomeCost'));
     // Solo cuenta como deuda pagada el dinero que salió de caja para pagar un crédito por pagar.
     // Los pagos recibidos de créditos por cobrar son recuperaciones, no deuda pagada.
     const creditPayments = sum(creditRows.filter(row => row.transactionType === 'payment' && row.direction === 'expense'));
     return {
       rows, expenses, incomes, incoming, outgoing,
-      result: legacyIncoming - legacyOutgoing + financeIncome - financeExpense,
+      result: ownLegacyIncome - legacyExpenseTotal + financeIncome - financeExpense,
       cashFlow: incoming - outgoing,
       ownIncome,
       netIncome: ownIncome - incomeCosts - financeExpense,
