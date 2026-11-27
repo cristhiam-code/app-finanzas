@@ -2897,3 +2897,88 @@ body.modal-open {
 :root[data-theme="dark"] #app .transaction-info .transaction-detail {
   color:#d5e4f7;
 }
+
+
+/* Créditos: cronograma completo consultable y columna Cuota siempre visible en móvil. */
+#m > form#f.credit-form .credit-table-wrap {
+  width:100%;
+  max-width:100%;
+  overflow-x:auto;
+  overflow-y:hidden;
+  overscroll-behavior-x:contain;
+  scrollbar-width:thin;
+  -webkit-overflow-scrolling:touch;
+}
+#m > form#f.credit-form .credit-table {
+  width:max-content;
+  min-width:100%;
+  border-collapse:separate;
+  border-spacing:0;
+}
+#m > form#f.credit-form .credit-table th,
+#m > form#f.credit-form .credit-table td {
+  min-width:76px;
+  padding:9px 7px;
+  background:var(--bg);
+}
+#m > form#f.credit-form .credit-table th:first-child,
+#m > form#f.credit-form .credit-table td:first-child {
+  min-width:30px;
+}
+#m > form#f.credit-form .credit-table th:last-child,
+#m > form#f.credit-form .credit-table td:last-child {
+  position:sticky;
+  right:0;
+  z-index:2;
+  min-width:94px;
+  border-left:1px solid var(--bd);
+  background:var(--card);
+  box-shadow:-7px 0 10px rgba(12,35,65,.07);
+  font-weight:700;
+}
+#m > form#f.credit-form .credit-table thead th:last-child {
+  z-index:3;
+  background:var(--card);
+}
+#m > form#f.credit-form .credit-full-schedule {
+  margin-top:10px;
+  border:1px solid var(--bd);
+  border-radius:11px;
+  background:var(--card);
+}
+#m > form#f.credit-form .credit-full-schedule > summary {
+  padding:11px 12px;
+  color:var(--ac);
+  cursor:pointer;
+  font-size:12px;
+  font-weight:700;
+  list-style:none;
+}
+#m > form#f.credit-form .credit-full-schedule > summary::-webkit-details-marker { display:none; }
+#m > form#f.credit-form .credit-full-schedule > summary::after {
+  content:"+";
+  float:right;
+  font-size:17px;
+  line-height:1;
+}
+#m > form#f.credit-form .credit-full-schedule[open] > summary::after { content:"−"; }
+#m > form#f.credit-form .credit-full-schedule .credit-table-wrap {
+  margin:0;
+  padding:0 8px 8px;
+}
+:root[data-theme="dark"] #m > form#f.credit-form .credit-table th,
+:root[data-theme="dark"] #m > form#f.credit-form .credit-table td {
+  background:#0b1d34;
+}
+:root[data-theme="dark"] #m > form#f.credit-form .credit-table th:last-child,
+:root[data-theme="dark"] #m > form#f.credit-form .credit-table td:last-child,
+:root[data-theme="dark"] #m > form#f.credit-form .credit-table thead th:last-child {
+  background:#142b49;
+  box-shadow:-7px 0 10px rgba(0,0,0,.22);
+}
+@media(max-width:420px) {
+  #m > form#f.credit-form .credit-table th,
+  #m > form#f.credit-form .credit-table td { min-width:70px; padding:8px 6px; font-size:10px; }
+  #m > form#f.credit-form .credit-table th:last-child,
+  #m > form#f.credit-form .credit-table td:last-child { min-width:88px; }
+}
