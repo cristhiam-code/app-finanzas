@@ -785,7 +785,7 @@ globalThis.CreditModule = (() => {
     </section>`;
   }
 
-  return Object.freeze({ load, normalizeData, openCreate, openPayment, legacyMigrationEligibility, summary, html });
+  return Object.freeze({ load, normalizeData, openCreate, openMigration, openPayment, openReversePayment, legacyMigrationEligibility, summary, html });
 })();
 
 A.creditCreate = () => CreditModule.openCreate();
