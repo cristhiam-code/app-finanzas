@@ -801,3 +801,37 @@ body {
   color:#e8f3ff;
   box-shadow:inset 0 1px 0 rgba(208,230,255,.1),0 7px 20px rgba(0,0,0,.2);
 }
+
+
+/* Historial de pagos: separar fecha, desglose y motivo de anulación. */
+#app .credit-payment-history-row {
+  align-items: flex-start;
+  gap: 12px;
+}
+#app .credit-payment-history-content {
+  display: grid;
+  min-width: 0;
+  flex: 1 1 auto;
+  gap: 5px;
+}
+#app .credit-payment-history-date {
+  display: block;
+  line-height: 1.4;
+}
+#app .credit-payment-history-breakdown,
+#app .credit-payment-history-reason {
+  display: block;
+  min-width: 0;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+#app .credit-payment-history-reason {
+  margin-top: 3px;
+  padding: 7px 10px;
+  border-left: 3px solid rgba(37, 99, 180, .38);
+  border-radius: 0 9px 9px 0;
+  background: rgba(37, 99, 180, .07);
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
