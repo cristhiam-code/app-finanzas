@@ -180,3 +180,70 @@ test("rejects malformed or contradictory credit terms", () => {
     interestMode: "balance",
   })), /frecuencia recurrente/);
 });
+
+test("supports consecutive partial payments without over-allocating a component", () => {
+  const schedule = CreditEngine.generateSchedule(baseContract({
+    principal: 300,
+    startDate: "2026-01-01",
+    firstDueDate: "2026-01-31",
+    installmentCount: 3,
+    interestMode: "fixed_period",
+    fixedInterestAmount: 20,
+  }));
+  const first = CreditEngine.allocatePayment(schedule, [], 10, "2026-01-31");
+  const second = CreditEngine.allocatePayment(schedule, first.allocations, 15, "2026-01-31");
+  const combined = [...first.allocations, ...second.allocations];
+  assert.deepEqual(plain(combined), [
+    { installmentNo: 1, principal: 0, interest: 10, fees: 0 },
+    { installmentNo: 1, principal: 0, interest: 10, fees: 0 },
+    { installmentNo: 1, principal: 5, interest: 0, fees: 0 },
+  ]);
+  const state = CreditEngine.installmentState(schedule[0], combined, "2026-01-31");
+  assert.equal(state.paidAmount, 25);
+  assert.equal(state.remainingAmount, schedule[0].totalDue - 25);
+  assert.equal(state.status, "partial");
+});
+
+test("combines a partial installment payment with an extraordinary principal reduction", () => {
+  const contract = baseContract({
+    principal: 1_200_000,
+    startDate: "2026-01-01",
+    firstDueDate: "2026-01-31",
+    installmentCount: 6,
+    interestMode: "balance",
+    rate: 0.02,
+    rateUnit: "monthly_effective",
+  });
+  const schedule = CreditEngine.generateSchedule(contract);
+  const partial = CreditEngine.allocatePayment(schedule, [], 30_000, "2026-01-31");
+  const revised = CreditEngine.recastSchedule(
+    contract,
+    schedule,
+    partial.allocations,
+    100_000,
+    { reductionMode: "installment", asOfDate: "2026-01-31" },
+  );
+  const frozen = revised.find(row => row.installmentNo === 1);
+  const future = revised.filter(row => row.installmentNo !== 1);
+  const paidPrincipal = partial.allocations.reduce((sum, row) => sum + row.principal, 0);
+  assert.equal(frozen.principalDue, schedule[0].principalDue);
+  assert.equal(frozen.interestDue, schedule[0].interestDue);
+  assert.equal(future.reduce((sum, row) => sum + row.principalDue, 0),
+    1_200_000 - paidPrincipal - 100_000 - (schedule[0].principalDue - paidPrincipal));
+  assert.equal(revised.reduce((sum, row) => sum + row.principalDue, 0), 1_100_000);
+  assert.equal(revised[0].dueDate, schedule[0].dueDate);
+});
+
+test("rejects automatic overpayment when no future installment is eligible", () => {
+  const schedule = CreditEngine.generateSchedule(baseContract({
+    principal: 100,
+    startDate: "2026-01-01",
+    firstDueDate: "2026-01-31",
+    installmentCount: 1,
+    interestMode: "fixed_period",
+    fixedInterestAmount: 0,
+  }));
+  const result = CreditEngine.allocatePayment(schedule, [], 150, "2026-01-31");
+  assert.equal(result.applied, 100);
+  assert.equal(result.unallocated, 50);
+});
