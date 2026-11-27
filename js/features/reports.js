@@ -406,7 +406,7 @@ A.exportDebtPdf = async () => {
       ["Capital inicial por pagar", money(totalLegacyInitial + totalCreditInitial)],
       ["Capital abonado", money(totalLegacyPaid + totalCreditPaid)],
       ["Saldo por pagar", money(totalPayableBalance)],
-      ["Intereses acumulados registrados en el historial", money(totalInterest)],
+      ["Intereses históricos", money(totalInterest)],
       ["Otros cargos registrados", money(totalFees)]
     ];
 
