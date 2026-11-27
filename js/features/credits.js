@@ -34,6 +34,7 @@ globalThis.CreditModule = (() => {
   function normalizeData(data) {
     const contracts = data.contracts.map(row => ({
       id: row.id,
+      sourceLegacyDebtId: row.source_legacy_debt_id || null,
       direction: row.direction,
       name: row.name,
       principal: Number(row.principal),
@@ -76,6 +77,7 @@ globalThis.CreditModule = (() => {
       cashDirection: row.cash_direction,
       allocationMode: row.allocation_mode,
       isAdvance: row.is_advance,
+      isVoided: row.is_voided === true,
     }));
     const allocations = data.allocations.map(row => ({
       id: row.id,
@@ -325,8 +327,9 @@ globalThis.CreditModule = (() => {
   function contractAllocations(creditId) {
     const installments = S.creditInstallments.filter(row => row.creditId === creditId);
     const numberById = new Map(installments.map(row => [row.id, row.installmentNo]));
+    const activeTransactionIds = new Set(S.creditTransactions.filter(row => row.creditId === creditId && !row.isVoided).map(row => row.id));
     return S.creditAllocations
-      .filter(row => row.creditId === creditId && row.installmentId && numberById.has(row.installmentId))
+      .filter(row => row.creditId === creditId && activeTransactionIds.has(row.transactionId) && row.installmentId && numberById.has(row.installmentId))
       .map(row => ({
         installmentNo: numberById.get(row.installmentId),
         principal: row.principal,
@@ -522,7 +525,7 @@ globalThis.CreditModule = (() => {
 
   function currentBalance(credit) {
     const paidPrincipal = S.creditTransactions
-      .filter(row => row.creditId === credit.id && row.transactionType === "payment")
+      .filter(row => row.creditId === credit.id && row.transactionType === "payment" && !row.isVoided)
       .reduce((sum, row) => sum + row.principalAmount, 0);
     return Math.max(0, credit.principal - paidPrincipal);
   }
@@ -537,7 +540,7 @@ globalThis.CreditModule = (() => {
     const overdue = states.filter(item => item.state.status === "overdue").length;
     const oldSchedule = S.creditInstallments.filter(row => row.creditId === credit.id && !row.isCurrent).length;
     const displayed = states.length > 12 ? [...states.slice(0, 11), states.at(-1)] : states;
-    const totals = S.creditTransactions.filter(row => row.creditId === credit.id && row.transactionType === "payment");
+    const totals = S.creditTransactions.filter(row => row.creditId === credit.id && row.transactionType === "payment" && !row.isVoided);
     return `<article class="panel-card credit-card">
       <div class="credit-card-head"><div><span class="credit-direction ${credit.direction}">${credit.direction === "payable" ? "Por pagar" : "Por cobrar"}</span><h3>${esc(credit.name)}</h3><p>${esc(MODES[credit.interestMode].label)} · ${esc(FREQUENCIES[credit.frequency])} · ${credit.installmentCount} ${credit.installmentCount === 1 ? "cuota" : "cuotas"}</p></div><div class="credit-balance"><small>Capital pendiente</small><strong>${cop(balance)}</strong></div></div>
       <div class="credit-facts"><span>Capital inicial <strong>${cop(credit.principal)}</strong></span><span>${next ? `Próximo vencimiento <strong>${esc(shortDate(next.row.dueDate))} · ${cop(next.state.remainingAmount)}</strong>` : `<strong>Sin saldo de cuotas pendientes</strong>`}</span><span>Pagos registrados <strong>${totals.length}</strong></span>${overdue ? `<span class="credit-overdue">${overdue} cuota(s) vencida(s); no se agregan intereses de mora automáticamente</span>` : ""}</div>
@@ -562,7 +565,26 @@ globalThis.CreditModule = (() => {
     </section>`;
   }
 
-  return Object.freeze({ load, normalizeData, openCreate, openPayment, html });
+  function debtSummary(legacyDebts = []) {
+    const contracts = S.creditContracts || [];
+    const linkedLegacyIds = new Set(contracts.map(row => row.sourceLegacyDebtId).filter(Boolean));
+    const legacyBalance = legacyDebts.filter(row => !linkedLegacyIds.has(row.id))
+      .reduce((sum, row) => sum + Number(row.bal || 0), 0);
+    const payable = contracts.filter(row => row.direction === "payable" && row.status === "active");
+    const creditBalance = payable.reduce((sum, row) => sum + currentBalance(row), 0);
+    const monthKey = typeof mk === "function" ? mk() : "";
+    const creditPending = payable.reduce((sum, credit) => {
+      const schedule = contractSchedule(credit.id).filter(row => row.dueDate.startsWith(monthKey));
+      const allocations = contractAllocations(credit.id);
+      return sum + schedule.reduce((subtotal, row) =>
+        subtotal + CreditEngine.installmentState(row, allocations, typeof today === "function" ? today() : "").remainingAmount, 0);
+    }, 0);
+    const legacyPending = legacyDebts.filter(row => !linkedLegacyIds.has(row.id))
+      .reduce((sum, row) => sum + Number(row.intDue || 0) + Number(row.cuDue || 0), 0);
+    return { balance: legacyBalance + creditBalance, pending: legacyPending + creditPending };
+  }
+
+  return Object.freeze({ load, normalizeData, openCreate, openPayment, html, currentBalance, debtSummary });
 })();
 
 A.creditCreate = () => CreditModule.openCreate();
