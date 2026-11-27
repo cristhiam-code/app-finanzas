@@ -49,7 +49,7 @@ function enhanceDebtForm() {
     section.append(body);
     f.insertBefore(section,f.querySelector(".form-actions"));
   }
-  const visible=(key,on)=>{if(nodes[key]){nodes[key].hidden=!on;const el=$("field-"+key);if(el)el.disabled=!on;}};
+  const visible=(key,on)=>{if(nodes[key])nodes[key].hidden=!on;};
   const refresh=()=>{
     const status=$("field-interestStatus")?.value||"unknown";
     const mode=$("field-interestMode")?.value||"percentage";
