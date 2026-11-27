@@ -2776,3 +2776,22 @@ body.modal-open {
   min-width:0;
   grid-column:auto;
 }
+
+
+/* Resumen: cuatro indicadores en una cuadrícula equilibrada 2 × 2. */
+#app .credit-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); }
+#app .credit-kpis .flow-card { min-width:0; align-items:flex-start; gap:14px; }
+#app .credit-kpis .flow-card > div { min-width:0; }
+#app .credit-kpis .flow-card strong { overflow-wrap:anywhere; }
+#app .movement-actions { display:flex; align-items:center; justify-content:flex-end; flex:0 0 auto; min-width:82px; gap:4px; }
+#app .movement-protected { display:inline-flex; align-items:center; justify-content:center; gap:5px; min-height:32px; padding:0 8px; border:1px solid var(--bd); border-radius:9px; color:var(--mu); background:var(--bg); font-size:10px; font-weight:650; white-space:nowrap; }
+#app .movement-protected svg { width:14px; height:14px; flex:0 0 14px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+@media (max-width:720px) {
+  #app .credit-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  #app .credit-kpis .flow-card { padding:14px 12px; gap:9px; }
+  #app .credit-kpis .flow-marker { width:34px; height:34px; flex-basis:34px; }
+  #app .credit-kpis .flow-card strong { font-size:clamp(17px,4.4vw,24px); }
+  #app .credit-kpis .flow-card small { font-size:11px; }
+  #app .movement-actions { min-width:70px; gap:1px; }
+  #app .movement-protected { min-height:30px; padding-inline:6px; font-size:9px; }
+}
