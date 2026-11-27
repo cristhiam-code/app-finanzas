@@ -406,7 +406,7 @@ A.exportDebtPdf = async () => {
       ["Capital inicial por pagar", money(totalLegacyInitial + totalCreditInitial)],
       ["Capital abonado", money(totalLegacyPaid + totalCreditPaid)],
       ["Saldo por pagar", money(totalPayableBalance)],
-      ["Intereses registrados", money(totalInterest)],
+      ["Intereses acumulados registrados en el historial", money(totalInterest)],
       ["Otros cargos registrados", money(totalFees)]
     ];
 
@@ -416,6 +416,8 @@ A.exportDebtPdf = async () => {
     doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(...muted);
     doc.text("Generado: " + generated, width - 14, 17, { align: "right" });
 
+    doc.setFont("helvetica", "normal"); doc.setFontSize(7); doc.setTextColor(...muted);
+    doc.text("Los intereses y cargos corresponden al acumulado histórico registrado; no representan necesariamente un saldo pendiente ni el valor del período actual.", 14, 53, { maxWidth: width - 28 });
     let x = 14;
     const cardWidth = (width - 28 - 16) / summary.length;
     summary.forEach(([label, value]) => {
