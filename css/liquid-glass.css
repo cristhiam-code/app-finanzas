@@ -153,52 +153,52 @@ body {
     -webkit-backdrop-filter:blur(24px);
   }
 }
-:root[data-theme="dark"] body {
+:root body {
   background:
     radial-gradient(ellipse at 8% 4%,rgba(32,93,177,.24),transparent 36%),
     radial-gradient(ellipse at 92% 20%,rgba(24,130,143,.16),transparent 32%),
     linear-gradient(145deg,#071326,#0b172b 52%,#0b2037);
   background-attachment:fixed;
 }
-:root[data-theme="dark"] #app .dashboard-header,
-:root[data-theme="dark"] #app .flow-card,
-:root[data-theme="dark"] #app .commitment-strip,
-:root[data-theme="dark"] #app .panel-card,
-:root[data-theme="dark"] #app .period-toolbar .month-picker,
-:root[data-theme="dark"] #app .section-nav {
+:root #app .dashboard-header,
+:root #app .flow-card,
+:root #app .commitment-strip,
+:root #app .panel-card,
+:root #app .period-toolbar .month-picker,
+:root #app .section-nav {
   border-color:rgba(164,194,235,.18);
   background:rgba(16,35,61,.66);
   box-shadow:0 16px 40px rgba(0,0,0,.20),inset 0 1px 0 rgba(255,255,255,.07);
   backdrop-filter:blur(22px) saturate(145%);
   -webkit-backdrop-filter:blur(22px) saturate(145%);
 }
-:root[data-theme="dark"] #app .dashboard-brand .brand-wordmark,
-:root[data-theme="dark"] #app .flow-card strong,
-:root[data-theme="dark"] #app .commitment-strip strong,
-:root[data-theme="dark"] #app .panel-heading h2 { color:#edf5ff; }
-:root[data-theme="dark"] #app .flow-card > div > span,
-:root[data-theme="dark"] #app .panel-heading p { color:#b4c6df; }
-:root[data-theme="dark"] #app .result-card {
+:root #app .dashboard-brand .brand-wordmark,
+:root #app .flow-card strong,
+:root #app .commitment-strip strong,
+:root #app .panel-heading h2 { color:#edf5ff; }
+:root #app .flow-card > div > span,
+:root #app .panel-heading p { color:#b4c6df; }
+:root #app .result-card {
   border-color:rgba(255,255,255,.24);
   background:linear-gradient(125deg,rgba(12,48,98,.94),rgba(21,83,153,.88) 58%,rgba(18,111,132,.84));
 }
-:root[data-theme="dark"] #app .mobile-bottom-nav {
+:root #app .mobile-bottom-nav {
   border-color:rgba(164,194,235,.2);
   background:rgba(8,24,44,.82);
 }
-:root[data-theme="dark"] #app .mobile-bottom-nav button.active { background:rgba(75,144,231,.2); }
-:root[data-theme="dark"] #mobile-more-menu,
-:root[data-theme="dark"] #quick-actions,
-:root[data-theme="dark"] #m form {
+:root #app .mobile-bottom-nav button.active { background:rgba(75,144,231,.2); }
+:root #mobile-more-menu,
+:root #quick-actions,
+:root #m form {
   border-color:rgba(164,194,235,.2);
   background:rgba(13,31,54,.94);
 }
-:root[data-theme="dark"] #app input,
-:root[data-theme="dark"] #app select,
-:root[data-theme="dark"] #app textarea,
-:root[data-theme="dark"] #m input,
-:root[data-theme="dark"] #m select,
-:root[data-theme="dark"] #m textarea {
+:root #app input,
+:root #app select,
+:root #app textarea,
+:root #m input,
+:root #m select,
+:root #m textarea {
   color:#edf5ff;
   border-color:rgba(164,194,235,.22);
   background:rgba(8,22,40,.72);
@@ -217,13 +217,13 @@ body {
   #mobile-more-menu,#quick-actions,#m form {
     background:rgba(255,255,255,.96);
   }
-  :root[data-theme="dark"] #app .flow-card,
-  :root[data-theme="dark"] #app .commitment-strip,
-  :root[data-theme="dark"] #app .panel-card,
-  :root[data-theme="dark"] #app .mobile-bottom-nav,
-  :root[data-theme="dark"] #mobile-more-menu,
-  :root[data-theme="dark"] #quick-actions,
-  :root[data-theme="dark"] #m form { background:rgba(13,31,54,.98); }
+  :root #app .flow-card,
+  :root #app .commitment-strip,
+  :root #app .panel-card,
+  :root #app .mobile-bottom-nav,
+  :root #mobile-more-menu,
+  :root #quick-actions,
+  :root #m form { background:rgba(13,31,54,.98); }
 }
 
 
@@ -277,17 +277,17 @@ body {
 #m form .help-content h3{margin:22px 0 6px;color:#204b7b;font-size:14px}
 #m form .help-content p{margin:0;color:#647993;font-size:13px;line-height:1.65}
 #m form .form-preview{padding:13px 15px;border:1px solid rgba(67,133,203,.2);border-radius:14px;background:rgba(222,239,255,.62)}
-:root[data-theme="dark"] #login.auth-card,:root[data-theme="dark"] #m form{border-color:rgba(168,196,234,.18);background:rgba(12,29,51,.95);color:#e8f1ff}
-:root[data-theme="dark"] #m form .form-header h2,:root[data-theme="dark"] #m form .settings-head h2,:root[data-theme="dark"] #m form .category-head h2,:root[data-theme="dark"] #m form .help-head h2,:root[data-theme="dark"] #m form .settings-account strong,:root[data-theme="dark"] #m form .settings-option-copy strong{color:#edf5ff}
-:root[data-theme="dark"] #m form label{color:#c5d5e9}
-:root[data-theme="dark"] #m form input:not([type=checkbox]):not([type=radio]),:root[data-theme="dark"] #m form select,:root[data-theme="dark"] #m form textarea,:root[data-theme="dark"] #login input{border-color:rgba(164,194,235,.22);color:#edf5ff;background:rgba(5,18,34,.72)}
-:root[data-theme="dark"] #m form .settings-account,:root[data-theme="dark"] #m form .settings-option,:root[data-theme="dark"] #m form .category-items .c{border-color:rgba(164,194,235,.15);background:rgba(25,47,75,.52)}
-:root[data-theme="dark"] #m form .settings-option-copy small,:root[data-theme="dark"] #m form .settings-account small,:root[data-theme="dark"] #m form .help-content p{color:#a9bdd7}
-:root[data-theme="dark"] #m form .settings-option-icon{border-color:rgba(105,163,230,.18);color:#91c4ff;background:rgba(48,101,164,.24)}
-:root[data-theme="dark"] #m form .settings-close{border-color:rgba(164,194,235,.18);color:#d5e5f8;background:rgba(255,255,255,.07)}
-:root[data-theme="dark"] #m form .theme-choices{background:rgba(5,18,34,.62)}
-:root[data-theme="dark"] #m form .theme-choices button[aria-pressed=true]{border-color:rgba(164,194,235,.18);color:#b9d9ff;background:rgba(50,91,139,.5)}
-:root[data-theme="dark"] #m form .settings-group h3,:root[data-theme="dark"] #m form .settings-foot{color:#91a8c5}
+:root #login.auth-card,:root #m form{border-color:rgba(168,196,234,.18);background:rgba(12,29,51,.95);color:#e8f1ff}
+:root #m form .form-header h2,:root #m form .settings-head h2,:root #m form .category-head h2,:root #m form .help-head h2,:root #m form .settings-account strong,:root #m form .settings-option-copy strong{color:#edf5ff}
+:root #m form label{color:#c5d5e9}
+:root #m form input:not([type=checkbox]):not([type=radio]),:root #m form select,:root #m form textarea,:root #login input{border-color:rgba(164,194,235,.22);color:#edf5ff;background:rgba(5,18,34,.72)}
+:root #m form .settings-account,:root #m form .settings-option,:root #m form .category-items .c{border-color:rgba(164,194,235,.15);background:rgba(25,47,75,.52)}
+:root #m form .settings-option-copy small,:root #m form .settings-account small,:root #m form .help-content p{color:#a9bdd7}
+:root #m form .settings-option-icon{border-color:rgba(105,163,230,.18);color:#91c4ff;background:rgba(48,101,164,.24)}
+:root #m form .settings-close{border-color:rgba(164,194,235,.18);color:#d5e5f8;background:rgba(255,255,255,.07)}
+:root #m form .theme-choices{background:rgba(5,18,34,.62)}
+:root #m form .theme-choices button[aria-pressed=true]{border-color:rgba(164,194,235,.18);color:#b9d9ff;background:rgba(50,91,139,.5)}
+:root #m form .settings-group h3,:root #m form .settings-foot{color:#91a8c5}
 @media(min-width:721px){#m{align-items:center;justify-content:center;padding:24px}#m form{border-radius:28px;max-height:min(88dvh,900px)}}
 @media(max-width:720px){#m form{padding-top:22px}#m form .form-actions button{flex:1 1 120px}}
 @media(prefers-reduced-motion:reduce){#m *,#login *,#app *{animation:none!important;transition:none!important}}
@@ -305,7 +305,7 @@ body {
   --glass-action:rgba(47,118,199,.1);
   --glass-chart-core:linear-gradient(145deg,rgba(255,255,255,.97),rgba(231,241,253,.94));
 }
-:root[data-theme="dark"] {
+:root {
   --glass-panel:rgba(16,35,61,.72);
   --glass-floating:rgba(11,29,52,.94);
   --glass-modal:rgba(13,31,54,.97);
@@ -356,31 +356,31 @@ body {
   background:var(--glass-field);
   color:#172f50;
 }
-:root[data-theme="dark"] #app .dashboard-header,
-:root[data-theme="dark"] #app .flow-card,
-:root[data-theme="dark"] #app .commitment-strip,
-:root[data-theme="dark"] #app .panel-card,
-:root[data-theme="dark"] #app .period-toolbar .month-picker,
-:root[data-theme="dark"] #app .mobile-bottom-nav,
-:root[data-theme="dark"] #mobile-more-menu,
-:root[data-theme="dark"] #quick-actions,
-:root[data-theme="dark"] #m form,
-:root[data-theme="dark"] #login.auth-card {
+:root #app .dashboard-header,
+:root #app .flow-card,
+:root #app .commitment-strip,
+:root #app .panel-card,
+:root #app .period-toolbar .month-picker,
+:root #app .mobile-bottom-nav,
+:root #mobile-more-menu,
+:root #quick-actions,
+:root #m form,
+:root #login.auth-card {
   border-color:var(--glass-border);
   background:var(--glass-panel);
   box-shadow:var(--glass-depth),inset 0 1px 0 var(--glass-highlight);
 }
-:root[data-theme="dark"] #m form,
-:root[data-theme="dark"] #login.auth-card {
+:root #m form,
+:root #login.auth-card {
   background:var(--glass-modal);
 }
-:root[data-theme="dark"] #app input:not([type="checkbox"]):not([type="radio"]),
-:root[data-theme="dark"] #app select,
-:root[data-theme="dark"] #app textarea,
-:root[data-theme="dark"] #m form input:not([type="checkbox"]):not([type="radio"]),
-:root[data-theme="dark"] #m form select,
-:root[data-theme="dark"] #m form textarea,
-:root[data-theme="dark"] #login input:not([type="checkbox"]):not([type="radio"]) {
+:root #app input:not([type="checkbox"]):not([type="radio"]),
+:root #app select,
+:root #app textarea,
+:root #m form input:not([type="checkbox"]):not([type="radio"]),
+:root #m form select,
+:root #m form textarea,
+:root #login input:not([type="checkbox"]):not([type="radio"]) {
   border-color:var(--glass-border);
   background:var(--glass-field);
   color:var(--glass-ink);
@@ -391,18 +391,18 @@ body {
 #app .commitment-strip strong {
   color:var(--glass-ink);
 }
-:root[data-theme="dark"] #app .dashboard-brand .brand-wordmark,
-:root[data-theme="dark"] #app .panel-heading h2,
-:root[data-theme="dark"] #app .flow-card strong,
-:root[data-theme="dark"] #app .commitment-strip strong {
+:root #app .dashboard-brand .brand-wordmark,
+:root #app .panel-heading h2,
+:root #app .flow-card strong,
+:root #app .commitment-strip strong {
   color:var(--glass-ink);
 }
 #app .flow-card > div > span,
 #app .panel-heading p {
   color:var(--glass-muted);
 }
-:root[data-theme="dark"] #app .flow-card > div > span,
-:root[data-theme="dark"] #app .panel-heading p {
+:root #app .flow-card > div > span,
+:root #app .panel-heading p {
   color:var(--glass-muted);
 }
 #app .donut-chart {
@@ -453,13 +453,13 @@ body {
   border-radius:15px;
   transition:background .18s ease,transform .18s ease;
 }
-:root[data-theme="dark"] #mobile-more-menu button > span:first-child {
+:root #mobile-more-menu button > span:first-child {
   border-color:var(--glass-border);
   color:#91c4ff;
   background:rgba(48,101,164,.3);
 }
-:root[data-theme="dark"] #mobile-more-menu,
-:root[data-theme="dark"] #quick-actions {
+:root #mobile-more-menu,
+:root #quick-actions {
   background:var(--glass-floating);
 }
 @media(prefers-reduced-transparency:reduce) {
@@ -484,7 +484,7 @@ body {
     --glass-modal:rgba(248,251,255,.99);
     --glass-field:#fff;
   }
-  :root[data-theme="dark"] {
+  :root {
     --glass-panel:rgba(16,35,61,.98);
     --glass-floating:rgba(11,29,52,.99);
     --glass-modal:rgba(13,31,54,.99);
@@ -701,22 +701,22 @@ body.auth-open #landing { display:none !important; }
 #m > form#f.credit-form .credit-preview {
   border-radius:13px;
 }
-:root[data-theme="dark"] #m > form#f.credit-form {
+:root #m > form#f.credit-form {
   border-color:rgba(164,194,235,.2);
   background:rgba(13,31,54,.98);
 }
-:root[data-theme="dark"] #m > form#f.credit-form > .form-header,
-:root[data-theme="dark"] #m > form#f.credit-form .form-actions {
+:root #m > form#f.credit-form > .form-header,
+:root #m > form#f.credit-form .form-actions {
   border-color:rgba(164,194,235,.16);
   background:rgba(13,31,54,.99);
 }
-:root[data-theme="dark"] #m > form#f.credit-form > .form-header h2,
-:root[data-theme="dark"] #m > form#f.credit-form .credit-form-scroll > label {
+:root #m > form#f.credit-form > .form-header h2,
+:root #m > form#f.credit-form .credit-form-scroll > label {
   color:#edf5ff;
 }
-:root[data-theme="dark"] #m > form#f.credit-form .credit-form-scroll input:not([type=checkbox]):not([type=radio]),
-:root[data-theme="dark"] #m > form#f.credit-form .credit-form-scroll select,
-:root[data-theme="dark"] #m > form#f.credit-form .credit-form-scroll textarea {
+:root #m > form#f.credit-form .credit-form-scroll input:not([type=checkbox]):not([type=radio]),
+:root #m > form#f.credit-form .credit-form-scroll select,
+:root #m > form#f.credit-form .credit-form-scroll textarea {
   border-color:rgba(164,194,235,.22);
   background:rgba(5,18,34,.82);
   color:#edf5ff;
@@ -747,4 +747,248 @@ body.auth-open #landing { display:none !important; }
     backdrop-filter:none;
     -webkit-backdrop-filter:none;
   }
+}
+
+
+/* NÚCLEO · tema oscuro único y superficies consistentes */
+:root {
+  color-scheme: dark;
+  --bg:#0b1a2e;
+  --card:#10233d;
+  --tx:#edf5ff;
+  --mu:#9db2cc;
+  --bd:#263c59;
+  --ac:#4db3f5;
+  --glass-panel:rgba(16,35,61,.78);
+  --glass-floating:rgba(11,29,52,.96);
+  --glass-modal:rgba(11,26,46,.985);
+  --glass-field:#08111f;
+  --glass-border:rgba(164,194,235,.19);
+  --glass-highlight:rgba(255,255,255,.06);
+  --glass-depth:0 18px 48px rgba(0,0,0,.3);
+  --glass-ink:#edf5ff;
+  --glass-muted:#a9bdd7;
+  --glass-action:rgba(80,150,230,.16);
+}
+html, body { background-color:#0b1a2e; color:#edf5ff; }
+body {
+  background:
+    radial-gradient(ellipse at 8% 4%,rgba(32,93,177,.2),transparent 36%),
+    radial-gradient(ellipse at 92% 20%,rgba(24,130,143,.12),transparent 32%),
+    linear-gradient(145deg,#081426,#0b1a2e 52%,#0b2037);
+  background-attachment:fixed;
+}
+#app .dashboard-header,#app .flow-card,#app .commitment-strip,#app .panel-card,
+#app .period-toolbar .month-picker,#app .section-nav {
+  border-color:rgba(164,194,235,.18);
+  background:rgba(16,35,61,.72);
+  color:#edf5ff;
+}
+#app .dashboard-brand .brand-wordmark,#app .panel-heading h2,
+#app .flow-card strong,#app .commitment-strip strong { color:#edf5ff; }
+#app .flow-card > div > span,#app .panel-heading p,
+#app .mu { color:#a9bdd7; }
+
+/* Acceso: evita campos blancos, autofill claro y controles sin contraste. */
+#login.auth-card {
+  border-color:rgba(164,194,235,.2);
+  background:linear-gradient(155deg,rgba(16,35,61,.98),rgba(8,24,43,.98));
+  color:#edf5ff;
+  box-shadow:0 28px 90px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.06);
+}
+#login .auth-brand,#login .auth-brand span { color:#edf5ff; }
+#login #auth-title { color:#fff; font-size:clamp(25px,5vw,32px); font-weight:800; }
+#login #auth-description,#login label { color:#b7c9df; }
+#login input:not([type=checkbox]) {
+  color:#edf5ff !important;
+  background:#08111f !important;
+  border:1px solid rgba(164,194,235,.22) !important;
+  caret-color:#4db3f5;
+}
+#login input::placeholder { color:#8298b4 !important; opacity:1; }
+#login input:-webkit-autofill,
+#login input:-webkit-autofill:hover,
+#login input:-webkit-autofill:focus {
+  -webkit-text-fill-color:#edf5ff !important;
+  caret-color:#edf5ff;
+  -webkit-box-shadow:0 0 0 1000px #08111f inset !important;
+  box-shadow:0 0 0 1000px #08111f inset !important;
+  transition:background-color 9999s ease-out 0s;
+}
+#login .auth-submit {
+  color:#071625;
+  background:#4db3f5;
+  border:1px solid #4db3f5;
+  box-shadow:0 8px 22px rgba(36,145,220,.22);
+}
+#login .auth-submit:hover:not(:disabled) { background:#72c5fb; }
+#login .auth-secondary {
+  color:#4db3f5;
+  border:1px solid #4db3f5;
+  background:transparent;
+}
+#login .auth-secondary:hover { background:rgba(77,179,245,.1); }
+#login .auth-link,#login .back-to-landing { color:#9ccdf0; background:transparent; }
+#login .auth-legal,#login .check-row { color:#a9bdd7; }
+
+/* Formularios modales: cabecera y acciones persistentes, cuerpo desplazable. */
+#m { align-items:flex-end; }
+#m > form#f {
+  display:flex;
+  flex-direction:column;
+  min-height:0;
+  max-height:90dvh;
+  overflow:hidden;
+  background:var(--glass-modal);
+  border-color:var(--glass-border);
+  color:var(--glass-ink);
+}
+#m > form#f.credit-form { height:min(90dvh,900px); }
+#m > form#f.credit-form > .form-header,
+#m > form#f.settings-panel > .settings-head,
+#m > form#f.category-panel > .category-head,
+#m > form#f.help-panel > .help-head {
+  flex:0 0 auto;
+  position:relative;
+  z-index:2;
+  background:var(--glass-modal);
+  border-bottom:1px solid var(--glass-border);
+}
+#m > form#f.credit-form .credit-form-scroll {
+  flex:1 1 auto;
+  min-height:0;
+  overflow-x:hidden;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-y;
+  padding:8px 2px 18px;
+}
+#m > form#f.credit-form .form-actions {
+  position:relative;
+  flex:0 0 auto;
+  margin:0 -18px;
+  padding:10px 18px calc(10px + env(safe-area-inset-bottom,0px));
+  background:#0b1a2e;
+  border-top:1px solid var(--glass-border);
+}
+#m > form#f.credit-form .form-header h2,
+#m > form#f.settings-panel .settings-head h2,
+#m > form#f.help-panel .help-head h2,
+#m > form#f.category-panel .category-head h2 { color:#edf5ff; }
+#m > form#f.credit-form label,
+#m > form#f.settings-panel label,
+#m > form#f.help-panel label,
+#m > form#f.category-panel label { color:#c5d5e9; }
+#m > form#f input:not([type=checkbox]):not([type=radio]),
+#m > form#f select,#m > form#f textarea,
+#app input:not([type=checkbox]):not([type=radio]),#app select,#app textarea {
+  color:#edf5ff !important;
+  background:#08111f !important;
+  border-color:rgba(164,194,235,.22);
+}
+#m > form#f input::placeholder,#app input::placeholder { color:#8298b4; opacity:1; }
+#m > form#f .field-help,#m > form#f .settings-head p,
+#m > form#f .settings-option-copy small,#m > form#f .settings-account small,
+#m > form#f .help-content p { color:#a9bdd7; }
+#m > form#f .settings-account,#m > form#f .settings-option,
+#m > form#f .category-items .c {
+  color:#edf5ff;
+  border-color:rgba(164,194,235,.15);
+  background:rgba(25,47,75,.58);
+}
+#m > form#f .settings-account strong,#m > form#f .settings-option-copy strong { color:#edf5ff; }
+#m > form#f .settings-group h3,#m > form#f .settings-foot { color:#91a8c5; }
+#m > form#f .settings-close { color:#d5e5f8; background:rgba(255,255,255,.07); border-color:var(--glass-border); }
+#m > form#f.settings-panel { padding:0 20px calc(12px + env(safe-area-inset-bottom,0px)); }
+#m > form#f.settings-panel .settings-head { padding:22px 0 16px; margin:0; }
+#m > form#f.settings-panel .settings-scroll {
+  flex:1 1 auto;
+  min-height:0;
+  overflow-y:auto;
+  overflow-x:hidden;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-y;
+  padding:14px 2px 22px;
+}
+#m > form#f.settings-panel .settings-foot { padding:16px 0 6px; }
+#m > form#f.help-panel .help-content,
+#m > form#f.category-panel .panel-scroll {
+  flex:1 1 auto;
+  min-height:0;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-y;
+}
+#m > form#f.help-panel .help-content { padding:4px 2px 22px; }
+#m > form#f.category-panel { max-height:90dvh; overflow:hidden; }
+#m > form#f.category-panel .category-head { position:sticky; top:0; }
+#m > form#f.category-panel .category-actions {
+  position:sticky;
+  bottom:0;
+  padding:12px 0 calc(12px + env(safe-area-inset-bottom,0px));
+  background:var(--glass-modal);
+}
+
+/* Tabla de cuotas: scroll horizontal real sin ensanchar el modal. */
+#m .credit-table-wrap {
+  display:block;
+  width:100%;
+  max-width:100%;
+  overflow-x:auto;
+  overflow-y:hidden;
+  overscroll-behavior-x:contain;
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-x pan-y;
+}
+#m .credit-table { min-width:560px; }
+#m .credit-table th,#m .credit-table td { white-space:nowrap; padding:7px 8px; font-size:11px; }
+
+/* Vencimientos: nombre, importe y detalle en la columna izquierda; acción a la derecha. */
+#app .panel-card:has(.transaction-row button[data-a="addPay"]) .transaction-row {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  column-gap:14px;
+  row-gap:3px;
+}
+#app .panel-card:has(.transaction-row button[data-a="addPay"]) .transaction-info {
+  grid-column:1;
+  grid-row:1;
+  min-width:0;
+  flex:initial;
+}
+#app .panel-card:has(.transaction-row button[data-a="addPay"]) .transaction-info strong {
+  display:block;
+  min-width:0;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  text-transform:capitalize;
+  white-space:nowrap;
+}
+#app .panel-card:has(.transaction-row button[data-a="addPay"]) .transaction-info small {
+  display:block;
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+#app .panel-card:has(.transaction-row button[data-a="addPay"]) .transaction-row > strong {
+  grid-column:1;
+  grid-row:2;
+  justify-self:start;
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+#app .panel-card:has(.transaction-row button[data-a="addPay"]) .transaction-row > button {
+  grid-column:2;
+  grid-row:1 / span 2;
+  align-self:center;
+  white-space:nowrap;
+}
+@media(max-width:380px) {
+  #m > form#f.settings-panel { padding-inline:15px; }
+  #m > form#f.credit-form .form-actions { gap:8px; }
+  #m .credit-table { min-width:540px; }
+  #app .panel-card:has(.transaction-row button[data-a="addPay"]) .transaction-row { column-gap:9px; }
 }
