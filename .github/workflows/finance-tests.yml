@@ -5,6 +5,7 @@ on:
     branches:
       - integration/nucleo-unified-credits-2026
       - fix/finance-integrity-audit-2026-11
+      - fix/mobile-debt-card-movements-ui
   pull_request:
     branches:
       - fix/mobile-help-categories-forms-v2
