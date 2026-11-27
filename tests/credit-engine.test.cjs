@@ -195,8 +195,7 @@ test("supports consecutive partial payments without over-allocating a component"
   const combined = [...first.allocations, ...second.allocations];
   assert.deepEqual(plain(combined), [
     { installmentNo: 1, principal: 0, interest: 10, fees: 0 },
-    { installmentNo: 1, principal: 0, interest: 10, fees: 0 },
-    { installmentNo: 1, principal: 5, interest: 0, fees: 0 },
+    { installmentNo: 1, principal: 5, interest: 10, fees: 0 },
   ]);
   const state = CreditEngine.installmentState(schedule[0], combined, "2026-01-31");
   assert.equal(state.paidAmount, 25);
