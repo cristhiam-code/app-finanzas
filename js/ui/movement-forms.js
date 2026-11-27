@@ -137,11 +137,14 @@ function expenseForm(existing = null, selectedDebt = false) {
     const capital = num($("field-capital").value);
     const balanceReduction = num($("field-balanceReduction").value);
     const interest = num($("field-interest").value), fees = num($("field-fees").value);
+    const principalPreview = mode === "debt" && profile === "principal_only" && selectedDebt
+      ? `\nCapital anterior: ${cop(selectedDebt.bal)} · Abono a capital: ${cop(capital)} · Nuevo capital pendiente: ${cop(Math.max(0, selectedDebt.bal - capital))} · Intereses pagados: ${cop(interest)}`
+      : "";
     $("form-preview").hidden = !debtMode;
     $("form-preview").textContent = mode === "card"
       ? "La compra se registra como gasto y aumenta el saldo de la tarjeta. No reduce tu efectivo hasta que registres el pago de la tarjeta."
       : mode === "debt" && profile === "principal_only"
-        ? `Distribución: capital ${cop(capital)}, intereses ${cop(interest)} y cargos ${cop(fees)}. Total informado: ${cop(capital + interest + fees)} de ${cop(total)}.`
+        ? `Distribución: capital ${cop(capital)}, intereses ${cop(interest)} y cargos ${cop(fees)}. Total informado: ${cop(capital + interest + fees)} de ${cop(total)}.${principalPreview}`
         : mode === "debt" && profile === "consolidated_includes_interest"
           ? `Reducción del saldo ${cop(balanceReduction)}, intereses ${cop(interest)} y cargos ${cop(fees)}. Total informado: ${cop(balanceReduction + interest + fees)} de ${cop(total)}. La reducción no se presenta como capital contable.`
           : mode === "debt"
