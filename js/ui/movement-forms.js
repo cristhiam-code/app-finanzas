@@ -13,7 +13,7 @@ function incomeForm(existing) {
     checkOpen(v.date);
     if (existing) checkOpen(existing.date);
     if (!v.s.trim() || !num(v.g)) throw Error("Escribe la fuente y un valor mayor que cero.");
-    const value = { date: v.date, source: v.s.trim(), gross: num(v.g), cost: 0, kind: v.kind };
+    const value = { date: v.date, source: v.s.trim(), gross: num(v.g), kind: v.kind };
     if (existing) await S.db.doc("incomes/" + existing.id).set(value);
     else await S.db.doc("incomes/" + recordId).set(value);
   });
