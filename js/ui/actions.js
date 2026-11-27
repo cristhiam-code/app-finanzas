@@ -55,7 +55,9 @@ function enhanceDebtForm() {
     const mode=$("field-interestMode")?.value||"percentage";
     const frequency=$("field-frequency")?.value||"monthly";
     const active=status==="accruing";
-    const interestSection=$("debt-interest");\n    if(interestSection)interestSection.hidden=!active;\n    visible("interestBase",active); visible("interestMode",active);
+    const interestSection=$("debt-interest");
+    if(interestSection)interestSection.hidden=!active;
+    visible("interestBase",active); visible("interestMode",active);
     visible("rate",active&&mode==="percentage"); visible("period",active&&mode==="percentage");
     visible("mi",active&&mode==="fixed");
     visible("secondDueDay",frequency==="semi_monthly");
