@@ -105,8 +105,8 @@ document.addEventListener("keydown", e => {
   sheet.addEventListener("touchstart", e => {
     if (!modal.classList.contains("o") || e.touches.length !== 1) return;
     const onHead = !!e.target.closest(HEAD);
-    if (!onHead && sheet.scrollTop > 0) return;
-    if (!onHead && e.target.closest("input, select, textarea, button")) return;
+    // El gesto de arrastre para cerrar solo inicia desde el encabezado; el contenido conserva su scroll nativo.
+    if (!onHead) return;
     startY = e.touches[0].clientY; dy = 0; tracking = true;
   }, { passive: true });
   sheet.addEventListener("touchmove", e => {
