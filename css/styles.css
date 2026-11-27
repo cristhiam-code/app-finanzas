@@ -2795,3 +2795,105 @@ body.modal-open {
  .summary-cashflow { align-items:flex-start; flex-direction:column; gap:5px; }
  .summary-cashflow > span { text-align:left; }
 }
+
+
+/* Resumen financiero compacto: cuatro métricas en una grilla equilibrada. */
+#app .summary-premium {
+  width:100%;
+  max-width:1280px;
+  margin-inline:auto;
+  grid-template-columns:minmax(270px,.86fr) minmax(0,1.14fr);
+  gap:14px;
+  align-items:stretch;
+}
+#app .summary-premium .flow-cards {
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-rows:repeat(2,minmax(0,1fr));
+  gap:10px;
+}
+#app .summary-premium .flow-card {
+  min-height:108px;
+  gap:11px;
+  padding:14px 15px;
+}
+#app .summary-premium .flow-card .flow-marker {
+  width:36px;
+  height:36px;
+  flex-basis:36px;
+  font-size:18px;
+}
+#app .summary-premium .flow-card > div > strong {
+  font-size:clamp(17px,1.65vw,23px);
+  font-variant-numeric:tabular-nums;
+}
+#app .summary-premium .flow-cashflow {
+  border-color:color-mix(in srgb,var(--ac) 25%,var(--bd));
+  background:linear-gradient(145deg,color-mix(in srgb,var(--ac) 8%,var(--card)),var(--card));
+}
+#app .summary-premium .flow-cashflow .flow-marker {
+  background:color-mix(in srgb,var(--ac) 13%,var(--card));
+  color:var(--ac);
+}
+#app .summary-premium .flow-cashflow > div > strong { color:var(--ac); }
+@media (max-width:700px) {
+  #app .summary-premium {
+    grid-template-columns:minmax(0,1fr);
+    gap:10px;
+  }
+  #app .summary-premium .result-card {
+    padding:18px 19px;
+  }
+  #app .summary-premium .flow-cards {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-template-rows:auto;
+    gap:9px;
+  }
+  #app .summary-premium .flow-card {
+    min-height:116px;
+    align-items:flex-start;
+    gap:8px;
+    padding:12px 11px;
+  }
+  #app .summary-premium .flow-card .flow-marker {
+    width:30px;
+    height:30px;
+    flex-basis:30px;
+  }
+  #app .summary-premium .flow-card > div > span { font-size:10px; }
+  #app .summary-premium .flow-card > div > strong {
+    font-size:clamp(15px,4.2vw,19px);
+    overflow-wrap:anywhere;
+  }
+  #app .summary-premium .flow-card > div > small {
+    font-size:9px;
+    line-height:1.35;
+  }
+}
+@media (max-width:360px) {
+  #app .summary-premium .flow-card { padding:10px 9px; }
+  #app .summary-premium .flow-card > div > strong { font-size:14px; }
+}
+:root[data-theme="dark"] #app .summary-premium .flow-cashflow {
+  border-color:rgba(112,174,240,.3);
+  background:linear-gradient(145deg,rgba(25,58,96,.82),rgba(14,34,59,.94));
+}
+:root[data-theme="dark"] #app .summary-premium .flow-cashflow .flow-marker {
+  background:rgba(91,155,225,.2);
+  color:#a9d2ff;
+}
+:root[data-theme="dark"] #app .summary-premium .flow-cashflow > div > strong { color:#a9d2ff; }
+
+/* Distribución completa en el historial: no ocultar cargos cuando su valor es cero. */
+#app .transaction-disclosure-content .transaction-detail,
+#app .transaction-info .transaction-detail {
+  color:var(--tx);
+  font-variant-numeric:tabular-nums;
+}
+:root[data-theme="dark"] #app .transaction-disclosure-content {
+  border-color:rgba(142,176,221,.24);
+  background:rgba(17,39,67,.92);
+}
+:root[data-theme="dark"] #app .transaction-disclosure-content .transaction-detail,
+:root[data-theme="dark"] #app .transaction-info .transaction-detail {
+  color:#d5e4f7;
+}
