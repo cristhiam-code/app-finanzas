@@ -14,26 +14,79 @@ const rateValue = value => {
   if (!Number.isFinite(rate) || rate < 0) throw Error("Escribe una tasa válida, por ejemplo 2,5 o 24.");
   return rate;
 };
+
+function enhanceDebtForm() {
+  const f = $("f");
+  if (!f || !$("field-name")) return;
+  f.classList.add("guided-debt-form");
+  const groups = [
+    { id:"debt-basic", title:"Datos de la deuda", intro:"Registra a quién le debes y cuánto debes hoy.", keys:["name","kind","ia","balanceType","interestStatus","frequency","firstDueDate"] },
+    { id:"debt-interest", title:"Condiciones de intereses", intro:"Completa esta parte solo si te siguen cobrando intereses.", keys:["interestBase","interestMode","rate","period","mi"] },
+    { id:"debt-schedule", title:"Detalles de cuotas (opcional)", intro:"Si tienes un acuerdo de cuotas, completa estos datos.", keys:["ca","tc","dd","secondDueDay","dueDates"] }
+  ];
+  const nodes={};
+  for(const group of groups) for(const key of group.keys){
+    const label=f.querySelector('label[for="field-'+key+'"]'), control=$("field-"+key);
+    if(!label||!control)continue;
+    const wrap=document.createElement("div"); wrap.className="guided-debt-field";
+    label.parentNode.insertBefore(wrap,label); wrap.append(label,control);
+    if(control.nextElementSibling?.classList.contains("field-help"))wrap.append(control.nextElementSibling);
+    nodes[key]=wrap;
+  }
+  const intro=document.createElement("p"); intro.className="guided-debt-intro";
+  intro.textContent="No necesitas conocer todos los datos. Responde lo que sabes; NÚCLEO no supondrá tasas ni condiciones.";
+  f.querySelector(".form-header")?.after(intro);
+  for(const group of groups){
+    const section=document.createElement(group.id==="debt-schedule"?"details":"section");
+    section.className="guided-debt-section"; section.id=group.id;
+    const heading=document.createElement(group.id==="debt-schedule"?"summary":"div");
+    heading.className="guided-debt-heading";
+    const strong=document.createElement("strong"); strong.textContent=group.title;
+    const span=document.createElement("span"); span.textContent=group.intro;
+    heading.append(strong,span); section.append(heading);
+    const body=document.createElement("div"); body.className="guided-debt-fields";
+    for(const key of group.keys)if(nodes[key])body.append(nodes[key]);
+    section.append(body);
+    f.insertBefore(section,f.querySelector(".form-actions"));
+  }
+  const visible=(key,on)=>{if(nodes[key]){nodes[key].hidden=!on;const el=$("field-"+key);if(el)el.disabled=!on;}};
+  const refresh=()=>{
+    const status=$("field-interestStatus")?.value||"unknown";
+    const mode=$("field-interestMode")?.value||"percentage";
+    const frequency=$("field-frequency")?.value||"monthly";
+    const active=status==="accruing";
+    visible("interestBase",active); visible("interestMode",active);
+    visible("rate",active&&mode==="percentage"); visible("period",active&&mode==="percentage");
+    visible("mi",active&&mode==="fixed");
+    visible("secondDueDay",frequency==="semi_monthly");
+    visible("dueDates",frequency==="custom");
+    visible("dd",frequency==="monthly"||frequency==="semi_monthly");
+    const tip=f.querySelector(".guided-debt-intro");
+    if(tip)tip.textContent=status==="unknown"?"Si no conoces las condiciones, déjalas por confirmar. NÚCLEO no estimará intereses.":status==="none"||status==="frozen"?"No necesitas completar tasas: esta deuda no genera nuevos intereses.":"Completa solo las condiciones que realmente te cobran.";
+  };
+  ["interestStatus","interestMode","frequency"].forEach(k=>$( "field-"+k)?.addEventListener("change",refresh));
+  refresh();
+}
 const A = {
   addDebt: () => {
     const recordId = crypto.randomUUID();
-    return form(
+    const result = form(
       "Agregar deuda",
       [
         { k: "name", l: "¿A quién le debes?", t: "text" },
-        { k: "kind", l: "Tipo de obligación", opts: [["loan", "Préstamo u otra deuda"], ["credit_card", "Tarjeta de crédito"]], v: "loan", help: "Selecciona tarjeta para registrar compras a crédito y pagos sin duplicar gastos." },
-        { k: "ia", l: "Saldo total que debes al comenzar (COP)", help: "Es el total pendiente en la fecha de inicio. Si ya incluye intereses acumulados, indícalo en el tipo de saldo." },
-        { k: "balanceType", l: "¿Qué representa ese saldo?", opts: [["principal_only", "Solo capital pendiente"], ["consolidated_includes_interest", "Saldo consolidado: ya incluye intereses"], ["unknown", "No conozco cómo está compuesto"]], v: "unknown", help: "No cambia el valor registrado; le indica a NÚCLEO qué puede calcular con seguridad." },
-        { k: "interestStatus", l: "¿La deuda sigue generando intereses?", opts: [["accruing", "Sí, siguen aumentando"], ["frozen", "No: los intereses quedaron congelados"], ["none", "No genera intereses"], ["unknown", "No lo sé / debo confirmarlo"]], v: "unknown" },
-        { k: "interestBase", l: "¿Sobre qué valor se calcula el interés?", opts: [["current_principal", "Capital pendiente actual"], ["original_principal", "Capital original"], ["consolidated_balance", "Saldo consolidado actual"], ["fixed_amount", "Valor fijo en pesos"], ["unknown", "No conozco la base"]], v: "unknown", help: "No elijas una base por suposición. Confirma las condiciones con el acreedor." },
-        { k: "interestMode", l: "Cómo se expresa el interés", opts: [["percentage", "Porcentaje"], ["fixed", "Valor fijo en pesos"]], v: "percentage" },
-        { k: "rate", l: "Tasa de interés (%)", help: "Se calcula sobre el capital pendiente. Si eliges tasa anual, se divide entre 12 para estimar el mes." },
-        { k: "period", l: "Período de la tasa", opts: [["monthly", "Mensual"], ["annual", "Anual"]], v: "monthly" },
-        { k: "mi", l: "Interés fijo mensual (COP, solo modo fijo)", help: "Se conserva para deudas con interés fijo expresado en pesos." },
-        { k: "ca", l: "Capital por cada cuota (COP, opcional)", help: "Valor de capital de cada vencimiento según la frecuencia seleccionada. Los intereses se registran por separado." },
-        { k: "tc", l: "N.º de cuotas (opcional)" },
-        { k: "frequency", l: "Frecuencia de pago", opts: [["monthly","Mensual"],["once","Pago único"],["biweekly","Cada 15 días"],["semi_monthly","Dos veces al mes"],["weekly","Semanal"],["custom","Fechas personalizadas"]], v: "monthly" },
-        { k: "firstDueDate", l: "Fecha exacta del primer vencimiento", t: "date", v: today(), help: "Evita calcular mora usando un día anterior a la fecha real del primer pago." },
+        { k: "kind", l: "¿Qué tipo de deuda es?", opts: [["loan", "Préstamo u otra deuda"], ["credit_card", "Tarjeta de crédito"]], v: "loan", help: "Selecciona tarjeta para registrar compras a crédito y pagos sin duplicar gastos." },
+        { k: "ia", l: "¿Cuánto debes actualmente? (COP)", help: "Es el total pendiente en la fecha de inicio. Si ya incluye intereses acumulados, indícalo en el tipo de saldo." },
+        { k: "balanceType", l: "¿Ese saldo incluye intereses anteriores?", opts: [["principal_only", "Solo capital pendiente"], ["consolidated_includes_interest", "Saldo consolidado: ya incluye intereses"], ["unknown", "No conozco cómo está compuesto"]], v: "unknown", help: "No cambia el valor registrado; le indica a NÚCLEO qué puede calcular con seguridad." },
+        { k: "interestStatus", l: "¿Te siguen cobrando intereses?", opts: [["accruing", "Sí, siguen aumentando"], ["frozen", "No: los intereses quedaron congelados"], ["none", "No genera intereses"], ["unknown", "No lo sé / debo confirmarlo"]], v: "unknown" },
+        { k: "interestBase", l: "¿Cómo calculan esos intereses?", opts: [["current_principal", "Capital pendiente actual"], ["original_principal", "Capital original"], ["consolidated_balance", "Saldo consolidado actual"], ["fixed_amount", "Valor fijo en pesos"], ["unknown", "No conozco la base"]], v: "unknown", help: "No elijas una base por suposición. Confirma las condiciones con el acreedor." },
+        { k: "interestMode", l: "¿Te cobran un porcentaje o un valor fijo?", opts: [["percentage", "Porcentaje"], ["fixed", "Valor fijo en pesos"]], v: "percentage" },
+        { k: "rate", l: "¿Qué porcentaje te cobran?", help: "Se calcula sobre el capital pendiente. Si eliges tasa anual, se divide entre 12 para estimar el mes." },
+        { k: "period", l: "¿Cada cuánto se aplica ese porcentaje?", opts: [["monthly", "Mensual"], ["annual", "Anual"]], v: "monthly" },
+        { k: "mi", l: "¿Cuánto te cobran de interés fijo al mes? (COP)", help: "Se conserva para deudas con interés fijo expresado en pesos." },
+        { k: "ca", l: "¿Cuánto capital pagas en cada cuota? (opcional)", help: "Valor de capital de cada vencimiento según la frecuencia seleccionada. Los intereses se registran por separado." },
+        { k: "tc", l: "¿Cuántas cuotas acordaron? (opcional)" },
+        { k: "frequency", l: "¿Cada cuánto pagas?", opts: [["monthly","Mensual"],["once","Pago único"],["biweekly","Cada 15 días"],["semi_monthly","Dos veces al mes"],["weekly","Semanal"],["custom","Fechas personalizadas"]], v: "monthly" },
+        { k: "firstDueDate", l: "¿Cuándo es el próximo pago?", t: "date", v: today(), help: "Evita calcular mora usando un día anterior a la fecha real del primer pago." },
         { k: "secondDueDay", l: "Segundo día de pago (solo dos veces al mes)", help: "Ejemplo: 5 y 20. Ajustamos el día al último día de los meses cortos." },
         { k: "dueDates", l: "Fechas personalizadas (AAAA-MM-DD, separadas por coma)", t: "text", help: "Ejemplo: 2026-12-05, 2027-01-10, 2027-02-15." },
         { k: "dd", l: "Día del mes en que se paga, 1 a 31 (opcional)" },
@@ -96,6 +149,8 @@ const A = {
           });
       },
     );
+    enhanceDebtForm();
+    return result;
   },
   editDebt: (i) => {
     assertLegacyDebtNotMigrated(i);
@@ -105,20 +160,20 @@ const A = {
     const fields = [
       { k: "name", l: "¿A quién le debes?", t: "text", v: d.name,
         help: hasPayments ? "El capital inicial está protegido porque esta deuda ya tiene pagos registrados." : "" },
-      { k: "kind", l: "Tipo de obligación", opts: [["loan", "Préstamo u otra deuda"], ["credit_card", "Tarjeta de crédito"]], v: d.kind || "loan", help: "No cambies el tipo si ya registraste compras o pagos asociados." },
-      ...(!hasPayments ? [{ k: "ia", l: "Saldo total inicial registrado (COP)", v: d.initialAmount }] : []),
-      { k: "balanceType", l: "¿Qué representa ese saldo?", opts: [["principal_only", "Solo capital pendiente"], ["consolidated_includes_interest", "Saldo consolidado: ya incluye intereses"], ["unknown", "No conozco cómo está compuesto"]], v: d.balanceType || "unknown", help: "Las deudas anteriores aparecen como 'desconocido' hasta que confirmes su composición." },
-      { k: "interestStatus", l: "¿La deuda sigue generando intereses?", opts: [["accruing", "Sí, siguen aumentando"], ["frozen", "No: los intereses quedaron congelados"], ["none", "No genera intereses"], ["unknown", "No lo sé / debo confirmarlo"]], v: d.interestStatus || "unknown" },
-      { k: "interestBase", l: "¿Sobre qué valor se calcula el interés?", opts: [["current_principal", "Capital pendiente actual"], ["original_principal", "Capital original"], ["consolidated_balance", "Saldo consolidado actual"], ["fixed_amount", "Valor fijo en pesos"], ["unknown", "No conozco la base"]], v: d.interestBase || "unknown" },
-      { k: "interestMode", l: "Cómo se expresa el interés", opts: [["fixed", "Valor fijo en pesos"], ["percentage", "Porcentaje"]], v: d.interestMode || "fixed" },
-      { k: "rate", l: "Tasa de interés (%)", v: d.interestRate || "", help: "Se aplica al capital pendiente. La tasa anual se divide entre 12 para estimar el mes." },
-      { k: "period", l: "Período de la tasa", opts: [["monthly", "Mensual"], ["annual", "Anual"]], v: d.interestPeriod || "monthly" },
-      { k: "mi", l: "Interés fijo mensual (COP, solo modo fijo)", v: d.monthlyInterest || "" },
+      { k: "kind", l: "¿Qué tipo de deuda es?", opts: [["loan", "Préstamo u otra deuda"], ["credit_card", "Tarjeta de crédito"]], v: d.kind || "loan", help: "No cambies el tipo si ya registraste compras o pagos asociados." },
+      ...(!hasPayments ? [{ k: "ia", l: "¿Cuánto debías al comenzar? (COP)", v: d.initialAmount }] : []),
+      { k: "balanceType", l: "¿Ese saldo incluye intereses anteriores?", opts: [["principal_only", "Solo capital pendiente"], ["consolidated_includes_interest", "Saldo consolidado: ya incluye intereses"], ["unknown", "No conozco cómo está compuesto"]], v: d.balanceType || "unknown", help: "Las deudas anteriores aparecen como 'desconocido' hasta que confirmes su composición." },
+      { k: "interestStatus", l: "¿Te siguen cobrando intereses?", opts: [["accruing", "Sí, siguen aumentando"], ["frozen", "No: los intereses quedaron congelados"], ["none", "No genera intereses"], ["unknown", "No lo sé / debo confirmarlo"]], v: d.interestStatus || "unknown" },
+      { k: "interestBase", l: "¿Cómo calculan esos intereses?", opts: [["current_principal", "Capital pendiente actual"], ["original_principal", "Capital original"], ["consolidated_balance", "Saldo consolidado actual"], ["fixed_amount", "Valor fijo en pesos"], ["unknown", "No conozco la base"]], v: d.interestBase || "unknown" },
+      { k: "interestMode", l: "¿Te cobran un porcentaje o un valor fijo?", opts: [["fixed", "Valor fijo en pesos"], ["percentage", "Porcentaje"]], v: d.interestMode || "fixed" },
+      { k: "rate", l: "¿Qué porcentaje te cobran?", v: d.interestRate || "", help: "Se aplica al capital pendiente. La tasa anual se divide entre 12 para estimar el mes." },
+      { k: "period", l: "¿Cada cuánto se aplica ese porcentaje?", opts: [["monthly", "Mensual"], ["annual", "Anual"]], v: d.interestPeriod || "monthly" },
+      { k: "mi", l: "¿Cuánto te cobran de interés fijo al mes? (COP)", v: d.monthlyInterest || "" },
       { k: "ca", l: "Capital por cada cuota (sin intereses)", v: d.installmentAmount || "" },
-      { k: "tc", l: "N.º de cuotas (opcional)", v: d.totalInstallments || "" },
+      { k: "tc", l: "¿Cuántas cuotas acordaron? (opcional)", v: d.totalInstallments || "" },
       { k: "dd", l: "Día del mes en que se paga (1 a 31)", v: d.dueDay || "" },
-      { k: "frequency", l: "Frecuencia de pago", opts: [["monthly","Mensual"],["once","Pago único"],["biweekly","Cada 15 días"],["semi_monthly","Dos veces al mes"],["weekly","Semanal"],["custom","Fechas personalizadas"]], v: d.paymentFrequency || "monthly" },
-      { k: "firstDueDate", l: "Fecha exacta del primer vencimiento", t: "date", v: d.firstDueDate || today(), help: "Al editar una deuda antigua, confirma aquí su próximo primer vencimiento real." },
+      { k: "frequency", l: "¿Cada cuánto pagas?", opts: [["monthly","Mensual"],["once","Pago único"],["biweekly","Cada 15 días"],["semi_monthly","Dos veces al mes"],["weekly","Semanal"],["custom","Fechas personalizadas"]], v: d.paymentFrequency || "monthly" },
+      { k: "firstDueDate", l: "¿Cuándo es el próximo pago?", t: "date", v: d.firstDueDate || today(), help: "Al editar una deuda antigua, confirma aquí su próximo primer vencimiento real." },
       { k: "secondDueDay", l: "Segundo día de pago (solo dos veces al mes)", v: d.secondDueDay || "", help: "Ejemplo: 5 y 20." },
       { k: "dueDates", l: "Fechas personalizadas (AAAA-MM-DD, separadas por coma)", t: "text", v: (d.dueDates || []).join(", "), help: "Ejemplo: 2026-12-05, 2027-01-10." },
     ];
@@ -211,6 +266,7 @@ const A = {
         throw error;
       }
     });
+    enhanceDebtForm();
   },
   delDebt: async id => {
     assertLegacyDebtNotMigrated(id);
