@@ -13,7 +13,6 @@ globalThis.Finance = (() => {
       ...state.expenses.map(e => ({ ...e, uid: `expense:${e.id}`, title: e.note || e.cat, direction: 'expense', source: 'expenses', action: 'editExp', deleteAction: 'delExp' })),
       ...state.payments.map(p => ({ ...p, uid: `payment:${p.id}`, title: debtName(p.debtId), cat: 'Pagos de deudas', direction: 'expense', source: 'payments', action: 'editPay', deleteAction: 'delPay', parts: parts(p) })),
       ...state.incomes.map(i => ({ ...i, uid: `income:${i.id}`, title: i.source, cat: i.kind === 'loan' ? 'Préstamo recibido' : 'Ingreso', amount: Number(i.gross || 0), direction: 'income', source: 'incomes', action: 'editInc', deleteAction: 'delInc' })),
-      ...state.incomes.filter(i => Number(i.cost) > 0).map(i => ({ ...i, uid: `cost:${i.id}`, title: `Costo · ${i.source}`, cat: 'Costos de ingresos', amount: Number(i.cost), direction: 'expense', source: 'incomeCost', action: 'editInc', deleteAction: null })),
       ...(state.creditTransactions || []).filter(transaction => transaction.isVoided !== true).map(transaction => ({
         ...transaction,
         uid: `credit:${transaction.id}`,
@@ -62,7 +61,6 @@ globalThis.Finance = (() => {
     const ownIncome = ownLegacyIncome + financeIncome;
     // En pagos de deudas solo intereses y cargos son gasto; el capital reduce el pasivo.
     const legacyExpenseTotal = sum(expenses.filter(e => e.source !== 'creditTransactions'));
-    const incomeCosts = sum(expenses.filter(e => e.source === 'incomeCost'));
     // Solo cuenta como deuda pagada el dinero que salió de caja para pagar un crédito por pagar.
     // Los pagos recibidos de créditos por cobrar son recuperaciones, no deuda pagada.
     const creditPayments = sum(creditRows.filter(row => row.transactionType === 'payment' && row.direction === 'expense'));
@@ -71,7 +69,7 @@ globalThis.Finance = (() => {
       result: ownLegacyIncome - legacyExpenseTotal + financeIncome - financeExpense,
       cashFlow: incoming - outgoing,
       ownIncome,
-      netIncome: ownIncome - incomeCosts - financeExpense,
+      netIncome: ownIncome - financeExpense,
       debtPaid: sum(legacyRows.filter(e => e.source === 'payments')) + creditPayments,
       financeIncome, financeExpense,
     };
