@@ -58,7 +58,7 @@ globalThis.Finance = (() => {
     const outgoing = sum(rows.filter(r => r.direction === 'expense'));
     // Los préstamos recibidos son financiación, no ingreso económico.
     const ownLegacyIncome = sum(incomes.filter(i => i.kind !== 'loan'));
-    const ownIncome = ownLegacyIncome + financeIncome;
+    const ownIncome = ownLegacyIncome;
     // En pagos de deudas solo intereses y cargos son gasto; el capital reduce el pasivo.
     const legacyExpenseTotal = sum(expenses.filter(e => e.source !== 'creditTransactions'));
     // Solo cuenta como deuda pagada el dinero que salió de caja para pagar un crédito por pagar.
@@ -69,7 +69,7 @@ globalThis.Finance = (() => {
       result: ownLegacyIncome - legacyExpenseTotal + financeIncome - financeExpense,
       cashFlow: incoming - outgoing,
       ownIncome,
-      netIncome: ownIncome - financeExpense,
+      netIncome: ownIncome,
       debtPaid: sum(legacyRows.filter(e => e.source === 'payments')) + creditPayments,
       financeIncome, financeExpense,
     };
