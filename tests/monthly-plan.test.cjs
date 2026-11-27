@@ -36,6 +36,7 @@ test("monthly plan reserves unpaid current payable-credit installments", () => {
 
   assert.match(html, /Crédito banco/);
   assert.match(html, /62000/);
+  assert.doesNotMatch(html, /42000/);
   assert.doesNotMatch(html, /Préstamo a tercero/);
   assert.doesNotMatch(html, /i3/);
 });
