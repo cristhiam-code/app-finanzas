@@ -100,10 +100,6 @@ const A = {
         const interestStatus = ["accruing", "frozen", "none", "unknown"].includes(v.interestStatus) ? v.interestStatus : "unknown";
         const interestBase = ["current_principal", "original_principal", "consolidated_balance", "fixed_amount", "unknown"].includes(v.interestBase) ? v.interestBase : "unknown";
         const interestMode = v.interestMode === "fixed" ? "fixed" : "percentage";
-        if (interestStatus === "accruing" && interestBase === "unknown")
-          throw Error("Si la deuda sigue generando intereses, confirma primero sobre qué valor se calculan.");
-        if (interestStatus === "accruing" && balanceType === "unknown" && interestBase !== "fixed_amount")
-          throw Error("No podemos estimar intereses sin conocer cómo está compuesto el saldo.");
         if (interestStatus === "accruing" && balanceType === "consolidated_includes_interest" && interestBase === "current_principal")
           throw Error("El saldo consolidado incluye intereses; no lo podemos tratar como capital pendiente.");
         if (interestStatus === "accruing" && interestMode === "fixed" && interestBase !== "fixed_amount")
@@ -187,10 +183,6 @@ const A = {
       const interestStatus = ["accruing", "frozen", "none", "unknown"].includes(v.interestStatus) ? v.interestStatus : "unknown";
       const interestBase = ["current_principal", "original_principal", "consolidated_balance", "fixed_amount", "unknown"].includes(v.interestBase) ? v.interestBase : "unknown";
       const interestMode = v.interestMode === "percentage" ? "percentage" : "fixed";
-      if (interestStatus === "accruing" && interestBase === "unknown")
-        throw Error("Si la deuda sigue generando intereses, confirma primero sobre qué valor se calculan.");
-      if (interestStatus === "accruing" && balanceType === "unknown" && interestBase !== "fixed_amount")
-        throw Error("No podemos estimar intereses sin conocer cómo está compuesto el saldo.");
       if (interestStatus === "accruing" && balanceType === "consolidated_includes_interest" && interestBase === "current_principal")
         throw Error("El saldo consolidado incluye intereses; no lo podemos tratar como capital pendiente.");
       if (interestStatus === "accruing" && interestMode === "fixed" && interestBase !== "fixed_amount")
