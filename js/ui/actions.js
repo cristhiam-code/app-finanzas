@@ -3,6 +3,12 @@ function checkOpen(date) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date || "")) throw Error("Selecciona una fecha válida.");
   if ((S.closed || {})[date.slice(0, 7)]) throw Error("Ese mes está cerrado. Reábrelo antes de hacer cambios.");
 }
+
+function assertLegacyDebtNotMigrated(debtId) {
+  if (debtId && Finance.linkedLegacyDebtIds(S).has(debtId)) {
+    throw Error("Esta deuda fue trasladada al módulo de créditos. Su historial anterior está protegido; registra los pagos nuevos en el crédito actual.");
+  }
+}
 const rateValue = value => {
   const rate = Number(String(value ?? "").trim().replace(",", "."));
   if (!Number.isFinite(rate) || rate < 0) throw Error("Escribe una tasa válida, por ejemplo 2,5 o 24.");
@@ -16,12 +22,15 @@ const A = {
       [
         { k: "name", l: "¿A quién le debes?", t: "text" },
         { k: "kind", l: "Tipo de obligación", opts: [["loan", "Préstamo u otra deuda"], ["credit_card", "Tarjeta de crédito"]], v: "loan", help: "Selecciona tarjeta para registrar compras a crédito y pagos sin duplicar gastos." },
-        { k: "ia", l: "Capital pendiente al comenzar (COP)", help: "No genera un gasto. Las salidas se registran cuando pagas." },
-        { k: "interestMode", l: "Cómo se calcula el interés", opts: [["percentage", "Porcentaje sobre el capital pendiente"], ["fixed", "Valor fijo mensual en pesos"]], v: "percentage" },
+        { k: "ia", l: "Saldo total que debes al comenzar (COP)", help: "Es el total pendiente en la fecha de inicio. Si ya incluye intereses acumulados, indícalo en el tipo de saldo." },
+        { k: "balanceType", l: "¿Qué representa ese saldo?", opts: [["principal_only", "Solo capital pendiente"], ["consolidated_includes_interest", "Saldo consolidado: ya incluye intereses"], ["unknown", "No conozco cómo está compuesto"]], v: "unknown", help: "No cambia el valor registrado; le indica a NÚCLEO qué puede calcular con seguridad." },
+        { k: "interestStatus", l: "¿La deuda sigue generando intereses?", opts: [["accruing", "Sí, siguen aumentando"], ["frozen", "No: los intereses quedaron congelados"], ["none", "No genera intereses"], ["unknown", "No lo sé / debo confirmarlo"]], v: "unknown" },
+        { k: "interestBase", l: "¿Sobre qué valor se calcula el interés?", opts: [["current_principal", "Capital pendiente actual"], ["original_principal", "Capital original"], ["consolidated_balance", "Saldo consolidado actual"], ["fixed_amount", "Valor fijo en pesos"], ["unknown", "No conozco la base"]], v: "unknown", help: "No elijas una base por suposición. Confirma las condiciones con el acreedor." },
+        { k: "interestMode", l: "Cómo se expresa el interés", opts: [["percentage", "Porcentaje"], ["fixed", "Valor fijo en pesos"]], v: "percentage" },
         { k: "rate", l: "Tasa de interés (%)", help: "Se calcula sobre el capital pendiente. Si eliges tasa anual, se divide entre 12 para estimar el mes." },
         { k: "period", l: "Período de la tasa", opts: [["monthly", "Mensual"], ["annual", "Anual"]], v: "monthly" },
         { k: "mi", l: "Interés fijo mensual (COP, solo modo fijo)", help: "Se conserva para deudas con interés fijo expresado en pesos." },
-        { k: "ca", l: "Capital a pagar cada mes (COP, opcional)", help: "Sin intereses. Los intereses mensuales se indican por separado." },
+        { k: "ca", l: "Capital por cada cuota (COP, opcional)", help: "Valor de capital de cada vencimiento según la frecuencia seleccionada. Los intereses se registran por separado." },
         { k: "tc", l: "N.º de cuotas (opcional)" },
         { k: "frequency", l: "Frecuencia de pago", opts: [["monthly","Mensual"],["once","Pago único"],["biweekly","Cada 15 días"],["semi_monthly","Dos veces al mes"],["weekly","Semanal"],["custom","Fechas personalizadas"]], v: "monthly" },
         { k: "firstDueDate", l: "Fecha exacta del primer vencimiento", t: "date", v: today(), help: "Evita calcular mora usando un día anterior a la fecha real del primer pago." },
@@ -32,12 +41,26 @@ const A = {
       async (v) => {
         if (!v.name.trim() || (v.kind === "credit_card" ? num(v.ia) < 0 : !num(v.ia)))
           throw Error("Escribe el nombre y un saldo inicial válido. Una tarjeta nueva puede comenzar en cero.");
-        const interestRate = v.interestMode === "percentage" ? rateValue(v.rate) : 0;
+        const balanceType = ["principal_only", "consolidated_includes_interest", "unknown"].includes(v.balanceType) ? v.balanceType : "unknown";
+        const interestStatus = ["accruing", "frozen", "none", "unknown"].includes(v.interestStatus) ? v.interestStatus : "unknown";
+        const interestBase = ["current_principal", "original_principal", "consolidated_balance", "fixed_amount", "unknown"].includes(v.interestBase) ? v.interestBase : "unknown";
+        const interestMode = v.interestMode === "fixed" ? "fixed" : "percentage";
+        if (interestStatus === "accruing" && interestBase === "unknown")
+          throw Error("Si la deuda sigue generando intereses, confirma primero sobre qué valor se calculan.");
+        if (interestStatus === "accruing" && balanceType === "unknown" && interestBase !== "fixed_amount")
+          throw Error("No podemos estimar intereses sin conocer cómo está compuesto el saldo.");
+        if (interestStatus === "accruing" && balanceType === "consolidated_includes_interest" && interestBase === "current_principal")
+          throw Error("El saldo consolidado incluye intereses; no lo podemos tratar como capital pendiente.");
+        if (interestStatus === "accruing" && interestMode === "fixed" && interestBase !== "fixed_amount")
+          throw Error("Un interés fijo en pesos debe usar la base 'Valor fijo en pesos'.");
+        if (interestStatus === "accruing" && interestMode === "percentage" && interestBase === "fixed_amount")
+          throw Error("Un interés porcentual necesita una base de saldo, no un valor fijo.");
+        const interestRate = interestMode === "percentage" ? rateValue(v.rate) : 0;
         const installmentAmount = num(v.ca);
         const totalInstallments = num(v.tc);
         const dueDay = num(v.dd);
         if (totalInstallments && !installmentAmount)
-          throw Error("Indica el capital mensual si vas a registrar el número de cuotas.");
+          throw Error("Indica el capital de cada cuota si vas a registrar el número de cuotas.");
         if (v.dd !== "" && (dueDay < 1 || dueDay > 31))
           throw Error("El día de pago debe estar entre 1 y 31.");
         if (!DebtSchedule.parse(v.firstDueDate)) throw Error("Selecciona la fecha exacta del primer vencimiento.");
@@ -54,7 +77,11 @@ const A = {
             name: v.name.trim(),
             kind: v.kind === "credit_card" ? "credit_card" : "loan",
             initialAmount: num(v.ia),
-            interestMode: v.interestMode === "fixed" ? "fixed" : "percentage",
+            balanceType,
+            interestStatus,
+            interestBase,
+            debtProfileVersion: 1,
+            interestMode,
             interestRate,
             interestPeriod: v.period === "annual" ? "annual" : "monthly",
             monthlyInterest: v.interestMode === "fixed" ? num(v.mi) : 0,
@@ -71,6 +98,7 @@ const A = {
     );
   },
   editDebt: (i) => {
+    assertLegacyDebtNotMigrated(i);
     const d = S.debts.find((x) => x.id === i);
     if (!d) throw Error("No encontramos esa deuda.");
     const hasPayments = S.payments.some(payment => payment.debtId === i) || S.expenses.some(expense => expense.debtId === i && expense.paymentMethod === "credit_card");
@@ -78,12 +106,15 @@ const A = {
       { k: "name", l: "¿A quién le debes?", t: "text", v: d.name,
         help: hasPayments ? "El capital inicial está protegido porque esta deuda ya tiene pagos registrados." : "" },
       { k: "kind", l: "Tipo de obligación", opts: [["loan", "Préstamo u otra deuda"], ["credit_card", "Tarjeta de crédito"]], v: d.kind || "loan", help: "No cambies el tipo si ya registraste compras o pagos asociados." },
-      ...(!hasPayments ? [{ k: "ia", l: "Capital inicial registrado (COP)", v: d.initialAmount }] : []),
-      { k: "interestMode", l: "Cómo se calcula el interés", opts: [["fixed", "Valor fijo mensual en pesos (formato anterior)"], ["percentage", "Porcentaje sobre el capital pendiente"]], v: d.interestMode || "fixed", help: "Las deudas antiguas conservan su modalidad fija hasta que decidas convertirlas." },
+      ...(!hasPayments ? [{ k: "ia", l: "Saldo total inicial registrado (COP)", v: d.initialAmount }] : []),
+      { k: "balanceType", l: "¿Qué representa ese saldo?", opts: [["principal_only", "Solo capital pendiente"], ["consolidated_includes_interest", "Saldo consolidado: ya incluye intereses"], ["unknown", "No conozco cómo está compuesto"]], v: d.balanceType || "unknown", help: "Las deudas anteriores aparecen como 'desconocido' hasta que confirmes su composición." },
+      { k: "interestStatus", l: "¿La deuda sigue generando intereses?", opts: [["accruing", "Sí, siguen aumentando"], ["frozen", "No: los intereses quedaron congelados"], ["none", "No genera intereses"], ["unknown", "No lo sé / debo confirmarlo"]], v: d.interestStatus || "unknown" },
+      { k: "interestBase", l: "¿Sobre qué valor se calcula el interés?", opts: [["current_principal", "Capital pendiente actual"], ["original_principal", "Capital original"], ["consolidated_balance", "Saldo consolidado actual"], ["fixed_amount", "Valor fijo en pesos"], ["unknown", "No conozco la base"]], v: d.interestBase || "unknown" },
+      { k: "interestMode", l: "Cómo se expresa el interés", opts: [["fixed", "Valor fijo en pesos"], ["percentage", "Porcentaje"]], v: d.interestMode || "fixed" },
       { k: "rate", l: "Tasa de interés (%)", v: d.interestRate || "", help: "Se aplica al capital pendiente. La tasa anual se divide entre 12 para estimar el mes." },
       { k: "period", l: "Período de la tasa", opts: [["monthly", "Mensual"], ["annual", "Anual"]], v: d.interestPeriod || "monthly" },
       { k: "mi", l: "Interés fijo mensual (COP, solo modo fijo)", v: d.monthlyInterest || "" },
-      { k: "ca", l: "Capital a pagar cada mes (sin intereses)", v: d.installmentAmount || "" },
+      { k: "ca", l: "Capital por cada cuota (sin intereses)", v: d.installmentAmount || "" },
       { k: "tc", l: "N.º de cuotas (opcional)", v: d.totalInstallments || "" },
       { k: "dd", l: "Día del mes en que se paga (1 a 31)", v: d.dueDay || "" },
       { k: "frequency", l: "Frecuencia de pago", opts: [["monthly","Mensual"],["once","Pago único"],["biweekly","Cada 15 días"],["semi_monthly","Dos veces al mes"],["weekly","Semanal"],["custom","Fechas personalizadas"]], v: d.paymentFrequency || "monthly" },
@@ -95,7 +126,20 @@ const A = {
       const name = v.name.trim();
       if ((d.kind || "loan") !== (v.kind === "credit_card" ? "credit_card" : "loan") && hasPayments) throw Error("No cambies el tipo de una obligación que ya tiene compras o pagos registrados.");
       const initialAmount = hasPayments ? d.initialAmount : num(v.ia);
+      const balanceType = ["principal_only", "consolidated_includes_interest", "unknown"].includes(v.balanceType) ? v.balanceType : "unknown";
+      const interestStatus = ["accruing", "frozen", "none", "unknown"].includes(v.interestStatus) ? v.interestStatus : "unknown";
+      const interestBase = ["current_principal", "original_principal", "consolidated_balance", "fixed_amount", "unknown"].includes(v.interestBase) ? v.interestBase : "unknown";
       const interestMode = v.interestMode === "percentage" ? "percentage" : "fixed";
+      if (interestStatus === "accruing" && interestBase === "unknown")
+        throw Error("Si la deuda sigue generando intereses, confirma primero sobre qué valor se calculan.");
+      if (interestStatus === "accruing" && balanceType === "unknown" && interestBase !== "fixed_amount")
+        throw Error("No podemos estimar intereses sin conocer cómo está compuesto el saldo.");
+      if (interestStatus === "accruing" && balanceType === "consolidated_includes_interest" && interestBase === "current_principal")
+        throw Error("El saldo consolidado incluye intereses; no lo podemos tratar como capital pendiente.");
+      if (interestStatus === "accruing" && interestMode === "fixed" && interestBase !== "fixed_amount")
+        throw Error("Un interés fijo en pesos debe usar la base 'Valor fijo en pesos'.");
+      if (interestStatus === "accruing" && interestMode === "percentage" && interestBase === "fixed_amount")
+        throw Error("Un interés porcentual necesita una base de saldo, no un valor fijo.");
       const interestRate = interestMode === "percentage" ? rateValue(v.rate) : 0;
       const monthlyInterest = num(v.mi);
       const installmentAmount = num(v.ca);
@@ -117,6 +161,10 @@ const A = {
       const update = {
         name,
         kind: v.kind === "credit_card" ? "credit_card" : "loan",
+        balanceType,
+        interestStatus,
+        interestBase,
+        debtProfileVersion: 1,
         interestMode,
         interestRate: interestMode === "percentage" ? interestRate : 0,
         interestPeriod: v.period === "annual" ? "annual" : "monthly",
@@ -144,6 +192,9 @@ const A = {
             const confirmed = saved &&
               saved.name === update.name &&
               (saved.interestMode || "fixed") === update.interestMode &&
+              saved.balanceType === update.balanceType &&
+              saved.interestStatus === update.interestStatus &&
+              saved.interestBase === update.interestBase &&
               Number(saved.interestRate || 0) === update.interestRate &&
               (saved.interestPeriod || "monthly") === update.interestPeriod &&
               saved.monthlyInterest === update.monthlyInterest &&
@@ -162,17 +213,28 @@ const A = {
     });
   },
   delDebt: async id => {
+    assertLegacyDebtNotMigrated(id);
     if (S.payments.some(p => p.debtId === id)) throw Error("Esta deuda tiene pagos. Consérvala para mantener tu historial.");
     if (confirm("¿Eliminar esta deuda sin pagos?")) await S.db.doc("debts/" + id).delete();
   },
   up: (i) => mv(i, -1),
   dn: (i) => mv(i, 1),
-  addPay: id => expenseForm(null, id || true),
-  editPay: id => expenseForm(S.payments.find(p => p.id === id), true),
+  addPay: id => {
+    if (typeof id === "string") assertLegacyDebtNotMigrated(id);
+    return expenseForm(null, id || true);
+  },
+  editPay: id => {
+    const payment = S.payments.find(p => p.id === id);
+    if (!payment) throw Error("No encontramos ese pago.");
+    assertLegacyDebtNotMigrated(payment.debtId);
+    return expenseForm(payment, true);
+  },
   delPay: async id => {
     const payment = S.payments.find(p => p.id === id);
+    if (!payment) throw Error("No encontramos ese pago.");
+    assertLegacyDebtNotMigrated(payment.debtId);
     checkOpen(payment.date);
-    if (confirm("¿Eliminar este gasto y devolver su capital al saldo de la deuda?")) await S.db.doc("payments/" + id).delete();
+    if (confirm("¿Eliminar este pago? Se recalcularán el saldo de la deuda, la caja y los resultados del período. El movimiento dejará de aparecer en el historial.")) await S.db.doc("payments/" + id).delete();
   },
   addInc: () => incomeForm(),
   editInc: id => incomeForm(S.incomes.find(i => i.id === id)),
@@ -249,17 +311,23 @@ A.close = async () => {
   if (k >= mk())
     return alert("Solo se cierran meses pasados. Cuando termine el mes actual, podrás cerrarlo.");
   if ((S.closed || {})[k]) return;
+  const month = Finance.month(S, k);
+  const provisionalDebt = typeof calc === "function" && calc().some(debt => debt.balanceProvisional);
+  if (!month.economicResultComplete || !month.cashFlowComplete || provisionalDebt) {
+    const reasons = (month.completenessNotes || []).join(" ");
+    const debtReason = provisionalDebt ? " Hay saldos de deuda provisionales o pagos que superan el saldo registrado." : "";
+    return alert("No se puede cerrar este mes porque la información financiera está incompleta. " +
+      (reasons || "Verifica los pagos y el módulo de créditos antes de cerrar el período.") + debtReason);
+  }
   if (
     !confirm(
       `¿Cerrar ${mLabel(k)}?\n\nQuedará bloqueado: no podrás agregar, editar ni borrar ingresos, gastos o pagos de ese mes. Los movimientos se conservan.`,
     )
   )
     return;
-  const ex = Finance.month(S, k).rows;
   await S.db.doc("settings/closed").update({
-    [k]: { at: today(), gastos: Finance.month(S, k).outgoing, n: ex.length },
+    [k]: { at: today(), gastos: month.outgoing, n: month.rows.length },
   });
-  alert("Mes cerrado ✅");
 };
 A.open = async () => {
   const k = S.viewM || mk();
@@ -269,16 +337,25 @@ A.open = async () => {
   delete c[k];
   await S.db.doc("settings/closed").set(c);
 };
-A.budget = () =>
-  form(
+A.budget = () => {
+  const categories = [...new Set([
+    ...(S.cats || CATS),
+    "Pagos de deudas",
+    "Costos de ingresos",
+    "Intereses y cargos de deudas",
+    "Intereses y cargos de créditos",
+    ...Object.keys(S.budget || {}),
+  ])];
+  return form(
     "Presupuesto mensual",
-    [...new Set([...(S.cats || CATS), "Pagos de deudas", "Costos de ingresos"])].map((c, index) => ({ k: "cat" + index, l: c, v: (S.budget || {})[c] || "" })),
+    categories.map((c, index) => ({ k: "cat" + index, l: c === "Pagos de deudas" ? "Abonos a capital (no gasto económico)" : c, v: (S.budget || {})[c] || "" })),
     async (v) => {
       const o = {};
-      [...new Set([...(S.cats || CATS), "Pagos de deudas", "Costos de ingresos"])].forEach((c, index) => (o[c] = num(v["cat" + index])));
+      categories.forEach((c, index) => (o[c] = num(v["cat" + index])));
       await S.db.doc("settings/budget").set(o);
     },
   );
+};
 A.sim = () =>
   form(
     "Simulador",
@@ -302,8 +379,11 @@ A.admin = () => {
 };
 A.refresh = async () => {
   await S.db.refresh();
+  const creditsLoaded = globalThis.CreditModule ? await CreditModule.load({ quiet: true }) : true;
   render();
-  alert("Datos actualizados");
+  alert(creditsLoaded
+    ? "Datos actualizados."
+    : "Los datos principales se actualizaron, pero los créditos no pudieron verificarse. Revisa el aviso del módulo.");
 };
 A.out = async () => {
   const client = await supaClient();

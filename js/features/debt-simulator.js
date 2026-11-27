@@ -1,6 +1,7 @@
 // SIMULADOR: estima el tiempo de pago con el interés mensual calculado sobre el saldo pendiente.
 function simulate(ds, B) {
   if (!Number.isSafeInteger(B) || B <= 0) return { fail: 0 };
+  if (ds.some(debt => debt.act && debt.interestEstimateKnown === false)) return { uncertain: true };
   let debts = ds.filter(x => x.act && x.bal > 0).map(x => ({
     n: x.name, b: x.bal,
     interestMode: x.interestMode === "percentage" ? "percentage" : "fixed",
@@ -50,6 +51,13 @@ function simHTML(ds) {
   const B = S.simB || 0;
   let h = '<div class="row"><h2>¿Cuándo terminarías de pagar?</h2><button class="s" data-a="sim">Simular</button></div>';
   if (!B) return h + '<p class="mu">Ingresa cuánto puedes destinar cada mes al pago de todas tus deudas.</p>';
+  const creditModuleExpected = !!S.db || S.creditReady !== undefined || S.creditContracts !== undefined;
+  if (creditModuleExpected && (S.creditReady !== true || S.creditError || S.creditIntegrityError))
+    return h + '<p class="notice">No podemos simular una fecha fiable: el módulo de créditos todavía no está cargado o tiene datos por conciliar.</p>';
+  if ((S.creditContracts || []).some(credit => credit.direction === "payable" && credit.status === "active"))
+    return h + '<p class="notice">Este simulador todavía no incorpora los créditos relacionales. Para evitar una fecha engañosa, no calcula la salida total mientras tengas créditos por pagar en ese módulo.</p>';
+  if (ds.some(debt => debt.act && debt.interestEstimateKnown === false))
+    return h + '<p class="notice">No podemos estimar una fecha de salida fiable: hay pagos antiguos sin desglose confirmado. Primero concilia esos pagos para no inventar capital ni intereses.</p>';
   h += '<div class="c">';
   [B, B + 200000, B + 500000].forEach(budget => {
     const result = simulate(ds, budget);

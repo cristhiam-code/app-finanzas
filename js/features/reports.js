@@ -73,7 +73,7 @@ async function exportarExtractoPDF() {
     if (item.source === "incomeCost") return "Costo asociado";
     if (item.source === "incomes") return item.kind === "loan" ? "Préstamo recibido" : "Ingreso propio";
     if (item.source === "creditTransactions") return item.transactionType === "disbursement"
-      ? "Desembolso de crédito"
+      ? (item.direction === "income" ? "Préstamo recibido" : "Préstamo entregado")
       : item.direction === "income" ? "Pago recibido de crédito" : "Pago de crédito";
     return "Gasto";
   };
@@ -209,7 +209,7 @@ async function exportarExtractoPDF() {
     { label: "GASTOS ORDINARIOS", value: money(month.ordinaryExpenses), color: [170, 78, 53] },
     { label: "INTERESES + CARGOS", value: money(month.interestPaid + month.debtFeesPaid), color: [170, 78, 53] },
     { label: "CAPITAL PAGADO", value: money(month.debtPrincipalPaid), color: muted },
-    { label: "RESULTADO ECONOMICO", value: money(month.economicResult), color: blue }
+    { label: month.economicResultComplete ? "RESULTADO ECONOMICO" : "RESULTADO PARCIAL", value: money(month.economicResult), color: blue }
   ];
   cards.forEach((card, i) => {
     const x = 15 + i * (cardW + gap);
@@ -232,15 +232,23 @@ async function exportarExtractoPDF() {
   doc.setTextColor(...muted);
   const countY = cardY + cardH + 7;
   doc.text("Movimientos incluidos: " + month.rows.length, 15, countY);
-  doc.text("Valores expresados en pesos colombianos (COP)", pageWidth - 15, countY, { align: "right" });
+  doc.text("Flujo de caja: " + money(month.cashFlowChange) + (month.cashFlowComplete ? "" : " · PARCIAL"), pageWidth - 15, countY, { align: "right" });
   if (month.financingInflows > 0) {
     doc.setFontSize(7);
     doc.text("Préstamos recibidos (financiación, no ingreso propio): " + money(month.financingInflows), 15, countY + 4.5);
   }
   doc.setFontSize(7);
   doc.text("El capital pagado afecta el flujo de caja, no el resultado. Las compras con tarjeta son gasto, pero no salida de efectivo hasta su pago.", 15, countY + (month.financingInflows > 0 ? 8 : 4.5));
+  const incompleteNotes = month.completenessNotes || [];
+  const hasIncompleteData = incompleteNotes.length > 0 || month.cashFlowComplete === false;
+  if (hasIncompleteData) {
+    doc.setTextColor(170, 78, 53);
+    const note = incompleteNotes.join(" ") || "No se pudieron verificar todos los movimientos del período.";
+    const noteLines = doc.splitTextToSize(note, pageWidth - 30).slice(0, 2);
+    doc.text(noteLines, 15, countY + (month.financingInflows > 0 ? 13 : 9));
+  }
 
-  const tableStartY = countY + (month.financingInflows > 0 ? 13 : 9);
+  const tableStartY = countY + (month.financingInflows > 0 ? 13 : 9) + (hasIncompleteData ? 9 : 0);
   doc.autoTable({
     startY: tableStartY,
     head: [["Fecha", "Categoría", "Descripción", "Tipo", "Monto"]],
@@ -308,16 +316,15 @@ A.exportPdf = async () => {
 A.reporte = () => {
   const key = S.viewM || mk(), month = Finance.month(S, key);
   const categories = month.expenses.reduce((map, e) => { map[e.cat] = (map[e.cat] || 0) + e.amount; return map; }, {});
-  const payments = S.payments.filter(p => p.date.startsWith(key));
-  const interest = payments.reduce((s, p) => s + Finance.parts(p).interest, 0);
-  const capital = payments.reduce((s, p) => s + Finance.parts(p).capital, 0);
-  const fees = payments.reduce((s, p) => s + Finance.parts(p).fees, 0);
+  const capital = month.debtPrincipalPaid;
+  const interest = month.embeddedInterestPaid;
+  const fees = month.debtFeesPaid;
   const row = (title, value) => `<div class="report-row"><span>${esc(title)}</span><strong>${cop(value)}</strong></div>`;
   const f = $('f');
   f.onclick = null; f.oninput = null; f.onsubmit = e => e.preventDefault();
   f.classList.remove("settings-panel", "help-panel", "category-panel");
   f.classList.add("report-panel");
-  f.innerHTML = `<header class="report-head"><h2>Reporte de ${esc(mLabel(key))}</h2><button type="button" id="x" class="settings-close" aria-label="Cerrar reporte">×</button></header>${row('Ingresos propios', month.ownIncome)}${row('Préstamos recibidos (financiación)', month.financingInflows)}${row('Gastos ordinarios', month.ordinaryExpenses)}${row('Intereses y cargos pagados', month.interestPaid + month.debtFeesPaid)}${row('Resultado económico', month.economicResult)}${row('Salidas totales de dinero', month.cashOutflow)}${row('Abonos a capital (no son gasto)', month.debtPrincipalPaid)}${row('Cambio del flujo de caja', month.cashFlowChange)}<h3>Salidas por categoría</h3>${Object.entries(categories).sort((a, b) => b[1] - a[1]).map(([c, v]) => row(c, v)).join('') || '<p>Sin salidas registradas.</p>'}<h3>Detalle de pagos de deudas y créditos</h3>${row('Capital que redujo tus deudas', capital)}${row('Capital prestado a terceros (no gasto)', month.creditPrincipalLent || 0)}${row('Capital recuperado de préstamos (no ingreso)', month.creditPrincipalRecovered || 0)}${row('Intereses pagados', interest)}${row('Otros cargos', fees)}<p class="field-help">Los intereses y cargos se incluyen en el resultado económico. El capital reduce la deuda y el efectivo, pero no es un gasto de consumo. Los pagos antiguos sin desglose conservan su clasificación compatible.</p>`;
+  f.innerHTML = `<header class="report-head"><h2>Reporte de ${esc(mLabel(key))}</h2><button type="button" id="x" class="settings-close" aria-label="Cerrar reporte">×</button></header>${row('Ingresos propios', month.ownIncome)}${row('Préstamos recibidos (financiación)', month.financingInflows)}${row('Gastos ordinarios', month.ordinaryExpenses)}${row('Intereses y cargos pagados', month.interestPaid + month.debtFeesPaid)}${row(month.economicResultComplete ? 'Resultado económico' : 'Resultado económico (parcial)', month.economicResult)}${row('Salidas totales de dinero', month.cashOutflow)}${row('Abonos a capital (no son gasto)', month.debtPrincipalPaid)}${row('Reducción de saldo consolidado (no equivale a capital)', month.consolidatedBalanceReduction || 0)}${row('Reducción conocida en pagos sin desglose', month.unclassifiedBalanceReduction || 0)}${row(`Pagos sin desglose confirmado (${month.unclassifiedPaymentCount || 0})`, month.unclassifiedPaymentAmount || 0)}${row(month.cashFlowComplete ? 'Cambio del flujo de caja' : 'Cambio del flujo de caja (parcial)', month.cashFlowChange)}${month.completenessNotes?.length ? `<p class="notice">${month.completenessNotes.map(esc).join(' ')}</p>` : ''}<h3>Salidas por categoría</h3>${Object.entries(categories).sort((a, b) => b[1] - a[1]).map(([c, v]) => row(c, v)).join('') || '<p>Sin salidas registradas.</p>'}<h3>Detalle de pagos de deudas y créditos</h3>${row('Capital que redujo tus deudas', capital)}${row('Reducción de saldo consolidado', month.consolidatedBalanceReduction || 0)}${row('Capital prestado a terceros (no gasto)', month.creditPrincipalLent || 0)}${row('Capital recuperado de préstamos (no ingreso)', month.creditPrincipalRecovered || 0)}${row('Intereses incluidos en pagos de deuda y crédito', interest)}${row('Intereses registrados como gasto independiente', month.standaloneInterestPaid || 0)}${row('Otros cargos', fees)}<p class="field-help">Los intereses y cargos afectan el resultado económico. El capital reduce la deuda y el efectivo, pero no es un gasto de consumo; por eso no aparece en las categorías de gastos. Los pagos sin desglose confirmado se muestran aparte y no se atribuyen automáticamente a capital ni a intereses.${month.unclassifiedPaymentCount ? ' El resultado económico es parcial hasta clasificar esos pagos.' : ''}${month.cashFlowComplete === false ? ' El flujo de caja y el presupuesto también son parciales porque no se pudieron verificar todos los movimientos de créditos.' : ''}</p>`;
 
   openModal(); $('x').onclick = () => closeForm(true);
 };
@@ -333,6 +340,22 @@ A.exportDebtPdf = async () => {
     const payments = [...S.payments].sort((a, b) =>
       a.date.localeCompare(b.date) || String(a.id).localeCompare(String(b.id))
     );
+    const creditContracts = (S.creditContracts || []).filter(credit => credit.direction === "payable");
+    const payableCreditIds = new Set(creditContracts.map(credit => credit.id));
+    const creditPayments = (S.creditTransactions || []).filter(transaction =>
+      transaction.transactionType === "payment" && transaction.cashDirection === "outflow" && !transaction.isVoided && payableCreditIds.has(transaction.creditId)
+    );
+    const creditPaidPrincipal = creditPayments.reduce((sum, transaction) => sum + Number(transaction.principalAmount || 0), 0);
+    const creditInterestPaid = creditPayments.reduce((sum, transaction) => sum + Number(transaction.interestAmount || 0), 0);
+    const creditFeesPaid = creditPayments.reduce((sum, transaction) => sum + Number(transaction.feesAmount || 0), 0);
+    const creditBalanceFor = credit => Math.max(0, Number(credit.principal || 0) -
+      creditPayments.filter(transaction => transaction.creditId === credit.id)
+        .reduce((sum, transaction) => sum + Number(transaction.principalAmount || 0), 0));
+    const creditDataVerified = S.creditReady === true && !S.creditError && !S.creditIntegrityError;
+    const legacyPaymentsVerified = payments.every(payment => Finance.parts(payment).allocationKnown) &&
+      debts.every(debt => !debt.balanceProvisional);
+    const debtDataVerified = creditDataVerified && legacyPaymentsVerified;
+    const creditName = id => S.creditContracts?.find(credit => credit.id === id)?.name || "Crédito archivado";
     const doc = new JsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
     const width = doc.internal.pageSize.getWidth();
     const ink = [30, 41, 59], blue = [30, 58, 138], muted = [100, 116, 139];
@@ -345,23 +368,35 @@ A.exportDebtPdf = async () => {
     doc.setFontSize(20);
     doc.text("NUCLEO FINANZAS", 14, 17);
     doc.setFontSize(13);
-    doc.text("Informe general de deudas", 14, 26);
+    doc.text(debtDataVerified ? "Informe general de deudas" : "Informe general de deudas · PARCIAL", 14, 26);
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8);
     doc.setTextColor(...muted);
     doc.text("Generado: " + generated, width - 14, 17, { align: "right" });
 
-    const totalInitial = debts.reduce((sum, debt) => sum + Number(debt.initialAmount || 0), 0);
-    const totalCapitalPaid = debts.reduce((sum, debt) => sum + debt.cap, 0);
-    const totalBalance = debts.reduce((sum, debt) => sum + debt.bal, 0);
-    const totalInterest = payments.reduce((sum, payment) => sum + Finance.parts(payment).interest, 0);
-    const totalFees = payments.reduce((sum, payment) => sum + Finance.parts(payment).fees, 0);
+    const linkedLegacyIds = Finance.linkedLegacyDebtIds(S);
+    const totalInitial = (S.debts || []).reduce((sum, debt) => sum + Number(debt.initialAmount || 0), 0) +
+      creditContracts.filter(credit => !linkedLegacyIds.has(credit.sourceLegacyDebtId))
+        .reduce((sum, credit) => sum + Number(credit.principal || 0), 0);
+    const totalCapitalPaid = payments.reduce((sum, payment) => sum + Finance.parts(payment).capital, 0) + creditPaidPrincipal;
+    const totalBalance = debts.reduce((sum, debt) => sum + debt.bal, 0) +
+      creditContracts.reduce((sum, credit) => sum + creditBalanceFor(credit), 0);
+    const totalInterest = payments.reduce((sum, payment) => sum + Finance.parts(payment).interest, 0) + creditInterestPaid;
+    const totalFees = payments.reduce((sum, payment) => sum + Finance.parts(payment).fees, 0) + creditFeesPaid;
+    const totalBalanceReduction = payments.reduce((sum, payment) => sum + Finance.parts(payment).balanceReduction, 0) + creditPaidPrincipal;
+    const unclassifiedPayments = payments.filter(payment => !Finance.parts(payment).allocationKnown);
+    const unclassifiedPaymentAmount = unclassifiedPayments.reduce((sum, payment) => {
+      const split = Finance.parts(payment);
+      return sum + Math.max(0, Number(payment.amount || 0) - (split.balanceReductionKnown ? split.balanceReduction : 0));
+    }, 0);
     const summary = [
-      ["Capital inicial", money(totalInitial)],
+      ["Saldo inicial", money(totalInitial)],
       ["Capital abonado", money(totalCapitalPaid)],
+      ["Reducción de saldo", money(totalBalanceReduction)],
       ["Saldo pendiente", money(totalBalance)],
-      ["Intereses pagados", money(totalInterest)],
-      ["Otros cargos", money(totalFees)]
+      ["Intereses", money(totalInterest)],
+      ["Otros cargos", money(totalFees)],
+      [`Sin desglose (${unclassifiedPayments.length})`, money(unclassifiedPaymentAmount)]
     ];
     let x = 14;
     const cardWidth = (width - 28 - 16) / summary.length;
@@ -380,15 +415,47 @@ A.exportDebtPdf = async () => {
       x += cardWidth + 4;
     });
 
-    doc.autoTable({
-      startY: 56,
-      head: [["Deuda", "Capital inicial", "Capital abonado", "Saldo actual", "Tasa / interés fijo", "Pagos"]],
-      body: debts.map(debt => [
-        debt.name, money(debt.initialAmount), money(debt.cap), money(debt.bal),
-        debt.interestMode === "percentage"
-          ? (String(debt.interestRate || 0) + "% " + (debt.interestPeriod === "annual" ? "anual" : "mensual"))
-          : money(debt.monthlyInterest), String(payments.filter(payment => payment.debtId === debt.id).length)
+    const debtRows = [
+      ...(S.debts || []).filter(debt => linkedLegacyIds.has(debt.id)).map(debt => [
+        debt.name + " · historial migrado",
+        money(debt.initialAmount),
+        money(payments.filter(payment => payment.debtId === debt.id)
+          .reduce((sum, payment) => sum + Finance.parts(payment).capital, 0)),
+        "Trasladada al crédito actual",
+        "Historial anterior",
+        String(payments.filter(payment => payment.debtId === debt.id).length)
       ]),
+      ...debts.map(debt => [
+        debt.name, money(debt.initialAmount), money(debt.cap), money(debt.bal),
+        debt.interestStatus === "frozen" ? "Congelado · sin nuevos intereses"
+          : debt.interestStatus === "none" ? "No genera intereses"
+          : debt.interestEstimateKnown === false ? "Por confirmar · no estimable"
+          : debt.interestMode === "percentage"
+            ? (String(debt.interestRate || 0) + "% " + (debt.interestPeriod === "annual" ? "anual" : "mensual"))
+            : money(debt.monthlyInterest), String(payments.filter(payment => payment.debtId === debt.id).length)
+      ]),
+      ...creditContracts.map(credit => [
+        credit.name, money(credit.principal),
+        money(creditPayments.filter(payment => payment.creditId === credit.id)
+          .reduce((sum, payment) => sum + Number(payment.principalAmount || 0), 0)),
+        money(creditBalanceFor(credit)),
+        "Crédito relacional · " + String(credit.interestMode || "condiciones registradas"),
+        String(creditPayments.filter(payment => payment.creditId === credit.id).length)
+      ]),
+    ];
+    if (!debtDataVerified) {
+      const reasons = [];
+      if (!creditDataVerified) reasons.push("No se pudieron verificar los datos del módulo de créditos.");
+      if (!legacyPaymentsVerified) reasons.push("Hay pagos o saldos tradicionales sin desglose confirmado.");
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(8);
+      doc.setTextColor(170, 78, 53);
+      doc.text("PARCIAL: " + reasons.join(" "), 14, 56);
+    }
+    doc.autoTable({
+      startY: debtDataVerified ? 62 : 66,
+      head: [["Deuda", "Saldo inicial", "Capital abonado confirmado", "Saldo actual", "Condición de interés", "Pagos"]],
+      body: debtRows.length ? debtRows : [["—", "—", "—", "—", "Sin deudas registradas", "0"]],
       theme: "grid",
       styles: { font: "helvetica", fontSize: 8, textColor: ink, cellPadding: 3, overflow: "linebreak" },
       headStyles: { fillColor: blue, textColor: [255, 255, 255] },
@@ -401,17 +468,28 @@ A.exportDebtPdf = async () => {
     doc.setFontSize(12);
     doc.setTextColor(...blue);
     doc.text("Historial de pagos", 14, nextY);
+    const historyRows = [
+      ...payments.map(payment => {
+        const parts = Finance.parts(payment);
+        const note = parts.allocationKnown
+          ? (payment.note || "—")
+          : "SIN DESGLOSE" + (parts.balanceReductionKnown ? " · reducción conocida" : " · reducción por confirmar") + " · " + (payment.note || "Sin nota");
+        return [payment.date, debtName(payment.debtId), money(parts.capital), money(parts.balanceReduction), money(parts.interest), money(parts.fees), money(payment.amount), note];
+      }),
+      ...creditPayments.map(payment => [
+        payment.date, creditName(payment.creditId), money(payment.principalAmount),
+        money(payment.principalAmount), money(payment.interestAmount), money(payment.feesAmount),
+        money(payment.amount), "Crédito relacional"
+      ]),
+    ].sort((a, b) => a[0].localeCompare(b[0]));
     doc.autoTable({
       startY: nextY + 4,
-      head: [["Fecha", "Deuda", "Capital", "Intereses", "Otros cargos", "Total pagado", "Nota"]],
-      body: payments.length ? payments.map(payment => {
-        const parts = Finance.parts(payment);
-        return [payment.date, debtName(payment.debtId), money(parts.capital), money(parts.interest), money(parts.fees), money(payment.amount), payment.note || "—"];
-      }) : [["—", "Sin pagos registrados", "—", "—", "—", "—", "—"]],
+      head: [["Fecha", "Deuda", "Capital", "Saldo reducido", "Intereses", "Cargos", "Total pagado", "Nota"]],
+      body: historyRows.length ? historyRows : [["—", "Sin pagos registrados", "—", "—", "—", "—", "—", "—"]],
       theme: "grid",
-      styles: { font: "helvetica", fontSize: 7, textColor: ink, cellPadding: 2.5, overflow: "linebreak" },
+      styles: { font: "helvetica", fontSize: 6.5, textColor: ink, cellPadding: 2, overflow: "linebreak" },
       headStyles: { fillColor: blue, textColor: [255, 255, 255] },
-      columnStyles: { 0: { cellWidth: 23 }, 1: { cellWidth: 48 }, 2: { halign: "right" }, 3: { halign: "right" }, 4: { halign: "right" }, 5: { halign: "right" }, 6: { cellWidth: 65 } },
+      columnStyles: { 0: { cellWidth: 21 }, 1: { cellWidth: 43 }, 2: { halign: "right" }, 3: { halign: "right" }, 4: { halign: "right" }, 5: { halign: "right" }, 6: { halign: "right" }, 7: { cellWidth: 58 } },
       didDrawPage: () => {
         const page = doc.internal.getNumberOfPages();
         doc.setFont("helvetica", "normal");

@@ -48,6 +48,7 @@ globalThis.CreditModule = (() => {
       feePerInstallment: Number(row.fee_per_installment),
       singleInterestMode: row.single_interest_mode,
       originatedCash: row.originated_cash,
+      sourceLegacyDebtId: row.source_legacy_debt_id || null,
       status: row.status,
       scheduleVersion: Number(row.schedule_version),
     }));
@@ -76,6 +77,9 @@ globalThis.CreditModule = (() => {
       cashDirection: row.cash_direction,
       allocationMode: row.allocation_mode,
       isAdvance: row.is_advance,
+      isVoided: row.is_voided === true,
+      voidedAt: row.voided_at || null,
+      voidReason: row.void_reason || null,
     }));
     const allocations = data.allocations.map(row => ({
       id: row.id,
@@ -93,6 +97,9 @@ globalThis.CreditModule = (() => {
     S.creditAllocations = allocations;
     S.creditReady = true;
     S.creditError = "";
+    const reconciliation = summary(typeof mk === "function" ? mk() : today().slice(0, 7));
+    S.creditReconciliationIssues = reconciliation.reconciliationIssues;
+    S.creditIntegrityError = reconciliation.reconciliationIssues.join(" ");
     return { contracts, installments, transactions, allocations };
   }
 
@@ -203,9 +210,24 @@ globalThis.CreditModule = (() => {
     node.classList.toggle("bad", bad);
   }
 
-  function openCreate() {
+  function legacyMigrationEligibility(debt, computed) {
+    if (!debt || !computed) return { eligible: false, reason: "No encontramos el saldo calculado de esta deuda." };
+    if (debt.kind && debt.kind !== "loan") return { eligible: false, reason: "Solo se trasladan préstamos tradicionales, no tarjetas ni otras obligaciones." };
+    if (debt.balanceType !== "principal_only") return { eligible: false, reason: "Solo se pueden trasladar deudas cuyo saldo pendiente esté confirmado como capital. Los saldos consolidados o desconocidos requieren un modelo distinto." };
+    if (computed.balanceProvisional || Number(computed.unclassifiedPaymentCount || 0) > 0) return { eligible: false, reason: "Hay pagos históricos sin desglose o un saldo provisional. Primero debe conciliarse el historial." };
+    if (debt.interestStatus !== "none" || Number(debt.monthlyInterest || 0) > 0 || Number(debt.interestRate || 0) > 0)
+      return { eligible: false, reason: "Este traslado solo admite préstamos sin intereses ni cargos periódicos. Las deudas con intereses requieren otro modelo de cronograma." };
+    if (!computed.act || Number(computed.bal) <= 0) return { eligible: false, reason: "La deuda no tiene un saldo pendiente para trasladar." };
+    return { eligible: true, balance: Number(computed.bal) };
+  }
+
+  function openCreate(legacyDebtId = null) {
     const idempotency = {};
     const creditId = crypto.randomUUID();
+    const migrationDebt = legacyDebtId ? (S.debts || []).find(row => row.id === legacyDebtId) : null;
+    const migrationCalc = migrationDebt && typeof calc === "function" ? calc().find(row => row.id === legacyDebtId) : null;
+    const migrationCheck = legacyDebtId ? legacyMigrationEligibility(migrationDebt, migrationCalc) : { eligible: true };
+    if (legacyDebtId && !migrationCheck.eligible) throw Error(migrationCheck.reason);
     const formNode = $("f");
     formNode.classList.remove("settings-panel", "help-panel", "category-panel", "report-panel");
     formNode.classList.add("credit-form");
@@ -215,17 +237,17 @@ globalThis.CreditModule = (() => {
     formNode.onsubmit = null;
     returnFocus = document.activeElement;
     formNode.innerHTML = `
-      <div class="form-header"><div><span class="settings-kicker">NUEVO COMPROMISO</span><h2>Crear crédito</h2></div><button type="button" class="form-close" data-credit-close aria-label="Cerrar formulario">×</button></div>
+      <div class="form-header"><div><span class="settings-kicker">${migrationDebt ? 'TRASLADO CONTROLADO' : 'NUEVO COMPROMISO'}</span><h2>${migrationDebt ? 'Trasladar deuda existente' : 'Crear crédito'}</h2></div><button type="button" class="form-close" data-credit-close aria-label="Cerrar formulario">×</button></div>
       <div class="credit-form-scroll">
         <label for="credit-direction">Tipo de crédito</label>
-        <select id="credit-direction" name="direction"><option value="payable">Por pagar · recibo dinero y lo devolveré</option><option value="receivable">Por cobrar · presto dinero y me lo devolverán</option></select>
-        <label for="credit-name">Nombre o contraparte</label><input id="credit-name" name="name" type="text" maxlength="120" required placeholder="Ej. Crédito vehículo">
-        <label for="credit-principal">Capital (COP)</label><input id="credit-principal" name="principal" inputmode="numeric" required placeholder="Ej. 5.000.000">
+        ${migrationDebt ? '<input type="hidden" name="direction" value="payable"><p class="field-help">Traslado de una deuda existente · no se registra un nuevo desembolso.</p>' : '<select id="credit-direction" name="direction"><option value="payable">Por pagar · recibo dinero y lo devolveré</option><option value="receivable">Por cobrar · presto dinero y me lo devolverán</option></select><p class="field-help">Este formulario registra una operación nueva y crea su movimiento de desembolso en caja. No lo uses para volver a registrar una deuda que ya aparece en “Deudas”: ese traslado requiere un proceso separado para conservar el historial y evitar duplicados.</p>'}
+        <label for="credit-name">Nombre o contraparte</label><input id="credit-name" name="name" type="text" maxlength="120" required value="${migrationDebt ? esc(migrationDebt.name || '') : ''}" placeholder="Ej. Crédito vehículo">
+        <label for="credit-principal">${migrationDebt ? 'Saldo de capital pendiente confirmado (COP)' : 'Capital (COP)'}</label><input id="credit-principal" name="principal" inputmode="numeric" required ${migrationDebt ? `readonly value="${migrationCheck.balance}"` : 'placeholder="Ej. 5.000.000"'}>
         <label for="credit-mode">Modalidad de interés</label>
         <select id="credit-mode" name="mode">${Object.entries(MODES).map(([key, mode]) => `<option value="${key}">${mode.label}</option>`).join("")}</select>
         <p id="credit-mode-help" class="field-help">${MODES.balance.description}</p>
         <div id="credit-frequency-wrap"><label for="credit-frequency">Periodicidad</label><select id="credit-frequency" name="frequency"><option value="monthly">Mensual</option><option value="biweekly">Cada 15 días</option><option value="weekly">Semanal</option></select></div>
-        <label for="credit-start">Fecha de entrega del dinero</label><input id="credit-start" name="start_date" type="date" value="${today()}" required>
+        <label for="credit-start">${migrationDebt ? 'Fecha de traslado' : 'Fecha de entrega del dinero'}</label><input id="credit-start" name="start_date" type="date" value="${today()}" required>
         <label for="credit-first-due">Primer vencimiento</label><input id="credit-first-due" name="first_due_date" type="date" required>
         <div id="credit-count-wrap"><label for="credit-count">Número de cuotas</label><input id="credit-count" name="installment_count" type="number" min="1" max="600" value="12" required></div>
         <details class="credit-advanced"><summary>Opciones de interés y cargos</summary>
@@ -235,15 +257,20 @@ globalThis.CreditModule = (() => {
           <div id="credit-single-mode-wrap" hidden><label for="credit-single-mode">Cálculo para el pago único</label><select id="credit-single-mode" name="single_interest_mode"><option value="simple">Interés simple</option><option value="compound">Interés compuesto</option></select></div>
           <label for="credit-fees">Cargos por cuota (COP, opcional)</label><input id="credit-fees" name="fee_per_installment" inputmode="numeric" value="0">
         </details>
+        ${migrationDebt ? '<label class="credit-migration-confirm"><input type="checkbox" name="confirm_balance" required> Confirmo que el saldo pendiente corresponde a capital real, que las condiciones de intereses están verificadas y que este nuevo cronograma refleja lo acordado con el acreedor.</label><p class="notice">El historial anterior se conserva sin modificaciones. Los pagos nuevos se registrarán únicamente en el crédito trasladado. No se generará ingreso ni desembolso en caja.</p>' : ''}
         <section class="credit-preview" aria-live="polite"><h3>Vista previa</h3><div id="credit-preview-content"><p>Completa las condiciones para calcular las cuotas.</p></div></section>
         <p id="credit-form-message" class="bad" role="alert"></p>
       </div>
-      <div class="form-actions"><button type="button" data-credit-close>Cancelar</button><button type="submit" class="p" id="credit-save">Crear crédito</button></div>`;
+      <div class="form-actions"><button type="button" data-credit-close>Cancelar</button><button type="submit" class="p" id="credit-save">${migrationDebt ? 'Trasladar deuda' : 'Crear crédito'}</button></div>`;
     openModal();
     formNode.querySelectorAll("[data-credit-close]").forEach(button => button.onclick = closeForm);
     const preview = () => {
       const mode = $("credit-mode").value;
       $("credit-mode-help").textContent = MODES[mode].description;
+      if (migrationDebt && migrationDebt.interestStatus === "none") {
+        $("credit-rate").value = "0";
+        $("credit-rate").disabled = true;
+      }
       $("credit-frequency-wrap").hidden = mode === "single_due";
       $("credit-count-wrap").hidden = mode === "single_due";
       $("credit-rate-wrap").hidden = mode === "fixed_period";
@@ -299,21 +326,61 @@ globalThis.CreditModule = (() => {
             single_interest_mode: contract.singleInterestMode,
           },
           schedule: schedulePayload(rows),
-          recordDisbursement: true,
+          recordDisbursement: !migrationDebt,
         };
+        if (migrationDebt) {
+          if (!values.confirm_balance) throw Error("Debes confirmar el saldo y las condiciones antes de trasladar la deuda.");
+          payload.credit.source_legacy_debt_id = migrationDebt.id;
+        }
         payload.idempotencyKey = idempotencyFor(idempotency, payload);
-        await S.db.credits.create(payload);
-        await load();
+        if (migrationDebt) {
+          await S.db.credits.migrateLegacyDebt({ legacyDebtId: migrationDebt.id, ...payload });
+          await S.db.refresh();
+          await load();
+        } else {
+          await S.db.credits.create(payload);
+          await load();
+        }
         closeForm(true);
-        toast("Crédito creado y cronograma guardado");
+        toast(migrationDebt ? "Deuda trasladada; el historial anterior se conservó." : "Crédito creado y cronograma guardado");
         render();
       } catch (error) {
         setFormStatus(error.message || "No se pudo guardar el crédito.", true);
       } finally {
-        if ($("credit-save")) { $("credit-save").disabled = false; $("credit-save").textContent = "Crear crédito"; }
+        if ($("credit-save")) { $("credit-save").disabled = false; $("credit-save").textContent = migrationDebt ? "Trasladar deuda" : "Crear crédito"; }
       }
     };
     preview();
+  }
+
+  function openMigration() {
+    const calculated = typeof calc === "function" ? calc() : [];
+    const candidates = (S.debts || []).map(debt => ({
+      debt, check: legacyMigrationEligibility(debt, calculated.find(row => row.id === debt.id))
+    })).filter(item => item.check.eligible);
+    const formNode = $("f");
+    formNode.classList.remove("settings-panel", "help-panel", "category-panel", "report-panel");
+    formNode.classList.add("credit-form");
+    formNode.dataset.dirty = "0";
+    formNode.onclick = null; formNode.oninput = null; formNode.onsubmit = null;
+    returnFocus = document.activeElement;
+    formNode.innerHTML = `
+      <div class="form-header"><div><span class="settings-kicker">INTEGRIDAD FINANCIERA</span><h2>Trasladar deuda existente</h2></div><button type="button" class="form-close" data-migration-close aria-label="Cerrar formulario">×</button></div>
+      <div class="credit-form-scroll">
+        <p>Este proceso conserva los pagos históricos, evita duplicar la obligación y no registra un ingreso nuevo en caja. Solo se habilitan deudas con saldo de capital conciliado y condiciones compatibles.</p>
+        ${candidates.length ? `<label for="legacy-debt-select">Deuda que deseas trasladar</label><select id="legacy-debt-select">${candidates.map(({debt,check}) => `<option value="${esc(debt.id)}">${esc(debt.name || 'Deuda sin nombre')} · ${cop(check.balance)}</option>`).join('')}</select>` : '<p class="notice">No hay deudas que cumplan las condiciones para un traslado seguro. Primero concilia los pagos históricos y confirma que el saldo sea solo capital, no consolidado ni desconocido.</p>'}
+        <p class="field-help">Las tarjetas rotativas, los saldos consolidados, los pagos sin desglose y las condiciones de interés desconocidas permanecen en el módulo tradicional hasta contar con un modelo compatible.</p>
+        <p id="migration-message" role="alert"></p>
+      </div>
+      <div class="form-actions"><button type="button" data-migration-close>Cancelar</button>${candidates.length ? '<button type="button" class="p" id="migration-continue">Continuar</button>' : ''}</div>`;
+    openModal();
+    formNode.querySelectorAll("[data-migration-close]").forEach(button => button.onclick = closeForm);
+    const next = $("migration-continue");
+    if (next) next.onclick = () => {
+      const id = $("legacy-debt-select").value;
+      closeForm(true);
+      openCreate(id);
+    };
   }
 
   function contractSchedule(creditId) {
@@ -428,6 +495,7 @@ globalThis.CreditModule = (() => {
           <p class="field-help">El abono se aplica al capital. El cronograma futuro se recalcula; las cuotas con pagos ya asignados conservan su trazabilidad.</p>
         </details>
         <section class="credit-preview" aria-live="polite"><h3>Aplicación del pago</h3><div id="credit-payment-preview"><p>Ingresa el valor para revisar su aplicación.</p></div></section>
+        <p class="field-help">El pago queda como movimiento protegido y no se puede editar ni eliminar desde aquí. Verifica fecha, monto y distribución antes de guardarlo.</p>
         <p id="credit-form-message" class="bad" role="alert"></p>
       </div>
       <div class="form-actions"><button type="button" data-credit-close>Cancelar</button><button type="submit" class="p" id="credit-save">Guardar pago</button></div>`;
@@ -520,11 +588,152 @@ globalThis.CreditModule = (() => {
     updatePreview();
   }
 
+  function openReversePayment(transactionId) {
+    const transaction = S.creditTransactions.find(row => row.id === transactionId);
+    if (!transaction || transaction.transactionType !== "payment") throw Error("No encontramos ese pago.");
+    if (transaction.isVoided) throw Error("Este pago ya fue anulado.");
+    if (typeof checkOpen === "function") checkOpen(transaction.date);
+    const credit = S.creditContracts.find(row => row.id === transaction.creditId);
+    if (!credit) throw Error("No encontramos el crédito asociado al pago.");
+    const formNode = $("f");
+    formNode.classList.remove("settings-panel", "help-panel", "category-panel", "report-panel");
+    formNode.classList.add("credit-form");
+    formNode.dataset.dirty = "0";
+    formNode.onclick = null; formNode.oninput = null; formNode.onsubmit = null;
+    returnFocus = document.activeElement;
+    formNode.innerHTML = `
+      <div class="form-header"><div><span class="settings-kicker">CONTROL DE MOVIMIENTOS</span><h2>Anular pago registrado</h2></div><button type="button" class="form-close" data-reverse-close aria-label="Cerrar formulario">×</button></div>
+      <div class="credit-form-scroll">
+        <p>Vas a revertir un pago de <strong>${cop(transaction.amount)}</strong> del crédito <strong>${esc(credit.name)}</strong>, registrado el ${esc(shortDate(transaction.date))}.</p>
+        <p class="notice">La anulación no borra el registro original: conserva el motivo, revierte sus asignaciones y recalcula el saldo y el flujo de caja. Esta acción no se puede deshacer desde el formulario.</p>
+        <label for="credit-reverse-reason">Motivo de la anulación</label><textarea id="credit-reverse-reason" name="reason" rows="3" maxlength="500" required placeholder="Explica por qué debe revertirse este pago"></textarea>
+        <p id="credit-form-message" class="bad" role="alert"></p>
+      </div>
+      <div class="form-actions"><button type="button" data-reverse-close>Cancelar</button><button type="submit" class="p" id="credit-save">Confirmar anulación</button></div>`;
+    openModal();
+    formNode.querySelectorAll("[data-reverse-close]").forEach(button => button.onclick = closeForm);
+    formNode.onsubmit = async event => {
+      event.preventDefault();
+      const save = $("credit-save");
+      if (save.disabled) return;
+      save.disabled = true;
+      save.textContent = "Anulando…";
+      setFormStatus("");
+      try {
+        if (typeof checkOpen === "function") checkOpen(transaction.date);
+        const reason = String(new FormData(formNode).get("reason") || "").trim();
+        if (reason.length < 5) throw Error("Explica el motivo con al menos 5 caracteres.");
+        await S.db.credits.reversePayment({
+          transactionId,
+          reason,
+          idempotencyKey: crypto.randomUUID(),
+        });
+        await load();
+        closeForm(true);
+        toast("Pago anulado; el historial se conservó.");
+        render();
+      } catch (error) {
+        setFormStatus(error.message || "No se pudo anular el pago.", true);
+      } finally {
+        if ($("credit-save")) { $("credit-save").disabled = false; $("credit-save").textContent = "Confirmar anulación"; }
+      }
+    };
+  }
+
   function currentBalance(credit) {
     const paidPrincipal = S.creditTransactions
-      .filter(row => row.creditId === credit.id && row.transactionType === "payment")
+      .filter(row => row.creditId === credit.id && row.transactionType === "payment" && !row.isVoided)
       .reduce((sum, row) => sum + row.principalAmount, 0);
     return Math.max(0, credit.principal - paidPrincipal);
+  }
+
+  function legacyMigrationEligibility(debt, balance) {
+    const reject = reason => ({ eligible: false, reason });
+    if (!debt || !balance) return reject("No se pudo verificar la deuda tradicional.");
+    if (debt.linkedCreditId) return reject("Esta deuda ya está vinculada a un crédito.");
+    if (debt.kind !== "loan") return reject("Solo se pueden trasladar préstamos tradicionales, no tarjetas de crédito.");
+    if (debt.balanceType !== "principal_only") return reject("El saldo debe representar únicamente capital.");
+    if (debt.interestStatus !== "none" || Number(debt.interestRate || 0) > 0 || Number(debt.monthlyInterest || 0) > 0) {
+      return reject("La deuda debe tener intereses confirmados como inexistentes para trasladarla sin alterar su composición.");
+    }
+    if (balance.act !== true || !Number.isSafeInteger(Number(balance.bal)) || Number(balance.bal) <= 0) {
+      return reject("La deuda debe estar activa y tener un saldo positivo confirmado.");
+    }
+    if (balance.balanceProvisional || Number(balance.unclassifiedPaymentCount || 0) > 0) {
+      return reject("El saldo no está conciliado: hay pagos sin desglose o una composición pendiente de confirmar.");
+    }
+    return { eligible: true, reason: "Deuda tradicional conciliada y apta para traslado." };
+  }
+
+  function summary(monthKey) {
+    const contracts = S.creditContracts || [];
+    const active = contracts.filter(credit => credit.status === "active");
+    const payable = contracts.filter(credit => credit.direction === "payable");
+    const receivable = contracts.filter(credit => credit.direction === "receivable");
+    const payableBalance = payable.reduce((sum, credit) => sum + currentBalance(credit), 0);
+    const receivableBalance = receivable.reduce((sum, credit) => sum + currentBalance(credit), 0);
+    const reconciliationIssues = [];
+    if (globalThis.Finance?.validateLegacyCreditLinks) {
+      const legacyRecords = Object.fromEntries((S.debts || []).map(debt => [debt.id, debt]));
+      try {
+        Finance.validateLegacyCreditLinks(legacyRecords, contracts);
+      } catch (error) {
+        reconciliationIssues.push(error.message || "Los vínculos entre deudas y créditos no concilian.");
+      }
+    }
+    for (const credit of contracts) {
+      const schedule = (S.creditInstallments || []).filter(row =>
+        row.creditId === credit.id && row.isCurrent
+      );
+      const scheduleIds = new Set(schedule.map(row => row.id));
+      const paidPrincipal = (S.creditAllocations || [])
+        .filter(allocation => scheduleIds.has(allocation.installmentId))
+        .reduce((sum, allocation) => sum + Number(allocation.principal || 0), 0);
+      const scheduledPrincipal = schedule.reduce((sum, row) => sum + Number(row.principalDue || 0), 0);
+      const scheduleBalance = Math.max(0, scheduledPrincipal - paidPrincipal);
+      const transactionPrincipalPaid = (S.creditTransactions || [])
+        .filter(row => row.creditId === credit.id && row.transactionType === "payment" && !row.isVoided)
+        .reduce((sum, row) => sum + Number(row.principalAmount || 0), 0);
+      const rawLedgerBalance = Number(credit.principal || 0) - transactionPrincipalPaid;
+      const ledgerBalance = Math.max(0, rawLedgerBalance);
+      if (rawLedgerBalance < 0) {
+        reconciliationIssues.push(
+          `Los pagos de capital de “${credit.name || 'crédito'}” superan el capital original registrado.`
+        );
+      } else if (scheduleBalance !== ledgerBalance ||
+        (credit.status === "settled" && ledgerBalance !== 0) ||
+        (credit.status === "active" && ledgerBalance === 0)) {
+        reconciliationIssues.push(
+          `El saldo de capital de “${credit.name || 'crédito'}” no coincide con su cronograma actual.`
+        );
+      }
+    }
+    const payableDueThisMonth = (S.creditInstallments || [])
+      .filter(row => row.isCurrent && row.dueDate?.startsWith(monthKey))
+      .reduce((sum, row) => {
+        const contract = contracts.find(credit => credit.id === row.creditId);
+        if (!contract || contract.direction !== "payable" || contract.status !== "active") return sum;
+        const paid = (S.creditAllocations || []).filter(allocation => allocation.installmentId === row.id)
+          .reduce((total, allocation) => ({
+            principal: total.principal + Number(allocation.principal || 0),
+            interest: total.interest + Number(allocation.interest || 0),
+            fees: total.fees + Number(allocation.fees || 0),
+          }), { principal: 0, interest: 0, fees: 0 });
+        return sum +
+          Math.max(0, Number(row.principalDue || 0) - paid.principal) +
+          Math.max(0, Number(row.interestDue || 0) - paid.interest) +
+          Math.max(0, Number(row.feesDue || 0) - paid.fees);
+      }, 0);
+    return {
+      payableBalance,
+      receivableBalance,
+      payableDueThisMonth,
+      activePayableCount: active.filter(credit => credit.direction === "payable").length,
+      activeReceivableCount: active.filter(credit => credit.direction === "receivable").length,
+      reconciliationIssues,
+      reconciled: reconciliationIssues.length === 0,
+      verified: S.creditReady === true && !S.creditError && reconciliationIssues.length === 0,
+    };
   }
 
   function creditCard(credit) {
@@ -537,10 +746,16 @@ globalThis.CreditModule = (() => {
     const overdue = states.filter(item => item.state.status === "overdue").length;
     const oldSchedule = S.creditInstallments.filter(row => row.creditId === credit.id && !row.isCurrent).length;
     const displayed = states.length > 12 ? [...states.slice(0, 11), states.at(-1)] : states;
-    const totals = S.creditTransactions.filter(row => row.creditId === credit.id && row.transactionType === "payment");
+    const totals = S.creditTransactions.filter(row => row.creditId === credit.id && row.transactionType === "payment" && !row.isVoided);
+    const voidedTotals = S.creditTransactions.filter(row => row.creditId === credit.id && row.transactionType === "payment" && row.isVoided);
+    const paymentHistory = S.creditTransactions.filter(row => row.creditId === credit.id && row.transactionType === "payment")
+      .sort((a, b) => b.date.localeCompare(a.date));
+    const paymentHistoryHTML = paymentHistory.length ? `<details class="credit-schedule credit-payment-history"><summary>Historial de pagos (${paymentHistory.length})</summary><div class="credit-payment-history-list">${paymentHistory.map(payment => `
+      <div class="credit-payment-history-row"><div><strong>${esc(shortDate(payment.date))} · ${cop(payment.amount)}</strong><small>Capital ${cop(payment.principalAmount)} · intereses ${cop(payment.interestAmount)} · cargos ${cop(payment.feesAmount)}</small>${payment.isVoided ? `<small class="notice">Anulado: ${esc(payment.voidReason || "Sin motivo registrado")}</small>` : ""}</div>${payment.isVoided ? '<span class="tag">Anulado</span>' : `<button class="s" data-a="creditReverse" data-i="${esc(payment.id)}">Anular pago</button>`}</div>`).join("")}</div></details>` : "";
     return `<article class="panel-card credit-card">
       <div class="credit-card-head"><div><span class="credit-direction ${credit.direction}">${credit.direction === "payable" ? "Por pagar" : "Por cobrar"}</span><h3>${esc(credit.name)}</h3><p>${esc(MODES[credit.interestMode].label)} · ${esc(FREQUENCIES[credit.frequency])} · ${credit.installmentCount} ${credit.installmentCount === 1 ? "cuota" : "cuotas"}</p></div><div class="credit-balance"><small>Capital pendiente</small><strong>${cop(balance)}</strong></div></div>
-      <div class="credit-facts"><span>Capital inicial <strong>${cop(credit.principal)}</strong></span><span>${next ? `Próximo vencimiento <strong>${esc(shortDate(next.row.dueDate))} · ${cop(next.state.remainingAmount)}</strong>` : `<strong>Sin saldo de cuotas pendientes</strong>`}</span><span>Pagos registrados <strong>${totals.length}</strong></span>${overdue ? `<span class="credit-overdue">${overdue} cuota(s) vencida(s); no se agregan intereses de mora automáticamente</span>` : ""}</div>
+      <div class="credit-facts"><span>Capital inicial <strong>${cop(credit.principal)}</strong></span><span>${next ? `Próximo vencimiento <strong>${esc(shortDate(next.row.dueDate))} · ${cop(next.state.remainingAmount)}</strong>` : `<strong>Sin saldo de cuotas pendientes</strong>`}</span><span>Pagos registrados <strong>${totals.length}</strong></span>${voidedTotals.length ? `<span>Pagos anulados <strong>${voidedTotals.length}</strong></span>` : ""}${overdue ? `<span class="credit-overdue">${overdue} cuota(s) vencida(s); no se agregan intereses de mora automáticamente</span>` : ""}</div>
+      ${paymentHistoryHTML}
       <div class="credit-card-actions">${credit.status === "active" ? `<button class="p s" data-a="creditPayment" data-i="${esc(credit.id)}">Registrar pago</button>` : '<span class="tag g">Liquidado</span>'}<button class="s" type="button" data-credit-schedule="${esc(credit.id)}">Ver cuotas</button></div>
       <details class="credit-schedule" id="credit-schedule-${esc(credit.id)}"><summary>Cronograma y estado de cuotas</summary>
         ${oldSchedule ? `<p class="field-help">${oldSchedule} cuota(s) anterior(es) se conservan para el historial de recálculos.</p>` : ""}
@@ -555,18 +770,25 @@ globalThis.CreditModule = (() => {
     if (S.creditError) return `<section class="panel-card credit-unavailable"><h2>Créditos no disponibles</h2><p role="alert">${esc(S.creditError)}</p><button class="s" data-a="creditRefresh">Reintentar</button></section>`;
     const active = S.creditContracts.filter(row => row.status === "active");
     const settled = S.creditContracts.filter(row => row.status === "settled");
-    return `<section class="panel-card"><div class="panel-heading"><div><span class="eyebrow">CRÉDITOS</span><h2>Por pagar y por cobrar</h2><p>Capital separado de intereses. Cada operación registra un único movimiento real de caja.</p></div><div class="credit-heading-actions"><button class="s" data-a="creditRefresh">Actualizar</button><button class="p" data-a="creditCreate">+ Crear crédito</button></div></div>
+    const reconciliation = summary(today().slice(0, 7));
+    const integrityWarning = reconciliation.reconciliationIssues.length
+      ? `<p class="notice bad" role="alert">${reconciliation.reconciliationIssues.map(esc).join(" ")}</p>`
+      : "";
+    return `<section class="panel-card"><div class="panel-heading"><div><span class="eyebrow">CRÉDITOS</span><h2>Por pagar y por cobrar</h2><p>Capital separado de intereses. Cada operación registra un único movimiento real de caja.</p></div><div class="credit-heading-actions"><button class="s" data-a="creditRefresh">Actualizar</button><button class="s" data-a="creditMigrate">Trasladar deuda existente</button><button class="p" data-a="creditCreate">+ Crear crédito</button></div></div>
+      ${integrityWarning}
       <div class="credit-legend"><span>Interés recibido: ingreso financiero.</span><span>Interés pagado: gasto financiero.</span><span>Capital: solo cambia el saldo y el flujo de caja.</span></div>
       ${active.length ? active.map(creditCard).join("") : `<div class="empty-state"><h3>Aún no tienes créditos activos</h3><p>Crea un crédito por pagar o registra un préstamo que hayas entregado.</p></div>`}
       ${settled.length ? `<details class="panel-card credit-closed"><summary>Créditos liquidados (${settled.length})</summary>${settled.map(creditCard).join("")}</details>` : ""}
     </section>`;
   }
 
-  return Object.freeze({ load, normalizeData, openCreate, openPayment, html });
+  return Object.freeze({ load, normalizeData, openCreate, openPayment, legacyMigrationEligibility, summary, html });
 })();
 
 A.creditCreate = () => CreditModule.openCreate();
+A.creditMigrate = () => CreditModule.openMigration();
 A.creditPayment = id => CreditModule.openPayment(id);
+A.creditReverse = id => CreditModule.openReversePayment(id);
 A.creditRefresh = async () => {
   await CreditModule.load();
   render();

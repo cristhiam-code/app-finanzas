@@ -151,6 +151,27 @@ async function supaDb() {
     if (error) throwSupabaseError(error, "No se pudo crear el crédito.");
     return data;
   }
+  async function migrateLegacyDebt(payload) {
+    await sessionUser();
+    const { data, error } = await client.rpc("migrate_legacy_debt_to_credit", {
+      p_legacy_debt_id: payload.legacyDebtId,
+      p_credit: payload.credit,
+      p_schedule: payload.schedule,
+      p_idempotency_key: payload.idempotencyKey,
+    });
+    if (error) throwSupabaseError(error, "No se pudo trasladar la deuda existente.");
+    return data;
+  }
+  async function reverseCreditPayment(payload) {
+    await sessionUser();
+    const { data, error } = await client.rpc("reverse_credit_payment", {
+      p_transaction_id: payload.transactionId,
+      p_reason: payload.reason,
+      p_idempotency_key: payload.idempotencyKey,
+    });
+    if (error) throwSupabaseError(error, "No se pudo anular el pago del crédito.");
+    return data;
+  }
   async function recordCreditPayment(payload) {
     await sessionUser();
     const { data, error } = await client.rpc("record_credit_payment", {
@@ -218,8 +239,13 @@ async function supaDb() {
       if (Object.prototype.hasOwnProperty.call(incoming, "credits")) {
         const credits = incoming.credits;
         if (!credits || typeof credits !== "object" || Array.isArray(credits) ||
-            !["contracts", "installments", "transactions", "allocations"].every(key => Array.isArray(credits[key]))) {
+            !["contracts", "installments", "transactions", "allocations"].every(key => Array.isArray(credits[key])) ||
+            (credits.reversals !== undefined && !Array.isArray(credits.reversals)) ||
+            (credits.deletions !== undefined && !Array.isArray(credits.deletions))) {
           throw Error("La sección de créditos del respaldo está incompleta o no es válida.");
+        }
+        if (globalThis.Finance?.validateLegacyCreditLinks) {
+          Finance.validateLegacyCreditLinks(incoming.debts, credits.contracts);
         }
       }
       // No restaurar mientras existan operaciones offline: se volverían a aplicar
@@ -399,7 +425,9 @@ async function supaDb() {
     credits: {
       refresh: readCredits,
       create: createCredit,
+      migrateLegacyDebt,
       recordPayment: recordCreditPayment,
+      reversePayment: reverseCreditPayment,
     },
     async export() { return exportSnapshot(); },
     async import(text) {

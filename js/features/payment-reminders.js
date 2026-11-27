@@ -14,7 +14,10 @@ function dueList(ds) {
       }
       if (!dueDate) return null;
       const diff = Math.round((dueDate - today) / 86400000);
-      return { id: d.id, name: d.name, amount: d.intDue + d.cuDue, diff, dueDate };
+      const nextInstallmentCapital = Number.isFinite(Number(d.cuPerInstallment))
+        ? Number(d.cuPerInstallment)
+        : Number(d.cuDue || 0);
+      return { id: d.id, name: d.name, amount: d.intDue + nextInstallmentCapital, diff, dueDate };
     })
     .filter(Boolean)
     .sort((a,b) => a.diff - b.diff);

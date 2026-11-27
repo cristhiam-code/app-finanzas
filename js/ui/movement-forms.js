@@ -28,6 +28,7 @@ function expenseForm(existing = null, selectedDebt = false) {
   const ds = calc().filter(d => d.act || d.kind === "credit_card" || d.id === existing?.debtId);
   const currentDebt = typeof selectedDebt === "string" ? selectedDebt : existing?.debtId;
   const split = existing && isPayment ? Finance.parts(existing) : null;
+  const splitUnverified = !!split && !split.allocationKnown;
   const initialMode = existing?.paymentMethod === "credit_card" ? "card" : isPayment ? "debt" : "normal";
   const fields = [
     { k: "mode", l: "¿Qué salida quieres registrar?", opts: [["normal", "Gasto pagado con dinero propio"], ["card", "Compra con tarjeta de crédito"], ["debt", "Pago de deuda o tarjeta"]], v: initialMode },
@@ -35,8 +36,10 @@ function expenseForm(existing = null, selectedDebt = false) {
     { k: "a", l: "Valor de la operación (COP)", v: existing?.amount },
     { k: "cat", l: "Categoría", opts: (S.cats || CATS).map(c => [c, c]), v: existing?.cat || (S.cats || CATS)[0] },
     { k: "d", l: "Tarjeta o deuda", opts: ds.length ? ds.map(d => [d.id, `${d.name} · saldo ${cop(d.bal)}`]) : [["", "Primero agrega una deuda"]], v: currentDebt || ds[0]?.id },
-    { k: "interest", l: "Del total: intereses reales cobrados (COP)", v: split ? split.interest : (isPayment ? (ds.find(d => d.id === currentDebt)?.intDue || 0) : ""), help: "Confirma el interés realmente cobrado. Los intereses no reducen el capital." },
-    { k: "fees", l: "Del total: otros cargos (COP)", v: split?.fees || "" },
+    { k: "capital", l: "Del total: capital realmente abonado (COP)", v: split?.allocationKnown ? split.capital : "", help: "Úsalo cuando el saldo registrado represente únicamente capital." },
+    { k: "balanceReduction", l: "Del total: reducción real del saldo consolidado (COP)", v: split?.balanceReductionKnown ? split.balanceReduction : "", help: "Es cuánto bajó el total que debías. No significa necesariamente que todo fuera capital contable." },
+    { k: "interest", l: "Del total: intereses reales cobrados (COP)", v: split?.allocationKnown ? split.interest : "", help: splitUnverified ? "Este pago antiguo no tiene distribución confirmada. No uses estimaciones." : "Escribe el interés que realmente te cobraron. Si fue cero, escribe 0." },
+    { k: "fees", l: "Del total: otros cargos (COP)", v: split?.allocationKnown ? split.fees : "" },
     { k: "note", l: "Concepto o nota (opcional)", t: "text", v: existing?.note },
   ];
   form(existing ? "Editar movimiento" : "Registrar movimiento", fields, async v => {
@@ -47,12 +50,41 @@ function expenseForm(existing = null, selectedDebt = false) {
     if (v.mode === "debt") {
       const debt = calc().find(d => d.id === v.d);
       if (!debt) throw Error("Selecciona una deuda válida.");
-      const interest = num(v.interest), fees = num(v.fees), capital = amount - interest - fees;
-      const payment = { debtId: debt.id, date: v.date, amount, type: "mixto", parts: { capital, interest, fees }, note: v.note.trim() };
+      const unresolvedOtherPayments = S.payments.some(payment =>
+        payment.debtId === debt.id && payment.id !== existing?.id && !Finance.parts(payment).allocationKnown
+      );
+      if (unresolvedOtherPayments && (!existing || Finance.parts(existing).allocationKnown)) {
+        throw Error("Primero clasifica los pagos históricos sin desglose de esta deuda. No modifiques otros pagos mientras el saldo sea incierto.");
+      }
+      if (!existing && debt.balanceProvisional) {
+        throw Error("No registres otro pago hasta conciliar el saldo provisional y confirmar cuánto redujeron la deuda los pagos anteriores.");
+      }
+      const paymentBalanceType = Finance.paymentBalanceType(existing, debt);
+      let payment;
+      if (paymentBalanceType === "principal_only") {
+        if (String(v.interest ?? "").trim() === "" || String(v.capital ?? "").trim() === "")
+          throw Error("Confirma el capital y los intereses reales. Si no hubo intereses, escribe 0.");
+        const capital = num(v.capital), interest = num(v.interest), fees = num(v.fees);
+        if (capital + interest + fees !== amount) throw Error("Capital, intereses y otros cargos deben sumar exactamente el total pagado.");
+        payment = { debtId: debt.id, date: v.date, amount, type: "mixto", allocationMode: "principal_split", parts: { capital, interest, fees }, note: v.note.trim() };
+      } else if (paymentBalanceType === "consolidated_includes_interest") {
+        if (String(v.balanceReduction ?? "").trim() === "" || String(v.interest ?? "").trim() === "")
+          throw Error("Confirma cuánto redujo el saldo consolidado y cuánto fue interés real. Si no hubo interés nuevo, escribe 0.");
+        const balanceReduction = num(v.balanceReduction), interest = num(v.interest), fees = num(v.fees);
+        if (balanceReduction + interest + fees !== amount) throw Error("Reducción del saldo, intereses y cargos deben sumar exactamente el total pagado.");
+        payment = { debtId: debt.id, date: v.date, amount, type: "mixto", allocationMode: "consolidated_balance", balanceReduction, parts: { capital: 0, interest, fees }, note: v.note.trim() };
+      } else {
+        const rawReduction = String(v.balanceReduction ?? "").trim();
+        const balanceReduction = rawReduction === "" ? undefined : num(rawReduction);
+        if (balanceReduction !== undefined && (!Number.isSafeInteger(balanceReduction) || balanceReduction < 0 || balanceReduction > amount))
+          throw Error("La reducción del saldo debe estar entre cero y el total pagado.");
+        payment = { debtId: debt.id, date: v.date, amount, type: "cuota", allocationMode: "unknown", ...(balanceReduction === undefined ? {} : { balanceReduction }), note: v.note.trim() };
+      }
       Finance.validatePayment(payment);
       const previous = S.payments.find(p => p.id === recordId && p.debtId === debt.id);
-      const available = debt.bal + (previous ? Finance.parts(previous).capital : 0);
-      if (capital > available) throw Error(`El capital supera el saldo de la deuda (${cop(available)}).`);
+      const available = debt.bal + (previous ? Finance.parts(previous).balanceReduction : 0);
+      const reduction = paymentBalanceType === "principal_only" ? num(v.capital) : num(v.balanceReduction);
+      if (reduction > available) throw Error(`La reducción supera el saldo pendiente (${cop(available)}).`);
       if (existing) await S.db.doc("payments/" + existing.id).set(payment);
       else await S.db.doc("payments/" + recordId).set(payment);
     } else if (v.mode === "card") {
@@ -84,9 +116,16 @@ function expenseForm(existing = null, selectedDebt = false) {
       option.hidden = cardMode ? debt?.kind !== "credit_card" : false;
       option.disabled = cardMode ? debt?.kind !== "credit_card" : false;
     }
-    for (const key of ["d", "interest", "fees"]) {
+    const selectedDebt = S.debts.find(debt => debt.id === debtSelect.value);
+    const profile = existing?.allocationMode === "consolidated_balance"
+      ? "consolidated_includes_interest"
+      : existing?.allocationMode === "principal_split" ? "principal_only" : (selectedDebt?.balanceType || "unknown");
+    for (const key of ["d", "capital", "balanceReduction", "interest", "fees"]) {
       const input = $("field-" + key);
-      const visible = key === "d" ? debtMode : mode === "debt";
+      const visible = key === "d" ? debtMode :
+        key === "capital" ? mode === "debt" && profile === "principal_only" :
+        key === "balanceReduction" ? mode === "debt" && profile !== "principal_only" :
+        mode === "debt" && profile !== "unknown";
       input.hidden = !visible; input.disabled = !visible;
       $("f").querySelector(`label[for="field-${key}"]`).hidden = !visible;
       if (input.nextElementSibling?.classList.contains("field-help")) input.nextElementSibling.hidden = !visible;
@@ -95,13 +134,19 @@ function expenseForm(existing = null, selectedDebt = false) {
     $("field-cat").disabled = mode === "debt";
     $("f").querySelector('label[for="field-cat"]').hidden = mode === "debt";
     const total = num($("field-a").value);
+    const capital = num($("field-capital").value);
+    const balanceReduction = num($("field-balanceReduction").value);
     const interest = num($("field-interest").value), fees = num($("field-fees").value);
     $("form-preview").hidden = !debtMode;
     $("form-preview").textContent = mode === "card"
       ? "La compra se registra como gasto y aumenta el saldo de la tarjeta. No reduce tu efectivo hasta que registres el pago de la tarjeta."
-      : mode === "debt"
-        ? `Capital que reducirá la deuda: ${cop(Math.max(0, total - interest - fees))}. El pago reduce efectivo; el capital no se vuelve a contar como gasto.`
-        : "";
+      : mode === "debt" && profile === "principal_only"
+        ? `Distribución: capital ${cop(capital)}, intereses ${cop(interest)} y cargos ${cop(fees)}. Total informado: ${cop(capital + interest + fees)} de ${cop(total)}.`
+        : mode === "debt" && profile === "consolidated_includes_interest"
+          ? `Reducción del saldo ${cop(balanceReduction)}, intereses ${cop(interest)} y cargos ${cop(fees)}. Total informado: ${cop(balanceReduction + interest + fees)} de ${cop(total)}. La reducción no se presenta como capital contable.`
+          : mode === "debt"
+            ? "La composición de esta deuda no está confirmada. El pago se guardará sin atribuirlo a capital ni a intereses; puedes indicar cuánto bajó el saldo total si conoces ese dato."
+            : "";
     if (mode === "card" && debtSelect.value) {
       const selected = S.debts.find(d => d.id === debtSelect.value);
       if (selected?.kind !== "credit_card") $("form-preview").textContent = "Selecciona una tarjeta de crédito registrada en Deudas.";
@@ -109,10 +154,6 @@ function expenseForm(existing = null, selectedDebt = false) {
   }
   $("f").oninput = preview;
   $("field-mode").onchange = preview;
-  $("field-d").onchange = () => {
-    const selected = calc().find(debt => debt.id === $("field-d").value);
-    if (selected && $("field-mode").value === "debt") $("field-interest").value = String(Math.round(selected.intDue || 0));
-    preview();
-  };
+  $("field-d").onchange = preview;
   preview();
 }

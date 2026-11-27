@@ -36,7 +36,18 @@ function planHTML(ds, prof, gastos, creditData = {}) {
     fila = (t, v, c = "") => `<div class="transaction-row"><div class="transaction-info"><strong>${esc(t)}</strong></div><strong class="${c}">${v}</strong></div>`;
   let h = `<section class="panel-card"><div class="panel-heading"><div><h2>Plan del mes</h2><p>Margen estimado con ingresos propios: ${cop(libre)}</p><small class="mu">No cuenta préstamos recibidos como ingreso. Verifica tu efectivo real y conserva dinero para imprevistos.</small></div></div>`;
   if (creditData.ready === false) {
-    h += `<p class="notice">No pudimos verificar las cuotas de créditos nuevos. Actualiza los datos antes de confiar en este plan.</p>`;
+    return h + `<p class="notice">No podemos preparar un plan fiable: no se pudieron verificar las cuotas de los créditos nuevos. Actualiza los datos antes de comprometer dinero o recomendar abonos extraordinarios.</p></section>`;
+  }
+  if (ds.some(debt => debt.balanceProvisional || (debt.act && (
+    debt.interestStatus === "unknown" ||
+    debt.installmentDueKnown === false ||
+    (debt.interestStatus === "accruing" && debt.interestEstimateKnown === false)
+  ))))
+    return h + `<p class="notice">No podemos preparar un plan fiable todavía: hay deudas con condiciones de interés, composición de cuotas o pagos sin confirmar. Confirma cómo se compone cada saldo y cuál es el valor contractual de sus vencimientos antes de recomendar abonos extraordinarios.</p></section>`;
+  if (creditContracts.some(credit => credit.direction === "payable" && credit.status === "active")) {
+    return h + `<p class="b">Compromisos del mes</p>` +
+      (deben.map(item => fila(item.n, cop(item.m))).join("") || '<p class="mu">No hay cuotas pendientes identificadas para este mes.</p>') +
+      `<p class="notice">Las cuotas de créditos relacionales ya están incluidas en los compromisos, pero este plan todavía no compara sus tasas con las deudas tradicionales para distribuir abonos extraordinarios. No recomendamos pagos adicionales hasta completar esa comparación.</p></section>`;
   }
   if (libre <= 0) return h + `<p class="mu">Con los movimientos registrados no queda margen estimado para nuevas obligaciones. No comprometas dinero que no tienes disponible; revisa tus gastos y vencimientos.</p>${deben.length ? fila("Compromisos pendientes", cop(oblig)) : ""}</section>`;
   h += `<p class="b">1. Prioriza los compromisos del mes</p>` +
@@ -46,7 +57,7 @@ function planHTML(ds, prof, gastos, creditData = {}) {
   const reserve = Math.round(afterOblig * 0.10);
   let rest = Math.max(0, afterOblig - reserve);
   const ab = [];
-  ds.filter(d => d.act && (d.estimatedMonthlyInterest || d.monthlyInterest) > 0)
+  ds.filter(d => d.act && d.interestStatus === "accruing" && d.interestEstimateKnown !== false && Number(d.estimatedMonthlyInterest || 0) > 0)
     .sort((a, b) => (b.estimatedMonthlyInterest || b.monthlyInterest) / Math.max(1, b.bal) -
       (a.estimatedMonthlyInterest || a.monthlyInterest) / Math.max(1, a.bal))
     .forEach(d => {
