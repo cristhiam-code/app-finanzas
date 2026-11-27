@@ -736,3 +736,12 @@ body {
 @media (prefers-reduced-motion:reduce) {
   #app .transaction-disclosure-chevron { transition:none; }
 }
+
+
+/* Indicador desplegable accesible para cada movimiento del resumen. */
+#app .transaction-disclosure-summary { position:relative; }
+#app .transaction-disclosure-summary:focus-visible { outline:2px solid var(--ac); outline-offset:3px; border-radius:10px; }
+#app .transaction-disclosure-chevron { flex:0 0 14px; }
+#app .transaction-disclosure[open] .transaction-disclosure-chevron { transform:rotate(90deg); }
+#app .flow-interest .flow-marker { color:#b77925; background:rgba(183,121,37,.12); }
+#app .flow-interest strong { color:var(--tx); }
