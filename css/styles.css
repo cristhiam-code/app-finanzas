@@ -2763,3 +2763,16 @@ body.modal-open {
 :root[data-theme="dark"] #app .credit-status.overdue { color:#ff8585; }
 :root[data-theme="dark"] #app .credit-status.partial { color:#ffc36a; }
 :root[data-theme="dark"] #app .credit-status.paid { color:#72d6a2; }
+
+
+/* Fase A · Resumen: cuatro indicadores en una grilla compacta 2×2. */
+#app .dashboard .cash-overview:not(.credit-cash-overview) .flow-cards {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-auto-flow:row;
+  min-width:0;
+}
+#app .dashboard .cash-overview:not(.credit-cash-overview) .flow-cards > .flow-card {
+  min-width:0;
+  grid-column:auto;
+}
