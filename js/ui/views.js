@@ -128,5 +128,5 @@ function moneyHTML() {
 }
 function goalHTML(month) {
   const percent = S.goal ? Math.max(0, Math.min(100, month.netIncome / S.goal * 100)) : 0;
-  return `<div class="goal-progress"><div class="panel-heading"><div><h2>Meta de ingresos propios netos</h2><p>No incluye préstamos; descuenta los costos asociados.</p></div><button class="s" data-a="goal">Editar meta</button></div><div class="row"><span>${cop(month.netIncome)} de ${cop(S.goal)}</span><strong>${Math.round(percent)}%</strong></div><div class="bar"><i style="width:${percent}%"></i></div><p class="mu">${S.goal ? `Faltan ${cop(Math.max(0, S.goal - month.netIncome))} para la meta.` : 'Define una meta para ver tu avance.'}</p></div>`;
+  return `<div class="goal-progress"><div class="panel-heading"><div><h2>Meta de ingresos propios netos</h2><p>No incluye préstamos. Registra cada ingreso propio después de descontar sus costos.</p></div><button class="s" data-a="goal">Editar meta</button></div><div class="row"><span>${cop(month.netIncome)} de ${cop(S.goal)}</span><strong>${Math.round(percent)}%</strong></div><div class="bar"><i style="width:${percent}%"></i></div><p class="mu">${S.goal ? `Faltan ${cop(Math.max(0, S.goal - month.netIncome))} para la meta.` : 'Define una meta para ver tu avance.'}</p></div>`;
 }
