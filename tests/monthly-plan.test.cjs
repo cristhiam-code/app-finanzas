@@ -29,8 +29,13 @@ test("monthly plan reserves unpaid current payable-credit installments", () => {
       { id: "i2", creditId: "receivable", installmentNo: 1, dueDate: "2026-11-25", principalDue: 80_000, interestDue: 8_000, feesDue: 0, isCurrent: true },
       { id: "i3", creditId: "payable", installmentNo: 2, dueDate: "2026-12-28", principalDue: 100_000, interestDue: 10_000, feesDue: 0, isCurrent: true },
     ],
+    transactions: [
+      { id: "active-payment", isVoided: false },
+      { id: "voided-payment", isVoided: true },
+    ],
     allocations: [
-      { installmentId: "i1", principal: 40_000, interest: 10_000, fees: 0 },
+      { transactionId: "active-payment", installmentId: "i1", principal: 40_000, interest: 10_000, fees: 0 },
+      { transactionId: "voided-payment", installmentId: "i1", principal: 60_000, interest: 0, fees: 2_000 },
     ],
   });
 
