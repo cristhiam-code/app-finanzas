@@ -1,3 +1,499 @@
+/* NÚCLEO · Liquid Glass Preview
+   Capa exclusivamente visual. No altera datos, cálculos, formularios ni navegación. */
+:root {
+  --glass-line: rgba(255,255,255,.34);
+  --glass-shadow: 0 18px 48px rgba(12,38,83,.13);
+}
+body {
+  background:
+    radial-gradient(ellipse at 8% 5%, rgba(75,139,255,.18), transparent 34%),
+    radial-gradient(ellipse at 92% 18%, rgba(72,205,190,.13), transparent 30%),
+    linear-gradient(145deg,#eaf1ff 0%,#f5f7fc 48%,#e8f2ff 100%);
+  background-attachment: fixed;
+}
+#app .dashboard { isolation:isolate; }
+#app .dashboard-header {
+  border:1px solid rgba(255,255,255,.72);
+  border-radius:24px;
+  padding:16px 20px;
+  background:rgba(255,255,255,.54);
+  box-shadow:var(--glass-shadow);
+  backdrop-filter:blur(22px) saturate(155%);
+  -webkit-backdrop-filter:blur(22px) saturate(155%);
+}
+#app .dashboard-brand .brand-wordmark { color:#173b70; }
+#app .result-card {
+  position:relative;
+  overflow:hidden;
+  border:1px solid rgba(255,255,255,.48);
+  border-radius:26px;
+  background:
+    radial-gradient(circle at 88% 15%,rgba(255,255,255,.28),transparent 28%),
+    linear-gradient(125deg,rgba(20,75,151,.94),rgba(37,113,205,.88) 58%,rgba(51,155,197,.84));
+  box-shadow:0 18px 42px rgba(28,86,165,.22), inset 0 1px 0 rgba(255,255,255,.32);
+}
+#app .result-card::after {
+  content:"";
+  position:absolute;
+  width:230px;height:230px;
+  right:-75px;bottom:-150px;
+  border:1px solid rgba(255,255,255,.24);
+  border-radius:50%;
+  box-shadow:0 0 0 22px rgba(255,255,255,.045),0 0 0 48px rgba(255,255,255,.035);
+  pointer-events:none;
+}
+#app .flow-card,
+#app .commitment-strip,
+#app .panel-card,
+#app .period-toolbar .month-picker,
+#app .section-nav {
+  border:1px solid rgba(255,255,255,.74);
+  background:rgba(255,255,255,.57);
+  box-shadow:0 12px 32px rgba(23,58,110,.085),inset 0 1px 0 rgba(255,255,255,.76);
+  backdrop-filter:blur(20px) saturate(150%);
+  -webkit-backdrop-filter:blur(20px) saturate(150%);
+}
+#app .flow-card,
+#app .commitment-strip { border-radius:22px; }
+#app .panel-card { border-radius:23px; }
+#app .panel-heading h2 { color:#173b70; }
+#app .flow-card strong,
+#app .commitment-strip strong { color:#153967; }
+#app .flow-marker { box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 5px 14px rgba(26,70,130,.08); }
+#app .header-actions button,
+#app .section-nav button,
+#app .mobile-bottom-nav button,
+#app .period-toolbar button,
+#app .panel-card button {
+  transition:transform .2s ease,box-shadow .2s ease,background .2s ease,border-color .2s ease;
+}
+#app .header-actions .quick-income {
+  color:#116b4c;
+  border:1px solid rgba(36,164,111,.22);
+  background:linear-gradient(135deg,rgba(226,255,242,.92),rgba(193,244,224,.72));
+  box-shadow:0 7px 18px rgba(25,142,94,.10),inset 0 1px 0 #fff;
+}
+#app .header-actions .quick-expense {
+  border:1px solid rgba(255,255,255,.35);
+  background:linear-gradient(135deg,#1764cb,#398be9);
+  box-shadow:0 8px 20px rgba(34,103,197,.24),inset 0 1px 0 rgba(255,255,255,.35);
+}
+#app .header-actions button:hover,
+#app .panel-card button:hover { transform:translateY(-1px); }
+#app .section-nav button.active {
+  background:linear-gradient(135deg,rgba(35,99,190,.96),rgba(45,132,218,.9));
+  box-shadow:0 8px 22px rgba(32,96,184,.22),inset 0 1px 0 rgba(255,255,255,.3);
+}
+#app .transaction-row { border-color:rgba(112,145,190,.18); }
+#app .transaction-icon { box-shadow:inset 0 1px 0 rgba(255,255,255,.75); }
+#app .bar-track { background:rgba(91,133,192,.12); }
+#app .donut-chart { border:1px solid rgba(255,255,255,.65); }
+#app .donut-chart > div {
+  background:rgba(255,255,255,.78);
+  box-shadow:inset 0 1px 4px rgba(23,58,110,.08);
+}
+#app .mobile-bottom-nav {
+  border:1px solid rgba(255,255,255,.7);
+  border-bottom:0;
+  border-radius:24px 24px 0 0;
+  background:rgba(245,249,255,.74);
+  box-shadow:0 -10px 34px rgba(15,44,88,.13),inset 0 1px 0 rgba(255,255,255,.9);
+  backdrop-filter:blur(26px) saturate(170%);
+  -webkit-backdrop-filter:blur(26px) saturate(170%);
+}
+#app .mobile-bottom-nav button.active {
+  background:rgba(51,119,207,.12);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.75);
+}
+#app .mobile-bottom-nav button.mobile-add > span {
+  border:3px solid rgba(255,255,255,.82);
+  background:linear-gradient(145deg,#3489ed,#1455bb);
+  box-shadow:0 8px 22px rgba(30,99,192,.34),inset 0 1px 0 rgba(255,255,255,.5);
+}
+#mobile-more-menu,
+#quick-actions {
+  border:1px solid rgba(255,255,255,.72);
+  background:rgba(245,249,255,.86);
+  box-shadow:0 18px 45px rgba(14,39,78,.2),inset 0 1px 0 rgba(255,255,255,.9);
+  backdrop-filter:blur(24px) saturate(160%);
+  -webkit-backdrop-filter:blur(24px) saturate(160%);
+}
+#m { background:rgba(9,24,48,.38); backdrop-filter:blur(7px); -webkit-backdrop-filter:blur(7px); }
+#m form {
+  border:1px solid rgba(255,255,255,.72);
+  border-bottom:0;
+  border-radius:26px 26px 0 0;
+  background:rgba(248,251,255,.94);
+  box-shadow:0 -18px 48px rgba(8,29,62,.18);
+  backdrop-filter:blur(24px);
+  -webkit-backdrop-filter:blur(24px);
+}
+#app input,#app select,#app textarea,
+#m input,#m select,#m textarea {
+  border-color:rgba(93,126,174,.25);
+  background:rgba(255,255,255,.78);
+}
+#app button:focus-visible,#m button:focus-visible,
+#app a:focus-visible,#m input:focus-visible {
+  outline:3px solid rgba(43,119,218,.48);
+  outline-offset:2px;
+}
+@media (min-width:1024px) {
+  body {
+    background:
+      radial-gradient(ellipse at 78% 0%,rgba(75,139,255,.16),transparent 34%),
+      linear-gradient(145deg,#eef3fc,#f6f8fc 55%,#eaf1fb);
+  }
+  #app .section-nav {
+    border:1px solid rgba(255,255,255,.16);
+    border-radius:0 26px 26px 0;
+    background:linear-gradient(180deg,rgba(17,52,99,.96),rgba(8,29,58,.96));
+    box-shadow:10px 0 34px rgba(9,30,63,.18),inset -1px 0 0 rgba(255,255,255,.08);
+    backdrop-filter:blur(24px);
+    -webkit-backdrop-filter:blur(24px);
+  }
+}
+:root[data-theme="dark"] body {
+  background:
+    radial-gradient(ellipse at 8% 4%,rgba(32,93,177,.24),transparent 36%),
+    radial-gradient(ellipse at 92% 20%,rgba(24,130,143,.16),transparent 32%),
+    linear-gradient(145deg,#071326,#0b172b 52%,#0b2037);
+  background-attachment:fixed;
+}
+:root[data-theme="dark"] #app .dashboard-header,
+:root[data-theme="dark"] #app .flow-card,
+:root[data-theme="dark"] #app .commitment-strip,
+:root[data-theme="dark"] #app .panel-card,
+:root[data-theme="dark"] #app .period-toolbar .month-picker,
+:root[data-theme="dark"] #app .section-nav {
+  border-color:rgba(164,194,235,.18);
+  background:rgba(16,35,61,.66);
+  box-shadow:0 16px 40px rgba(0,0,0,.20),inset 0 1px 0 rgba(255,255,255,.07);
+  backdrop-filter:blur(22px) saturate(145%);
+  -webkit-backdrop-filter:blur(22px) saturate(145%);
+}
+:root[data-theme="dark"] #app .dashboard-brand .brand-wordmark,
+:root[data-theme="dark"] #app .flow-card strong,
+:root[data-theme="dark"] #app .commitment-strip strong,
+:root[data-theme="dark"] #app .panel-heading h2 { color:#edf5ff; }
+:root[data-theme="dark"] #app .flow-card > div > span,
+:root[data-theme="dark"] #app .panel-heading p { color:#b4c6df; }
+:root[data-theme="dark"] #app .result-card {
+  border-color:rgba(255,255,255,.24);
+  background:linear-gradient(125deg,rgba(12,48,98,.94),rgba(21,83,153,.88) 58%,rgba(18,111,132,.84));
+}
+:root[data-theme="dark"] #app .mobile-bottom-nav {
+  border-color:rgba(164,194,235,.2);
+  background:rgba(8,24,44,.82);
+}
+:root[data-theme="dark"] #app .mobile-bottom-nav button.active { background:rgba(75,144,231,.2); }
+:root[data-theme="dark"] #mobile-more-menu,
+:root[data-theme="dark"] #quick-actions,
+:root[data-theme="dark"] #m form {
+  border-color:rgba(164,194,235,.2);
+  background:rgba(13,31,54,.94);
+}
+:root[data-theme="dark"] #app input,
+:root[data-theme="dark"] #app select,
+:root[data-theme="dark"] #app textarea,
+:root[data-theme="dark"] #m input,
+:root[data-theme="dark"] #m select,
+:root[data-theme="dark"] #m textarea {
+  color:#edf5ff;
+  border-color:rgba(164,194,235,.22);
+  background:rgba(8,22,40,.72);
+}
+@media (max-width:720px) {
+  #app .dashboard-header { border-radius:20px; padding:14px; }
+  #app .result-card { border-radius:22px; padding:24px 22px; }
+  #app .panel-card { border-radius:20px; }
+  #app .mobile-bottom-nav { position:fixed; }
+}
+@media (prefers-reduced-motion:reduce) {
+  #app *,#m * { scroll-behavior:auto !important; transition:none !important; animation:none !important; }
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  #app .flow-card,#app .commitment-strip,#app .panel-card,#app .mobile-bottom-nav,
+  #mobile-more-menu,#quick-actions,#m form {
+    background:rgba(255,255,255,.96);
+  }
+  :root[data-theme="dark"] #app .flow-card,
+  :root[data-theme="dark"] #app .commitment-strip,
+  :root[data-theme="dark"] #app .panel-card,
+  :root[data-theme="dark"] #app .mobile-bottom-nav,
+  :root[data-theme="dark"] #mobile-more-menu,
+  :root[data-theme="dark"] #quick-actions,
+  :root[data-theme="dark"] #m form { background:rgba(13,31,54,.98); }
+}
+
+
+/* Liquid Glass: acabado visual transversal para formularios, ajustes y autenticación */
+.lucide-icon{display:inline-block;width:1.2em;height:1.2em;flex:0 0 auto;vertical-align:middle}
+#app .sidebar-nav-icon,#app .nav-icon,#app .flow-marker,#app .transaction-icon,#app .debt-number{display:grid;place-items:center}
+#app .sidebar-nav-icon .lucide-icon{width:21px;height:21px}
+#app .nav-icon .lucide-icon{width:23px;height:23px}
+#app .mobile-bottom-nav button.mobile-add>span .lucide-icon{width:28px;height:28px}
+#mobile-more-menu .lucide-icon,#quick-actions .lucide-icon{width:19px;height:19px}
+#login.auth-card{border:1px solid rgba(255,255,255,.72);border-radius:28px;background:rgba(248,251,255,.82);box-shadow:0 28px 80px rgba(14,42,83,.2),inset 0 1px 0 rgba(255,255,255,.9);backdrop-filter:blur(28px) saturate(165%);-webkit-backdrop-filter:blur(28px) saturate(165%)}
+#login input{min-height:48px;border:1px solid rgba(91,126,176,.24);border-radius:14px;background:rgba(255,255,255,.78)}
+#m.o{background:rgba(5,19,39,.48)}
+#m form{width:min(100%,760px);max-height:min(88dvh,900px);overflow-y:auto;overscroll-behavior:contain;padding:26px clamp(18px,4vw,34px) max(22px,env(safe-area-inset-bottom));border:1px solid rgba(255,255,255,.76);border-radius:28px 28px 0 0;background:rgba(248,251,255,.94);box-shadow:0 -24px 70px rgba(8,29,62,.22),inset 0 1px 0 rgba(255,255,255,.94);backdrop-filter:blur(24px) saturate(155%);-webkit-backdrop-filter:blur(24px) saturate(155%)}
+#m form .form-header,#m form .settings-head,#m form .category-head,#m form .help-head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:22px}
+#m form .form-header h2,#m form .settings-head h2,#m form .category-head h2,#m form .help-head h2{margin:0;color:#15345f;font-size:clamp(21px,3vw,27px);font-weight:750;letter-spacing:-.035em}
+#m form label{display:block;margin:15px 0 7px;color:#304866;font-size:13px;font-weight:650}
+#m form input:not([type=checkbox]):not([type=radio]),#m form select,#m form textarea,#app input:not([type=checkbox]):not([type=radio]),#app select,#app textarea{width:100%;min-height:48px;padding:12px 14px;border:1px solid rgba(91,126,176,.25);border-radius:14px;color:#172f50;background:rgba(255,255,255,.84);box-shadow:inset 0 1px 2px rgba(20,54,99,.035);font:inherit;transition:border-color .18s ease,box-shadow .18s ease,background .18s ease}
+#m form input:focus,#m form select:focus,#m form textarea:focus,#app input:focus,#app select:focus,#app textarea:focus,#login input:focus{border-color:rgba(47,123,216,.68);outline:0;box-shadow:0 0 0 4px rgba(47,123,216,.12)}
+#m form input[type=checkbox],#app input[type=checkbox]{width:18px;height:18px;accent-color:#2876d2}
+#m form .field-help{display:block;margin:6px 1px 12px;color:#71839b;font-size:12px;line-height:1.5}
+#m form .form-actions,#m form .category-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:10px;margin-top:24px;padding-top:17px;border-top:1px solid rgba(107,139,181,.16)}
+#m form .form-actions button,#m form .category-actions button{min-height:45px;padding:10px 18px;font-weight:650}
+#m form button,#app button{border-radius:13px;transition:transform .18s ease,box-shadow .18s ease,background .18s ease,border-color .18s ease}
+#m form button.p,#app button.p,#login button.p{box-shadow:0 7px 18px rgba(35,100,190,.2),inset 0 1px 0 rgba(255,255,255,.24)}
+#m form .settings-account{display:flex;align-items:center;gap:13px;padding:16px;border:1px solid rgba(255,255,255,.84);border-radius:19px;background:linear-gradient(125deg,rgba(231,241,255,.82),rgba(255,255,255,.66));box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 8px 22px rgba(27,66,120,.055)}
+#m form .settings-avatar{display:grid;width:46px;height:46px;place-items:center;border-radius:15px;color:#fff;background:linear-gradient(145deg,#438de3,#2058ad);box-shadow:0 7px 17px rgba(37,99,180,.2)}
+#m form .settings-avatar .lucide-icon{width:22px;height:22px}
+#m form .settings-account>span:nth-child(2){display:grid;min-width:0;gap:3px}
+#m form .settings-account strong{color:#19385f;font-size:14px}
+#m form .settings-account small{color:#71839b;overflow-wrap:anywhere}
+#m form .settings-account-status{margin-left:auto;padding:5px 9px;border-radius:999px;color:#14734f;background:rgba(44,180,123,.12);font-size:11px;font-weight:700}
+#m form .settings-group{margin-top:24px}
+#m form .settings-group h3{margin:0 0 10px;color:#71839b;font-size:10px;font-weight:800;letter-spacing:.12em}
+#m form .theme-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:5px;border:1px solid rgba(112,145,190,.17);border-radius:15px;background:rgba(224,234,247,.52)}
+#m form .theme-choices button{min-height:40px;border:1px solid transparent;border-radius:11px;color:#60748f;background:transparent;font-size:12px;font-weight:650}
+#m form .theme-choices button[aria-pressed=true]{border-color:rgba(255,255,255,.9);color:#1c5597;background:rgba(255,255,255,.92);box-shadow:0 3px 10px rgba(20,53,96,.09)}
+#m form .settings-options{display:grid;gap:7px}
+#m form .settings-option{display:flex;width:100%;min-height:67px;align-items:center;gap:13px;padding:11px 13px;border:1px solid rgba(113,146,190,.17);border-radius:16px;color:inherit;background:rgba(255,255,255,.52);text-align:left}
+#m form .settings-option:hover{border-color:rgba(63,127,203,.32);background:rgba(255,255,255,.88);box-shadow:0 5px 16px rgba(30,74,130,.07)}
+#m form .settings-option-icon{display:grid;width:39px;height:39px;flex:0 0 39px;place-items:center;border:1px solid rgba(74,132,203,.14);border-radius:13px;color:#2d70bd;background:linear-gradient(145deg,rgba(230,242,255,.96),rgba(210,229,251,.72))}
+#m form .settings-option-icon .lucide-icon{width:19px;height:19px}
+#m form .settings-option-copy{display:grid;min-width:0;gap:3px}
+#m form .settings-option-copy strong{color:#243e60;font-size:13px;font-weight:700}
+#m form .settings-option-copy small{color:#7789a0;font-size:11px;line-height:1.4}
+#m form .settings-chevron{display:grid;margin-left:auto;color:#91a3ba}
+#m form .settings-logout .settings-option-icon{color:#b54a51;background:rgba(255,235,236,.9)}
+#m form .settings-foot{margin-top:24px;color:#8a9ab0;font-size:10px;text-align:center}
+#m form .settings-close{display:grid;width:38px;height:38px;flex:0 0 38px;place-items:center;border:1px solid rgba(108,140,181,.16);border-radius:50%;color:#5f7693;background:rgba(255,255,255,.74);font-size:21px}
+#m form .category-items .c{padding:10px 12px;border:1px solid rgba(112,145,190,.16);border-radius:13px;background:rgba(255,255,255,.55)}
+#m form .help-content h3{margin:22px 0 6px;color:#204b7b;font-size:14px}
+#m form .help-content p{margin:0;color:#647993;font-size:13px;line-height:1.65}
+#m form .form-preview{padding:13px 15px;border:1px solid rgba(67,133,203,.2);border-radius:14px;background:rgba(222,239,255,.62)}
+:root[data-theme="dark"] #login.auth-card,:root[data-theme="dark"] #m form{border-color:rgba(168,196,234,.18);background:rgba(12,29,51,.95);color:#e8f1ff}
+:root[data-theme="dark"] #m form .form-header h2,:root[data-theme="dark"] #m form .settings-head h2,:root[data-theme="dark"] #m form .category-head h2,:root[data-theme="dark"] #m form .help-head h2,:root[data-theme="dark"] #m form .settings-account strong,:root[data-theme="dark"] #m form .settings-option-copy strong{color:#edf5ff}
+:root[data-theme="dark"] #m form label{color:#c5d5e9}
+:root[data-theme="dark"] #m form input:not([type=checkbox]):not([type=radio]),:root[data-theme="dark"] #m form select,:root[data-theme="dark"] #m form textarea,:root[data-theme="dark"] #login input{border-color:rgba(164,194,235,.22);color:#edf5ff;background:rgba(5,18,34,.72)}
+:root[data-theme="dark"] #m form .settings-account,:root[data-theme="dark"] #m form .settings-option,:root[data-theme="dark"] #m form .category-items .c{border-color:rgba(164,194,235,.15);background:rgba(25,47,75,.52)}
+:root[data-theme="dark"] #m form .settings-option-copy small,:root[data-theme="dark"] #m form .settings-account small,:root[data-theme="dark"] #m form .help-content p{color:#a9bdd7}
+:root[data-theme="dark"] #m form .settings-option-icon{border-color:rgba(105,163,230,.18);color:#91c4ff;background:rgba(48,101,164,.24)}
+:root[data-theme="dark"] #m form .settings-close{border-color:rgba(164,194,235,.18);color:#d5e5f8;background:rgba(255,255,255,.07)}
+:root[data-theme="dark"] #m form .theme-choices{background:rgba(5,18,34,.62)}
+:root[data-theme="dark"] #m form .theme-choices button[aria-pressed=true]{border-color:rgba(164,194,235,.18);color:#b9d9ff;background:rgba(50,91,139,.5)}
+:root[data-theme="dark"] #m form .settings-group h3,:root[data-theme="dark"] #m form .settings-foot{color:#91a8c5}
+@media(min-width:721px){#m{align-items:center;justify-content:center;padding:24px}#m form{border-radius:28px;max-height:min(88dvh,900px)}}
+@media(max-width:720px){#m form{padding-top:22px}#m form .form-actions button{flex:1 1 120px}}
+@media(prefers-reduced-motion:reduce){#m *,#login *,#app *{animation:none!important;transition:none!important}}
+
+:root {
+  --glass-panel:rgba(255,255,255,.62);
+  --glass-floating:rgba(245,249,255,.9);
+  --glass-modal:rgba(248,251,255,.96);
+  --glass-field:rgba(255,255,255,.88);
+  --glass-border:rgba(255,255,255,.76);
+  --glass-highlight:rgba(255,255,255,.84);
+  --glass-depth:0 16px 42px rgba(22,56,102,.14);
+  --glass-ink:#173b70;
+  --glass-muted:#617894;
+  --glass-action:rgba(47,118,199,.1);
+  --glass-chart-core:linear-gradient(145deg,rgba(255,255,255,.97),rgba(231,241,253,.94));
+}
+:root[data-theme="dark"] {
+  --glass-panel:rgba(16,35,61,.72);
+  --glass-floating:rgba(11,29,52,.94);
+  --glass-modal:rgba(13,31,54,.97);
+  --glass-field:rgba(5,18,34,.82);
+  --glass-border:rgba(164,194,235,.22);
+  --glass-highlight:rgba(255,255,255,.08);
+  --glass-depth:0 18px 48px rgba(0,0,0,.28);
+  --glass-ink:#edf5ff;
+  --glass-muted:#b4c6df;
+  --glass-action:rgba(80,150,230,.16);
+  --glass-chart-core:linear-gradient(145deg,rgba(18,42,71,.97),rgba(7,22,40,.98));
+}
+
+#app .dashboard-header,
+#app .flow-card,
+#app .commitment-strip,
+#app .panel-card,
+#app .period-toolbar .month-picker {
+  border-color:var(--glass-border);
+  background:var(--glass-panel);
+  box-shadow:var(--glass-depth),inset 0 1px 0 var(--glass-highlight);
+  backdrop-filter:blur(22px) saturate(155%);
+  -webkit-backdrop-filter:blur(22px) saturate(155%);
+}
+#app .mobile-bottom-nav,
+#mobile-more-menu,
+#quick-actions {
+  border-color:var(--glass-border);
+  background:var(--glass-floating);
+  box-shadow:var(--glass-depth),inset 0 1px 0 var(--glass-highlight);
+  backdrop-filter:blur(26px) saturate(165%);
+  -webkit-backdrop-filter:blur(26px) saturate(165%);
+}
+#m form,
+#login.auth-card {
+  border-color:var(--glass-border);
+  background:var(--glass-modal);
+  box-shadow:var(--glass-depth),inset 0 1px 0 var(--glass-highlight);
+}
+#app input:not([type="checkbox"]):not([type="radio"]),
+#app select,
+#app textarea,
+#m form input:not([type="checkbox"]):not([type="radio"]),
+#m form select,
+#m form textarea,
+#login input:not([type="checkbox"]):not([type="radio"]) {
+  border-color:var(--glass-border);
+  background:var(--glass-field);
+  color:#172f50;
+}
+:root[data-theme="dark"] #app .dashboard-header,
+:root[data-theme="dark"] #app .flow-card,
+:root[data-theme="dark"] #app .commitment-strip,
+:root[data-theme="dark"] #app .panel-card,
+:root[data-theme="dark"] #app .period-toolbar .month-picker,
+:root[data-theme="dark"] #app .mobile-bottom-nav,
+:root[data-theme="dark"] #mobile-more-menu,
+:root[data-theme="dark"] #quick-actions,
+:root[data-theme="dark"] #m form,
+:root[data-theme="dark"] #login.auth-card {
+  border-color:var(--glass-border);
+  background:var(--glass-panel);
+  box-shadow:var(--glass-depth),inset 0 1px 0 var(--glass-highlight);
+}
+:root[data-theme="dark"] #m form,
+:root[data-theme="dark"] #login.auth-card {
+  background:var(--glass-modal);
+}
+:root[data-theme="dark"] #app input:not([type="checkbox"]):not([type="radio"]),
+:root[data-theme="dark"] #app select,
+:root[data-theme="dark"] #app textarea,
+:root[data-theme="dark"] #m form input:not([type="checkbox"]):not([type="radio"]),
+:root[data-theme="dark"] #m form select,
+:root[data-theme="dark"] #m form textarea,
+:root[data-theme="dark"] #login input:not([type="checkbox"]):not([type="radio"]) {
+  border-color:var(--glass-border);
+  background:var(--glass-field);
+  color:var(--glass-ink);
+}
+#app .dashboard-brand .brand-wordmark,
+#app .panel-heading h2,
+#app .flow-card strong,
+#app .commitment-strip strong {
+  color:var(--glass-ink);
+}
+:root[data-theme="dark"] #app .dashboard-brand .brand-wordmark,
+:root[data-theme="dark"] #app .panel-heading h2,
+:root[data-theme="dark"] #app .flow-card strong,
+:root[data-theme="dark"] #app .commitment-strip strong {
+  color:var(--glass-ink);
+}
+#app .flow-card > div > span,
+#app .panel-heading p {
+  color:var(--glass-muted);
+}
+:root[data-theme="dark"] #app .flow-card > div > span,
+:root[data-theme="dark"] #app .panel-heading p {
+  color:var(--glass-muted);
+}
+#app .donut-chart {
+  border-color:var(--glass-border);
+}
+#app .donut-chart > div {
+  border:1px solid var(--glass-border);
+  background:var(--glass-chart-core);
+  color:var(--glass-ink);
+  box-shadow:inset 0 1px 4px rgba(23,58,110,.1),0 4px 16px rgba(20,54,99,.1);
+}
+#app .donut-chart > div small {
+  color:var(--glass-muted);
+}
+#mobile-more-menu {
+  width:min(252px,calc(100vw - 28px));
+  min-width:0;
+  max-height:min(56dvh,360px);
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  padding:10px;
+  border-radius:20px;
+}
+#mobile-more-menu button {
+  min-height:48px;
+  gap:11px;
+  border-radius:13px;
+  transition:background .18s ease,transform .18s ease;
+}
+#mobile-more-menu button > span:first-child {
+  display:grid;
+  width:34px;
+  height:34px;
+  flex:0 0 34px;
+  place-items:center;
+  border:1px solid rgba(59,127,202,.16);
+  border-radius:11px;
+  color:#2d70bd;
+  background:linear-gradient(145deg,rgba(230,242,255,.96),rgba(210,229,251,.72));
+}
+#mobile-more-menu button:hover,
+#mobile-more-menu button:focus-visible,
+#quick-actions .quick-action:hover,
+#quick-actions .quick-action:focus-visible {
+  background:var(--glass-action);
+}
+#quick-actions .quick-action {
+  border-radius:15px;
+  transition:background .18s ease,transform .18s ease;
+}
+:root[data-theme="dark"] #mobile-more-menu button > span:first-child {
+  border-color:var(--glass-border);
+  color:#91c4ff;
+  background:rgba(48,101,164,.3);
+}
+:root[data-theme="dark"] #mobile-more-menu,
+:root[data-theme="dark"] #quick-actions {
+  background:var(--glass-floating);
+}
+@media(prefers-reduced-transparency:reduce) {
+  #app .dashboard-header,
+  #app .flow-card,
+  #app .commitment-strip,
+  #app .panel-card,
+  #app .period-toolbar .month-picker,
+  #app .mobile-bottom-nav,
+  #mobile-more-menu,
+  #quick-actions,
+  #m form,
+  #login.auth-card {
+    backdrop-filter:none;
+    -webkit-backdrop-filter:none;
+  }
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  :root {
+    --glass-panel:rgba(255,255,255,.97);
+    --glass-floating:rgba(245,249,255,.98);
+    --glass-modal:rgba(248,251,255,.99);
+    --glass-field:#fff;
+  }
+  :root[data-theme="dark"] {
+    --glass-panel:rgba(16,35,61,.98);
+    --glass-floating:rgba(11,29,52,.99);
+    --glass-modal:rgba(13,31,54,.99);
+    --glass-field:rgba(5,18,34,.98);
+  }
+}
+
+
+/* Componentes incorporados en la rama funcional: acceso y perfil */
 /* Registro y acceso: tarjeta de autenticación profesional y accesible */
 body.auth-open {
   min-height: 100svh;
