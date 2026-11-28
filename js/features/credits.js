@@ -205,7 +205,7 @@ globalThis.CreditModule = (() => {
     node.classList.toggle("bad", bad);
   }
 
-  function openCreate() {
+  function openCreate(prefill = null) {
     const idempotency = {};
     const creditId = crypto.randomUUID();
     const formNode = $("f");
@@ -262,6 +262,23 @@ globalThis.CreditModule = (() => {
       $("credit-save").textContent = opening ? "Registrar saldo inicial" : "Crear crédito";
     };
     syncOpeningMode();
+    if (prefill) {
+      openingToggle.checked = true;
+      syncOpeningMode();
+      const mapped = {
+        direction: prefill.direction, name: prefill.name, principal: prefill.principal,
+        mode: prefill.mode, frequency: prefill.frequency, start_date: prefill.start_date,
+        first_due_date: prefill.first_due_date, installment_count: prefill.installment_count,
+        rate: prefill.rate, rate_unit: prefill.rate_unit,
+        fixed_interest_amount: prefill.fixed_interest_amount,
+        fee_per_installment: prefill.fee_per_installment,
+        single_interest_mode: prefill.single_interest_mode
+      };
+      for (const [name, value] of Object.entries(mapped)) {
+        const field = formNode.elements[name];
+        if (field && value != null) field.value = value;
+      }
+    }
     openingToggle.onchange = () => { syncOpeningMode(); preview(); };
     const preview = () => {
       const mode = $("credit-mode").value;
