@@ -37,7 +37,7 @@ function render() {
   const balance = debtSummary.balance;
   const pending = debtSummary.pending;
   const closed = S.closed?.[key], tab = S.tab || 'summary';
-  const tabs = [['summary', 'Resumen'], ['movements', 'Movimientos'], ['debts', 'Deudas'], ['credits', 'Créditos'], ['budget', 'Presupuesto'], ...(S.isAdmin ? [['admin', 'Administración']] : [])];
+  const tabs = [['summary', 'Resumen'], ['movements', 'Movimientos'], ['debts', 'Deudas'], ['credits', 'Créditos'], ['agreement-simulator', 'Simulador de acuerdos'], ['budget', 'Presupuesto'], ...(S.isAdmin ? [['admin', 'Administración']] : [])];
   $('app').innerHTML = `<div class="dashboard">
     <header class="dashboard-header">
       <div class="dashboard-brand">
@@ -55,7 +55,7 @@ function render() {
     <nav class="section-nav" aria-label="Secciones">
       <div class="desktop-sidebar-brand"><img src="icons/apple-touch-icon.png" alt="" width="42" height="42"><span>NÚCLEO</span><small>FINANZAS PERSONALES</small></div>
       <span class="desktop-sidebar-label">MENÚ PRINCIPAL</span>
-      ${tabs.map(([id, label]) => `<button data-a="tab" data-i="${id}" ${tab === id ? 'aria-current="page" class="active"' : ''}><span class="sidebar-nav-icon" aria-hidden="true">${nucleoIcon(({summary:'home',movements:'movements',debts:'debt',credits:'wallet',budget:'budget',admin:'admin'})[id] || 'chart')}</span><span>${label}</span></button>`).join('')}
+      ${tabs.map(([id, label]) => `<button data-a="tab" data-i="${id}" ${tab === id ? 'aria-current="page" class="active"' : ''}><span class="sidebar-nav-icon" aria-hidden="true">${nucleoIcon(({summary:'home',movements:'movements',debts:'debt',credits:'wallet','agreement-simulator':'chart',budget:'budget',admin:'admin'})[id] || 'chart')}</span><span>${label}</span></button>`).join('')}
       <div class="desktop-sidebar-spacer"></div>
       <div class="desktop-profile"><span class="desktop-profile-label">PERFIL</span><strong>${esc(S.profileName || (S.email ? S.email.split('@')[0] : 'Mi cuenta'))}</strong><small>${esc(S.email || 'Cuenta personal')}</small><button data-a="settings">Ajustes de cuenta</button><button data-a="out">Cerrar sesión</button></div>
     </nav>
@@ -83,6 +83,7 @@ function render() {
     ${tab === 'movements' ? `<section class="panel-card"><div class="panel-heading"><div><span class="eyebrow">ENTRADAS Y SALIDAS</span><h2>Todos tus movimientos</h2><p>${month.rows.length} movimientos · ${esc(mLabel(key))}</p></div><div class="movement-heading-actions"><button class="s" data-a="reporte">Ver reporte</button><button class="s" data-a="exportPdf">Descargar extracto PDF</button></div></div>${transactionsHTML(month.rows)}</section>` : ''}
     ${tab === 'debts' ? debtsHTML(debts, balance, pending) : ''}
     ${tab === 'credits' ? CreditModule.html() : ''}
+    ${tab === 'agreement-simulator' ? AgreementSimulator.html() : ''}
     ${tab === 'budget' ? moneyHTML() : ''}
     ${tab === 'admin' && S.isAdmin ? adminPanelHTML() : ''}
     ${nucleoReleaseBanner()}<footer class="app-footer">Resultado financiero y flujo de caja se muestran por separado <span>Valores en pesos colombianos (COP)</span><span class="app-version">${nucleoVersionLabel()}</span></footer>
