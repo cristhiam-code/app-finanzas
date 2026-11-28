@@ -69,8 +69,8 @@ test("agreement PDF uses the native NÚCLEO jsPDF and AutoTable document system"
   assert.doesNotMatch(source, /orientation:"landscape",unit:"mm",format:"a4"/);
   assert.match(source, /doc\.autoTable\(/);
   assert.match(source, /PROPUESTA DE ACUERDO DE PAGO/);
-  assert.match(source, /TOTAL DE LA PROPUESTA/);
-  assert.match(source, /Propuesta no vinculante/);
+  assert.ok(source.includes('"Propuesta de acuerdo de pago"'));
+  assert.ok(source.includes('"Simulación orientativa. No registra, crea ni modifica obligaciones en NÚCLEO."'));
   assert.doesNotMatch(source, /window\.open\("",\s*"_blank"\)/);
 });
 
