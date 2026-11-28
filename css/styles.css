@@ -2797,27 +2797,55 @@ body.modal-open {
 }
 
 
-/* Ajuste responsivo móvil: priorizar lectura y separación sobre la grilla comprimida. */
+/* Resumen móvil: mantener los cuatro indicadores en una grilla 2 × 2. */
 @media (max-width:560px) {
   #app .dashboard .cash-overview:not(.credit-cash-overview) .flow-cards,
   #app .credit-kpis {
-    grid-template-columns:minmax(0,1fr);
-    gap:10px;
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-auto-flow:row;
+    gap:9px;
+    min-width:0;
   }
   #app .dashboard .cash-overview:not(.credit-cash-overview) .flow-card,
   #app .credit-kpis .flow-card {
     display:flex;
-    align-items:center;
-    gap:13px;
-    padding:15px 16px;
-    min-height:0;
+    flex-direction:column;
+    align-items:flex-start;
+    justify-content:flex-start;
+    gap:7px;
+    min-width:0;
+    min-height:138px;
+    padding:12px 11px;
   }
   #app .credit-kpis .flow-card:last-child { grid-column:auto; }
-  #app .credit-kpis .flow-marker { width:38px; height:38px; flex:0 0 38px; }
   #app .dashboard .cash-overview .flow-card > div,
-  #app .credit-kpis .flow-card > div { flex:1 1 auto; min-width:0; }
+  #app .credit-kpis .flow-card > div { width:100%; min-width:0; }
+  #app .dashboard .cash-overview .flow-marker,
+  #app .credit-kpis .flow-marker {
+    width:29px;
+    height:29px;
+    flex:0 0 29px;
+    font-size:17px;
+  }
+  #app .dashboard .cash-overview .flow-card > div > span,
+  #app .credit-kpis .flow-card > div > span {
+    display:block;
+    min-height:2.6em;
+    font-size:11px;
+    font-weight:650;
+    line-height:1.25;
+    overflow-wrap:anywhere;
+  }
   #app .dashboard .cash-overview .flow-card strong,
-  #app .credit-kpis .flow-card strong { font-size:clamp(21px,6vw,27px); line-height:1.15; }
+  #app .credit-kpis .flow-card strong {
+    display:block;
+    margin-top:3px;
+    font-size:clamp(16px,4.5vw,21px);
+    line-height:1.15;
+    letter-spacing:-.035em;
+    overflow-wrap:anywhere;
+  }
   #app .dashboard .cash-overview .flow-card small,
   #app .credit-kpis .flow-card small {
     display:-webkit-box;
@@ -2825,38 +2853,88 @@ body.modal-open {
     -webkit-line-clamp:2;
     overflow:hidden;
     margin-top:3px;
-    font-size:11px;
-    line-height:1.35;
+    font-size:10px;
+    line-height:1.3;
   }
+
+  /* Movimientos: información en columna central y acciones aisladas a la derecha. */
   #app .transaction-row {
     display:grid;
-    grid-template-columns:34px minmax(0,1fr) auto;
+    grid-template-columns:32px minmax(0,1fr) minmax(64px,auto);
     grid-template-rows:auto auto;
     align-items:center;
-    column-gap:11px;
-    row-gap:5px;
-    padding:14px 0;
+    column-gap:9px;
+    row-gap:6px;
+    min-width:0;
+    padding:13px 0;
   }
-  #app .transaction-icon { grid-column:1; grid-row:1 / span 2; }
-  #app .transaction-info { grid-column:2; grid-row:1; min-width:0; }
-  #app .transaction-info strong { display:block; font-size:14px; line-height:1.3; }
-  #app .transaction-info small { display:block; white-space:normal; line-height:1.35; }
+  #app .transaction-icon {
+    grid-column:1;
+    grid-row:1 / span 2;
+    width:32px;
+    height:32px;
+  }
+  #app .transaction-info {
+    grid-column:2;
+    grid-row:1;
+    min-width:0;
+    gap:3px;
+  }
+  #app .transaction-info strong {
+    display:block;
+    font-size:13px;
+    line-height:1.3;
+    overflow-wrap:anywhere;
+  }
+  #app .transaction-info small {
+    display:block;
+    font-size:10px;
+    line-height:1.3;
+    white-space:normal;
+    overflow-wrap:anywhere;
+  }
   #app .transaction-info small.transaction-detail { margin-top:2px; }
   #app .transaction-amount {
     grid-column:2;
     grid-row:2;
     justify-self:start;
-    font-size:14px;
+    max-width:100%;
+    font-size:13px;
     line-height:1.25;
-    white-space:nowrap;
+    white-space:normal;
+    overflow-wrap:anywhere;
   }
   #app .movement-actions {
     grid-column:3;
     grid-row:1 / span 2;
     align-self:center;
+    justify-content:flex-end;
     min-width:0;
-    gap:2px;
+    gap:3px;
   }
-  #app .movement-protected { min-height:30px; padding-inline:7px; font-size:10px; }
-  #app .movement-actions .icon-action { width:34px; min-width:34px; height:34px; min-height:34px; }
+  #app .movement-protected {
+    min-height:29px;
+    gap:4px;
+    padding-inline:6px;
+    font-size:9px;
+  }
+  #app .movement-actions .icon-action {
+    width:31px;
+    min-width:31px;
+    height:31px;
+    min-height:31px;
+  }
+}
+@media (max-width:380px) {
+  #app .dashboard .cash-overview:not(.credit-cash-overview) .flow-cards,
+  #app .credit-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  #app .dashboard .cash-overview:not(.credit-cash-overview) .flow-card,
+  #app .credit-kpis .flow-card { padding:10px 9px; min-height:132px; }
+  #app .dashboard .cash-overview .flow-card strong,
+  #app .credit-kpis .flow-card strong { font-size:16px; }
+  #app .transaction-row {
+    grid-template-columns:30px minmax(0,1fr) minmax(58px,auto);
+    column-gap:7px;
+  }
+  #app .movement-protected { padding-inline:5px; font-size:8px; }
 }
