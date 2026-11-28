@@ -87,6 +87,7 @@ globalThis.AgreementSimulator = (() => {
     for (const name of ["direction","frequency","rate_unit","single_interest_mode"]) set(name, initial[name]);
     set("mode", initial.interestMode || initial.mode);
     set("rate", initial.rate != null ? Number(initial.rate)*100 : 7);
+    set("rate_unit", initial.rateUnit || "monthly_effective");
     const updatePreview = () => {
       const mode = formNode.elements.mode.value;
       $("agreement-frequency-wrap").hidden = mode === "single_due";
@@ -147,7 +148,7 @@ globalThis.AgreementSimulator = (() => {
     const item = (S.agreementSimulations||[]).find(x=>x.id===id);
     if (!item) throw Error("No encontramos esa simulación.");
     const copy = structuredClone(item);
-    copy.id = null; copy.title = item.title + " · alternativa";
+    copy.id = null; copy.createdAt = null; copy.status = "draft"; copy.title = item.title + " · alternativa";
     copy.terms = { ...item.terms, title: copy.title };
     openForm(copy);
   }
@@ -192,7 +193,7 @@ globalThis.AgreementSimulator = (() => {
     return `<section class="panel-card agreement-page">
       <div class="panel-heading"><div><span class="eyebrow">NEGOCIACIÓN · SIN COMPROMISO</span><h2>Simulador de acuerdos</h2><p>Prepara propuestas, compara alternativas y conserva solo las negociaciones que te interesen.</p></div><button class="p" data-a="agreementNew">＋ Nueva simulación</button></div>
       <div class="agreement-safety"><strong>Espacio independiente</strong><span>Las simulaciones no suman ingresos, gastos, pagos, deudas ni afectan tus indicadores. Solo al trasladar y confirmar una propuesta en Créditos se crea un compromiso real.</span></div>
-      ${items.length ? `<div class="agreement-list">${items.map(item=>`<article class="agreement-card"><div class="agreement-card-head"><div><span class="tag">${({draft:"Borrador",proposed:"Propuesta enviada",accepted:"Aceptada",rejected:"Descartada"})[item.status]||"Borrador"}</span><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(MODES[item.terms?.interestMode]||"Modalidad") } · ${item.schedule?.length||0} cuotas · ${dateLabel(item.updatedAt?.slice(0,10))}</p></div><strong>${currency((item.schedule||[]).reduce((s,r)=>s+r.totalDue,0))}</strong></div>
+      ${items.length ? `<div class="agreement-list">${items.map(item=>`<article class="agreement-card"><div class="agreement-card-head"><div><span class="tag">${({draft:"Borrador",proposed:"Propuesta enviada",accepted:"Aceptada",rejected:"Descartada"})[item.status]||"Borrador"}</span><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(MODES[item.terms?.interestMode]||"Modalidad") } · ${escapeHtml(FREQ[item.terms?.frequency]||item.terms?.frequency||"")} · ${item.schedule?.length||0} cuotas · ${dateLabel(item.updatedAt?.slice(0,10))}</p></div><strong>${currency((item.schedule||[]).reduce((s,r)=>s+r.totalDue,0))}</strong></div>
       <div class="agreement-card-actions"><button class="s" data-a="agreementEdit" data-i="${item.id}">Editar</button><button class="s" data-a="agreementDuplicate" data-i="${item.id}">Duplicar</button><button class="s" data-a="agreementPdf" data-i="${item.id}">Guardar PDF</button><button class="s" data-a="agreementTransfer" data-i="${item.id}">Trasladar a Créditos</button><button class="s delete-action" data-a="agreementDelete" data-i="${item.id}">Eliminar</button><select aria-label="Estado de simulación" data-agreement-status="${item.id}"><option value="draft" ${item.status==="draft"?"selected":""}>Borrador</option><option value="proposed" ${item.status==="proposed"?"selected":""}>Propuesta enviada</option><option value="accepted" ${item.status==="accepted"?"selected":""}>Aceptada</option><option value="rejected" ${item.status==="rejected"?"selected":""}>Descartada</option></select></div>
       <details><summary>Ver cronograma completo (${item.schedule?.length||0} cuotas)</summary>${scheduleTable(item.schedule||[])}</details></article>`).join("")}</div>` : '<div class="empty-state"><h3>Aún no tienes simulaciones</h3><p>Crea una propuesta para calcular cuotas y guardar alternativas de negociación. No se registrará como deuda real.</p></div>'}
     </section>`;
