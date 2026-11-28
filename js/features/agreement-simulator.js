@@ -7,7 +7,7 @@ globalThis.AgreementSimulator = (() => {
     fixed_installment: "Cuota fija (capital + intereses)",
     single_due: "Pago único al vencimiento"
   };
-  const FREQ = { monthly: "Mensual", biweekly: "Cada 15 días", weekly: "Cada 15 días", once: "Pago único" };
+  const FREQ = { monthly: "Mensual", biweekly: "Cada 15 días", weekly: "Semanal", once: "Pago único" };
   let unsubscribe = null;
 
   const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
@@ -80,7 +80,8 @@ globalThis.AgreementSimulator = (() => {
     openModal();
     formNode.querySelectorAll("[data-agreement-close]").forEach(b=>b.onclick=closeForm);
     const set = (name,value) => { if(value != null && formNode.elements[name]) formNode.elements[name].value=value; };
-    for (const name of ["direction","mode","frequency","rate_unit","single_interest_mode"]) set(name, initial[name]);
+    for (const name of ["direction","frequency","rate_unit","single_interest_mode"]) set(name, initial[name]);
+    set("mode", initial.interestMode || initial.mode);
     set("rate", initial.rate != null ? Number(initial.rate)*100 : 7);
     const updatePreview = () => {
       const mode = formNode.elements.mode.value;
@@ -126,7 +127,7 @@ globalThis.AgreementSimulator = (() => {
           createdAt: existing?.createdAt || now,
           updatedAt: now
         };
-        if (existing) await S.db.doc(`${COLLECTION}/${existing.id}`).update(record);
+        if (existing?.id) await S.db.doc(`${COLLECTION}/${existing.id}`).update(record);
         else await S.db.collection(COLLECTION).add(record);
         closeForm(true);
         toast(existing ? "Simulación actualizada" : "Simulación guardada");
