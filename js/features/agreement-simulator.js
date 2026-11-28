@@ -8,7 +8,7 @@ globalThis.AgreementSimulator = (() => {
     single_due: "Pago único al vencimiento"
   };
   const FREQ = { monthly: "Mensual", biweekly: "Cada 15 días", weekly: "Semanal", once: "Pago único" };
-  let unsubscribe = null;
+  let loading = false;
 
   const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
   const currency = value => new Intl.NumberFormat("es-CO", { style:"currency", currency:"COP", maximumFractionDigits:0 }).format(Number(value)||0);
@@ -16,13 +16,17 @@ globalThis.AgreementSimulator = (() => {
   const defaultDate = () => new Date().toISOString().slice(0,10);
   const defaultNextMonth = () => { const d=new Date(); d.setDate(1); d.setMonth(d.getMonth()+1); return d.toISOString().slice(0,10); };
 
-  function load() {
-    if (unsubscribe || !S.db) return;
-    unsubscribe = S.db.collection(COLLECTION).onSnapshot(snapshot => {
-      S.agreementSimulations = snapshot.docs.map(doc => ({ id:doc.id, ...doc.data() }))
-        .sort((a,b) => String(b.updatedAt||"").localeCompare(String(a.updatedAt||"")));
+  async function load() {
+    if (!S.db || loading) return;
+    loading = true;
+    S.agreementLoading = true;
+    render();
+    try { S.agreementSimulations = await S.db.agreements.list(); }
+    finally {
+      loading = false;
+      S.agreementLoading = false;
       if (S.tab === "agreement-simulator") render();
-    });
+    }
   }
 
   function contractFrom(values) {
@@ -152,7 +156,8 @@ globalThis.AgreementSimulator = (() => {
     const item = (S.agreementSimulations||[]).find(x=>x.id===id);
     if (!item) throw Error("No encontramos esa simulación.");
     if (!confirm(`¿Eliminar definitivamente la simulación “${item.title}”? No se eliminará ni modificará ningún crédito real.`)) return;
-    await S.db.doc(`${COLLECTION}/${id}`).delete();
+    await S.db.agreements.delete(id);
+    await load();
     toast("Simulación eliminada");
   }
 
@@ -182,8 +187,8 @@ globalThis.AgreementSimulator = (() => {
   }
 
   function html() {
-    load();
     const items = S.agreementSimulations || [];
+    if (S.agreementLoading) return `<section class="panel-card"><p role="status">Cargando tus simulaciones…</p></section>`;
     return `<section class="panel-card agreement-page">
       <div class="panel-heading"><div><span class="eyebrow">NEGOCIACIÓN · SIN COMPROMISO</span><h2>Simulador de acuerdos</h2><p>Prepara propuestas, compara alternativas y conserva solo las negociaciones que te interesen.</p></div><button class="p" data-a="agreementNew">＋ Nueva simulación</button></div>
       <div class="agreement-safety"><strong>Espacio independiente</strong><span>Las simulaciones no suman ingresos, gastos, pagos, deudas ni afectan tus indicadores. Solo al trasladar y confirmar una propuesta en Créditos se crea un compromiso real.</span></div>
@@ -195,7 +200,10 @@ globalThis.AgreementSimulator = (() => {
 
   async function setStatus(id,status) {
     if (!["draft","proposed","accepted","rejected"].includes(status)) throw Error("Estado no válido.");
-    await S.db.doc(`${COLLECTION}/${id}`).update({status,updatedAt:new Date().toISOString()});
+    const item = (S.agreementSimulations||[]).find(x=>x.id===id);
+    if (!item) throw Error("No encontramos esa simulación.");
+    await S.db.agreements.update(id, {...item, status});
+    await load();
   }
 
   return Object.freeze({load,html,openForm,duplicate,remove,print,transfer,setStatus});
