@@ -131,7 +131,8 @@ test("agreement PDF uses portrait Letter, 15 mm safe margins and DD/MM/YYYY date
   assert.ok(source.includes('const moneyWidth = (usable-quotaWidth-dateWidth)/moneyColumnCount'));
   assert.ok(source.includes('Array(moneyColumnCount).fill(moneyWidth)'));
   assert.ok(source.includes('margin:{top:25,right:marginX,bottom:marginY,left:marginX}'));
-  assert.ok(source.includes('pageHeight-15'));
+  assert.ok(source.includes("pageHeight-20"));
+  assert.ok(source.includes("pageHeight-16"));
   assert.ok(source.includes('data.cell.styles.halign="right"'));
   assert.doesNotMatch(source, /orientation:"landscape",unit:"mm",format:"a4"/);
 });
