@@ -65,26 +65,81 @@ test("generates four distinct amortization profiles and sums principal exactly",
   assert.ok(bullet[0].interestDue > 0);
 });
 
-test("opening balance accrues interest only from the configured operational start date", () => {
-  const openingBalance = 1_350_000;
+test("monthly effective rate applies once per calendar month, including 28-, 30- and 31-day months", () => {
   const contract = baseContract({
-    principal: openingBalance,
-    startDate: "2026-12-01",
-    firstDueDate: "2026-12-31",
-    installmentCount: 1,
+    principal: 120_000,
+    startDate: "2026-01-18",
+    firstDueDate: "2026-02-18",
+    installmentCount: 2,
     interestMode: "balance",
     frequency: "monthly",
     rate: 0.02,
     rateUnit: "monthly_effective",
   });
   const schedule = CreditEngine.generateSchedule(contract);
-  const annualRate = Math.pow(1 + 0.02, 12) - 1;
-  const expectedDecemberInterest = Math.round(openingBalance * (Math.pow(1 + annualRate, 30 / 365) - 1));
 
-  assert.equal(schedule[0].openingBalance, openingBalance);
-  assert.equal(schedule[0].principalDue, openingBalance);
-  assert.equal(schedule[0].interestDue, expectedDecemberInterest);
-  assert.equal(schedule[0].dueDate, "2026-12-31");
+  assert.deepEqual(plain(schedule.map(row => row.dueDate)), ["2026-02-18", "2026-03-18"]);
+  assert.deepEqual(plain(schedule.map(row => row.interestDue)), [2_400, 1_200]);
+  assert.equal(schedule.reduce((sum, row) => sum + row.principalDue, 0), 120_000);
+});
+
+test("12 monthly installments at 7% use exactly 7% of each opening balance", () => {
+  const schedule = CreditEngine.generateSchedule(baseContract({
+    principal: 2_295_000,
+    startDate: "2026-11-18",
+    firstDueDate: "2026-12-18",
+    installmentCount: 12,
+    interestMode: "balance",
+    frequency: "monthly",
+    rate: 0.07,
+    rateUnit: "monthly_effective",
+  }));
+
+  assert.equal(schedule.length, 12);
+  assert.equal(schedule[0].interestDue, 160_650);
+  assert.equal(schedule[1].interestDue, 147_263);
+  assert.equal(schedule.reduce((sum, row) => sum + row.principalDue, 0), 2_295_000);
+  assert.equal(schedule.reduce((sum, row) => sum + row.interestDue, 0), 1_044_228);
+  assert.equal(schedule.at(-1).openingBalance, 191_250);
+  assert.equal(schedule.at(-1).principalDue, 191_250);
+});
+
+test("fixed installments apply the effective monthly rate to the first monthly balance", () => {
+  const schedule = CreditEngine.generateSchedule(baseContract({
+    principal: 2_295_000,
+    startDate: "2026-11-18",
+    firstDueDate: "2026-12-18",
+    installmentCount: 12,
+    interestMode: "fixed_installment",
+    frequency: "monthly",
+    rate: 0.07,
+    rateUnit: "monthly_effective",
+  }));
+
+  assert.equal(schedule.length, 12);
+  assert.equal(schedule[0].interestDue, 160_650);
+  assert.equal(schedule.reduce((sum, row) => sum + row.principalDue, 0), 2_295_000);
+  assert.equal(schedule.at(-1).principalDue, schedule.at(-1).openingBalance);
+});
+
+test("single-due loans interpret a monthly effective rate as one full calendar month", () => {
+  for (const singleInterestMode of ["simple", "compound"]) {
+    const schedule = CreditEngine.generateSchedule(baseContract({
+      principal: 2_295_000,
+      startDate: "2026-11-18",
+      firstDueDate: "2026-12-18",
+      installmentCount: 1,
+      interestMode: "single_due",
+      frequency: "once",
+      rate: 0.07,
+      rateUnit: "monthly_effective",
+      singleInterestMode,
+    }));
+
+    assert.equal(schedule.length, 1);
+    assert.equal(schedule[0].interestDue, 160_650);
+    assert.equal(schedule[0].totalDue, 2_455_650);
+  }
 });
 
 test("supports weekly and 15-day due dates", () => {
