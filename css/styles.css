@@ -2938,3 +2938,77 @@ body.modal-open {
   }
   #app .movement-protected { padding-inline:5px; font-size:8px; }
 }
+
+
+/* Corrección móvil: encabezado de Configuración estable durante el scroll. */
+#m > form#f.settings-panel {
+  display:flex;
+  flex-direction:column;
+  min-height:0;
+  overflow-x:hidden;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  scroll-padding-top:calc(76px + env(safe-area-inset-top,0px));
+}
+#m > form#f.settings-panel .settings-head {
+  position:sticky;
+  top:0;
+  z-index:5;
+  flex:0 0 auto;
+  margin-top:calc(-1 * max(0px, env(safe-area-inset-top,0px)));
+  padding-top:max(16px,env(safe-area-inset-top,0px));
+  background:rgba(248,251,255,.97);
+  box-shadow:0 9px 18px rgba(19,53,96,.055);
+  isolation:isolate;
+}
+:root[data-theme="dark"] #m > form#f.settings-panel .settings-head {
+  background:rgba(12,29,51,.98);
+  box-shadow:0 9px 18px rgba(0,0,0,.16);
+}
+#m > form#f.settings-panel .settings-close {
+  position:relative;
+  z-index:1;
+  flex:0 0 38px;
+  min-width:38px;
+  min-height:38px;
+  touch-action:manipulation;
+}
+@media(max-width:720px) {
+  #m > form#f.settings-panel {
+    max-height:calc(100dvh - env(safe-area-inset-top,0px));
+    padding-top:0;
+    padding-bottom:max(18px,env(safe-area-inset-bottom,0px));
+  }
+  #m > form#f.settings-panel .settings-head {
+    margin-left:-16px;
+    margin-right:-16px;
+    padding-left:16px;
+    padding-right:16px;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  #m > form#f.settings-panel { scroll-behavior:auto; }
+}
+
+/* El acceso a todos los movimientos se identifica con una flecha coherente. */
+#app .recent-movements-link {
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  min-height:40px;
+  white-space:nowrap;
+}
+#app .recent-movements-link .recent-movements-chevron {
+  display:inline-block;
+  font-size:19px;
+  line-height:1;
+  transition:transform .18s ease;
+}
+#app .recent-movements-link:hover .recent-movements-chevron,
+#app .recent-movements-link:focus-visible .recent-movements-chevron {
+  transform:translateX(2px);
+}
+@media(prefers-reduced-motion:reduce) {
+  #app .recent-movements-link .recent-movements-chevron { transition:none; }
+}
