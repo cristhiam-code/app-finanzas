@@ -131,8 +131,8 @@ globalThis.AgreementSimulator = (() => {
           createdAt: existing?.createdAt || now,
           updatedAt: now
         };
-        if (existing?.id) await S.db.doc(`${COLLECTION}/${existing.id}`).update(record);
-        else await S.db.collection(COLLECTION).add(record);
+        if (existing?.id) await S.db.agreements.update(existing.id, record);
+        else await S.db.agreements.create(record);
         closeForm(true);
         toast(existing ? "Simulación actualizada" : "Simulación guardada");
         render();
