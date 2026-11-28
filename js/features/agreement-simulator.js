@@ -184,113 +184,214 @@ globalThis.AgreementSimulator = (() => {
     return agreementPdfLibrariesPromise;
   }
 
+  function pdfTotals(rows) {
+    return (rows || []).reduce((a,r)=>({
+      principal:a.principal+Number(r.principalDue||0),
+      interest:a.interest+Number(r.interestDue||0),
+      fees:a.fees+Number(r.feesDue||0),
+      total:a.total+Number(r.totalDue||0)
+    }),{principal:0,interest:0,fees:0,total:0});
+  }
+
+  function assertPdfScheduleIntegrity(rows) {
+    const totals = pdfTotals(rows);
+    (rows || []).forEach((row,index)=>{
+      const expected = Number(row.principalDue||0)+Number(row.interestDue||0)+Number(row.feesDue||0);
+      if (Math.abs(expected-Number(row.totalDue||0)) > 0.01) {
+        throw Error("El total de la cuota " + (row.installmentNo || index+1) + " no coincide con capital, interés y cargos.");
+      }
+    });
+    const check = key => Math.abs(totals[key]-(rows||[]).reduce((sum,row)=>sum+Number(row[key==="principal"?"principalDue":key==="interest"?"interestDue":key==="fees"?"feesDue":"totalDue"]||0),0)) <= 0.01;
+    if (!["principal","interest","fees","total"].every(check)) throw Error("Los totales del resumen no coinciden con el cronograma.");
+    return totals;
+  }
+
   async function print(id) {
     const item = (S.agreementSimulations||[]).find(x=>x.id===id);
     if (!item) throw Error("No encontramos esa simulación.");
     const JsPDF = await loadAgreementPdfLibraries();
     const rows = item.schedule || [];
-    const totals = rows.reduce((a,r)=>({
-      p:a.p+Number(r.principalDue||0), i:a.i+Number(r.interestDue||0),
-      f:a.f+Number(r.feesDue||0), t:a.t+Number(r.totalDue||0)
-    }),{p:0,i:0,f:0,t:0});
+    const totals = assertPdfScheduleIntegrity(rows);
     const doc = new JsPDF({orientation:"landscape",unit:"mm",format:"a4"});
     const pageWidth = doc.internal.pageSize.getWidth();
     const pageHeight = doc.internal.pageSize.getHeight();
+    const marginX = 15, contentWidth = pageWidth-marginX*2;
     const blue = [30,58,138], ink = [30,41,59], muted = [100,116,139];
-    const line = [219,226,239], paper = [248,250,255];
+    const line = [219,226,239], paper = [248,250,255], paleBlue = [239,244,255];
     const money = value => "$ " + new Intl.NumberFormat("es-CO",{maximumFractionDigits:0}).format(Math.round(Number(value)||0));
     const issued = new Date().toLocaleString("es-CO",{day:"2-digit",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"});
     const terms = item.terms || {};
     const modeLabel = MODES[terms.interestMode] || "Modalidad de interés";
     const frequencyLabel = FREQ[terms.frequency] || "Periodicidad no especificada";
-    const rateUnitLabels = {monthly_effective:"efectiva mensual",annual_effective:"efectiva anual",period_effective:"efectiva por período"};
-    const rateDescription = terms.interestMode === "fixed_period"
-      ? "Interés fijo por período: " + money(terms.fixedInterestAmount)
-      : (terms.rate != null ? "Tasa " + new Intl.NumberFormat("es-CO",{maximumFractionDigits:4}).format(Number(terms.rate)*100) + "% " + (rateUnitLabels[terms.rateUnit] || "por período") : "Tasa no especificada");
-    const drawHeader = () => {
-      doc.setFillColor(...blue); doc.rect(0,0,pageWidth,34,"F");
-      doc.setTextColor(255,255,255); doc.setFont("helvetica","bold"); doc.setFontSize(19);
-      doc.text("NÚCLEO",28,15);
-      doc.setFont("helvetica","normal"); doc.setFontSize(7); doc.setTextColor(220,231,255);
-      doc.text("FINANZAS PERSONALES",28,21);
-      doc.setFont("helvetica","bold"); doc.setFontSize(8);
-      doc.text("PROPUESTA DE ACUERDO DE PAGO",pageWidth-15,15,{align:"right"});
-      doc.setFont("helvetica","normal"); doc.setFontSize(7);
-      doc.text("DOCUMENTO ORIENTATIVO · COP",pageWidth-15,21,{align:"right"});
+    const monthNames = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+    const pdfDateLabel = value => {
+      if (!value) return "—";
+      const date = new Date(value + "T12:00:00");
+      if (Number.isNaN(date.getTime())) return "—";
+      return String(date.getDate()).padStart(2,"0") + " " + monthNames[date.getMonth()] + " " + date.getFullYear();
     };
-    drawHeader();
+    const properName = value => {
+      const name = String(value || item.title || "Sin nombre").trim().toLocaleLowerCase("es-CO");
+      return name ? name.charAt(0).toLocaleUpperCase("es-CO")+name.slice(1) : "Sin nombre";
+    };
+    const rate = Number(terms.rate || 0);
+    let rateDescription = "Tasa no especificada";
+    if (terms.interestMode === "fixed_period") {
+      rateDescription = "Interés fijo por período: " + money(terms.fixedInterestAmount);
+    } else if (terms.rate != null) {
+      const rateText = new Intl.NumberFormat("es-CO",{maximumFractionDigits:4}).format(rate*100) + " %";
+      if (terms.rateUnit === "monthly_effective") {
+        const ea = (Math.pow(1+rate,12)-1)*100;
+        rateDescription = rateText + " efectivo mensual (≈" + new Intl.NumberFormat("es-CO",{maximumFractionDigits:1}).format(ea) + " % E.A.)";
+      } else if (terms.rateUnit === "annual_effective") {
+        rateDescription = rateText + " efectivo anual";
+      } else {
+        rateDescription = rateText + " efectivo por período";
+      }
+    }
+    const first = rows[0] || {};
+    const last = rows[rows.length-1] || {};
+    const role = terms.direction === "receivable" ? "Acreedor" : "Deudor";
+    const termLabel = (terms.installmentCount || rows.length || 0) + " cuotas · " + frequencyLabel.toLocaleLowerCase("es-CO");
+    const drawMainHeader = () => {
+      doc.setFillColor(...blue); doc.rect(0,0,pageWidth,23,"F");
+      doc.setTextColor(255,255,255); doc.setFont("helvetica","bold"); doc.setFontSize(16);
+      doc.text("NÚCLEO",marginX+13,10.5);
+      doc.setFont("helvetica","normal"); doc.setFontSize(6.5); doc.setTextColor(220,231,255);
+      doc.text("FINANZAS PERSONALES",marginX+13,16);
+      doc.setFont("helvetica","bold"); doc.setFontSize(8);
+      doc.text("PROPUESTA DE ACUERDO DE PAGO",pageWidth-marginX,11,{align:"right"});
+      doc.setFont("helvetica","normal"); doc.setFontSize(6.5);
+      doc.text("COP · SIMULACIÓN FINANCIERA",pageWidth-marginX,16,{align:"right"});
+    };
+    const drawContinuationHeader = () => {
+      doc.setDrawColor(...line); doc.line(marginX,11,pageWidth-marginX,11);
+      doc.setFont("helvetica","bold"); doc.setFontSize(7); doc.setTextColor(...blue);
+      doc.text("NÚCLEO",marginX,8);
+      doc.setFont("helvetica","normal"); doc.setFontSize(7); doc.setTextColor(...muted);
+      doc.text("PROPUESTA DE ACUERDO DE PAGO · CONTINUACIÓN",pageWidth-marginX,8,{align:"right"});
+    };
+    drawMainHeader();
     try {
       const logo = new Image();
       logo.src = new URL("icons/apple-touch-icon.png",document.baseURI).href;
       await new Promise(resolve => { if(logo.complete) return resolve(); logo.onload=resolve; logo.onerror=resolve; });
-      if(logo.complete && logo.naturalWidth) doc.addImage(logo,"PNG",15,5,10,10);
+      if(logo.complete && logo.naturalWidth) doc.addImage(logo,"PNG",marginX,5,9,9);
     } catch (_) {}
-    let y = 43;
-    doc.setTextColor(...ink); doc.setFont("helvetica","bold"); doc.setFontSize(15);
-    doc.text(String(item.title || "Propuesta de acuerdo").slice(0,90),15,y);
-    y += 7;
-    doc.setFont("helvetica","normal"); doc.setFontSize(8); doc.setTextColor(...muted);
-    doc.text("Propuesta orientativa · No constituye un compromiso registrado en NÚCLEO.",15,y);
-    doc.text("Generado: " + issued,pageWidth-15,y,{align:"right"});
-    y += 8;
-    doc.setFillColor(...paper); doc.setDrawColor(...line);
-    doc.roundedRect(15,y,pageWidth-30,19,2,2,"FD");
-    doc.setFont("helvetica","bold"); doc.setFontSize(8); doc.setTextColor(...blue);
-    doc.text(modeLabel,19,y+6);
-    doc.setFont("helvetica","normal"); doc.setFontSize(8); doc.setTextColor(...ink);
-    doc.text(frequencyLabel + "  ·  " + rateDescription,19,y+12);
-    y += 25;
-    const cardGap = 4, cardWidth = (pageWidth-30-cardGap*3)/4, cardHeight = 22;
-    const cards = [
-      {label:"CAPITAL",value:money(totals.p)},
-      {label:"INTERESES",value:money(totals.i)},
-      {label:"OTROS CARGOS",value:money(totals.f)},
-      {label:"TOTAL DE LA PROPUESTA",value:money(totals.t),primary:true}
-    ];
-    cards.forEach((card,index)=>{
-      const x=15+index*(cardWidth+cardGap);
-      doc.setFillColor(...(card.primary?blue:paper)); doc.setDrawColor(...(card.primary?blue:line));
-      doc.roundedRect(x,y,cardWidth,cardHeight,2,2,"FD");
-      doc.setFont("helvetica","bold"); doc.setFontSize(7);
-      doc.setTextColor(...(card.primary?[220,231,255]:muted)); doc.text(card.label,x+4,y+7);
-      doc.setFontSize(11); doc.setTextColor(...(card.primary?[255,255,255]:ink));
-      doc.text(card.value,x+4,y+16,{maxWidth:cardWidth-8});
-    });
-    y += cardHeight+8;
+
+    let y = 29;
+    doc.setTextColor(...ink); doc.setFont("helvetica","bold"); doc.setFontSize(12);
+    doc.text(String(item.title || "Acuerdo de pago").slice(0,100),marginX,y);
     doc.setFont("helvetica","normal"); doc.setFontSize(7); doc.setTextColor(...muted);
-    doc.text("Cronograma de pagos · " + rows.length + " cuota(s) · Valores expresados en pesos colombianos (COP)",15,y);
-    doc.autoTable({
-      startY:y+3,
-      head:[["Cuota","Vencimiento","Saldo inicial","Capital","Interés","Cargos","Total a pagar"]],
-      body:rows.length?rows.map(r=>[
-        String(r.installmentNo),dateLabel(r.dueDate),money(r.openingBalance),
-        money(r.principalDue),money(r.interestDue),money(r.feesDue),money(r.totalDue)
-      ]):[["—","—","—","—","—","—","Sin cuotas calculadas"]],
-      theme:"grid",rowPageBreak:"avoid",
-      margin:{top:42,right:15,bottom:18,left:15},
-      styles:{font:"helvetica",fontSize:8,cellPadding:3,textColor:ink,lineColor:line,lineWidth:0.15,overflow:"linebreak",valign:"middle"},
-      headStyles:{fillColor:blue,textColor:[255,255,255],fontStyle:"bold"},
-      alternateRowStyles:{fillColor:[239,244,255]},
-      columnStyles:{
-        0:{cellWidth:18,halign:"center"},1:{cellWidth:34,halign:"center"},
-        2:{cellWidth:43,halign:"right"},3:{cellWidth:34,halign:"right"},
-        4:{cellWidth:32,halign:"right"},5:{cellWidth:27,halign:"right"},
-        6:{cellWidth:38,halign:"right",fontStyle:"bold"}
-      },
-      willDrawPage:data=>{
-        if(data.pageNumber>1) drawHeader();
-      },
-      didDrawPage:data=>{
-        doc.setDrawColor(...line); doc.line(15,pageHeight-13,pageWidth-15,pageHeight-13);
-        doc.setFont("helvetica","normal"); doc.setFontSize(7); doc.setTextColor(...muted);
-        doc.text("NÚCLEO Finanzas · Propuesta no vinculante · " + issued,15,pageHeight-7);
-        doc.text("Página "+data.pageNumber,pageWidth-15,pageHeight-7,{align:"right"});
+    doc.text("Emitido: " + issued,pageWidth-marginX,y,{align:"right"});
+    y += 4;
+    doc.setFillColor(...paper); doc.setDrawColor(...line);
+    doc.roundedRect(marginX,y,contentWidth,8,1.5,1.5,"FD");
+    doc.setFont("helvetica","bold"); doc.setFontSize(7); doc.setTextColor(...blue);
+    doc.text("DOCUMENTO ORIENTATIVO Y NO VINCULANTE",marginX+3,y+5.2);
+    y += 12;
+
+    doc.setFillColor(...paper); doc.setDrawColor(...line);
+    doc.roundedRect(marginX,y,contentWidth,12,1.5,1.5,"FD");
+    doc.setFont("helvetica","bold"); doc.setFontSize(7); doc.setTextColor(...blue);
+    doc.text(modeLabel.toLocaleUpperCase("es-CO"),marginX+3,y+4.5);
+    doc.setFont("helvetica","normal"); doc.setFontSize(9); doc.setTextColor(...ink);
+    doc.text(rateDescription,pageWidth-marginX-3,y+8.5,{align:"right",maxWidth:contentWidth-6});
+    y += 16;
+
+    const detailGap = 3, detailCols = 3, detailRows = 2;
+    const detailWidth = (contentWidth-detailGap*(detailCols-1))/detailCols, detailHeight = 11;
+    const details = [
+      {label:"NOMBRE",value:properName(item.title)},
+      {label:"ROL",value:role},
+      {label:"FECHA DE INICIO",value:pdfDateLabel(terms.startDate)},
+      {label:"PLAZO",value:termLabel},
+      {label:"CUOTA INICIAL",value:money(first.totalDue),sub:first.dueDate?pdfDateLabel(first.dueDate):""},
+      {label:"CUOTA FINAL",value:money(last.totalDue),sub:last.dueDate?pdfDateLabel(last.dueDate):""}
+    ];
+    details.forEach((detail,index)=>{
+      const col=index%detailCols, row=Math.floor(index/detailCols);
+      const x=marginX+col*(detailWidth+detailGap), top=y+row*(detailHeight+2);
+      doc.setFillColor(...paper); doc.setDrawColor(...line);
+      doc.roundedRect(x,top,detailWidth,detailHeight,1.2,1.2,"FD");
+      doc.setFont("helvetica","bold"); doc.setFontSize(5.8); doc.setTextColor(...muted);
+      doc.text(detail.label,x+2.5,top+3.6);
+      doc.setFont("helvetica","bold"); doc.setFontSize(8); doc.setTextColor(...ink);
+      doc.text(detail.value,x+2.5,top+8.3,{maxWidth:detailWidth-5});
+      if(detail.sub) {
+        doc.setFont("helvetica","normal"); doc.setFontSize(5.5); doc.setTextColor(...muted);
+        doc.text(detail.sub,x+detailWidth-2.5,top+8.2,{align:"right"});
       }
     });
-    const finalY = doc.lastAutoTable?.finalY || y+12;
-    if(finalY < pageHeight-28) {
-      doc.setFont("helvetica","normal"); doc.setFontSize(7); doc.setTextColor(...muted);
-      doc.text("Este documento es una simulación para apoyar una negociación. No registra, crea ni modifica obligaciones en NÚCLEO.",15,finalY+9,{maxWidth:pageWidth-30});
+    y += detailRows*(detailHeight+2)+4;
+
+    const cardGap = 3, cardWidth = (contentWidth-cardGap*3)/4, cardHeight = 16;
+    const cards = [
+      {label:"CAPITAL",value:money(totals.principal)},
+      {label:"INTERESES",value:money(totals.interest)},
+      {label:"CARGOS",value:money(totals.fees)},
+      {label:"TOTAL A PAGAR",value:money(totals.total),primary:true}
+    ];
+    cards.forEach((card,index)=>{
+      const x=marginX+index*(cardWidth+cardGap);
+      doc.setFillColor(...(card.primary?blue:paleBlue)); doc.setDrawColor(...(card.primary?blue:line));
+      doc.roundedRect(x,y,cardWidth,cardHeight,1.5,1.5,"FD");
+      doc.setFont("helvetica","bold"); doc.setFontSize(6); doc.setTextColor(...(card.primary?[220,231,255]:muted));
+      doc.text(card.label,x+3,y+5);
+      doc.setFontSize(9); doc.setTextColor(...(card.primary?[255,255,255]:ink));
+      doc.text(card.value,x+3,y+11.5,{maxWidth:cardWidth-6});
+    });
+    y += cardHeight+5;
+
+    const hasFees = rows.some(row=>Math.abs(Number(row.feesDue||0))>0.0001);
+    const headers = ["Cuota","Vencimiento","Saldo inicial","Capital","Interés",...(hasFees?["Cargos"]:[]),"Total a pagar"];
+    const body = rows.map(row=>[
+      String(row.installmentNo),pdfDateLabel(row.dueDate),money(row.openingBalance),
+      money(row.principalDue),money(row.interestDue),...(hasFees?[money(row.feesDue)]:[]),money(row.totalDue)
+    ]);
+    if(!body.length) body.push(["—","—","—","—","—",...(hasFees?["—"]:[]),"Sin cuotas"]);
+    const foot = hasFees
+      ? [["","TOTALES","",money(totals.principal),money(totals.interest),money(totals.fees),money(totals.total)]]
+      : [["","TOTALES","",money(totals.principal),money(totals.interest),money(totals.total)]];
+    const usable = contentWidth;
+    const widths = hasFees
+      ? [16,31,47,39,39,31,usable-203]
+      : [16,34,50,42,42,usable-184];
+    doc.setFont("helvetica","normal"); doc.setFontSize(6.5); doc.setTextColor(...muted);
+    doc.text("CRONOGRAMA DE PAGOS · " + rows.length + " CUOTAS · VALORES EN COP",marginX,y);
+    doc.autoTable({
+      startY:y+2,
+      tableWidth:usable,
+      head:[headers],
+      body,
+      foot,
+      showHead:"everyPage",
+      showFoot:"lastPage",
+      theme:"grid",
+      rowPageBreak:"avoid",
+      margin:{top:16,right:marginX,bottom:16,left:marginX},
+      styles:{font:"helvetica",fontSize:7,cellPadding:1.25,minCellHeight:4.8,textColor:ink,lineColor:line,lineWidth:0.12,overflow:"ellipsize",valign:"middle"},
+      headStyles:{fillColor:blue,textColor:[255,255,255],fontStyle:"bold",fontSize:6.8,cellPadding:1.6},
+      footStyles:{fillColor:paleBlue,textColor:blue,fontStyle:"bold",fontSize:7,cellPadding:1.5},
+      alternateRowStyles:{fillColor:[250,252,255]},
+      columnStyles:Object.fromEntries(widths.map((width,index)=>[index,{cellWidth:width,halign:index<2?"center":"right"}])),
+      willDrawPage:data=>{ if(data.pageNumber>1) drawContinuationHeader(); },
+      didDrawPage:data=>{
+        doc.setDrawColor(...line); doc.line(marginX,pageHeight-11,pageWidth-marginX,pageHeight-11);
+        doc.setFont("helvetica","normal"); doc.setFontSize(6); doc.setTextColor(...muted);
+        doc.text("NÚCLEO Finanzas · Documento orientativo y no vinculante",marginX,pageHeight-6);
+        doc.text("Página "+data.pageNumber,pageWidth-marginX,pageHeight-6,{align:"right"});
+      }
+    });
+    const finalY = doc.lastAutoTable?.finalY || y+10;
+    if(finalY < pageHeight-25) {
+      const boxY=finalY+3;
+      doc.setFillColor(...paper); doc.setDrawColor(...line);
+      doc.roundedRect(marginX,boxY,contentWidth,8,1.2,1.2,"FD");
+      doc.setFont("helvetica","bold"); doc.setFontSize(6.5); doc.setTextColor(...blue);
+      doc.text("DOCUMENTO ORIENTATIVO Y NO VINCULANTE",marginX+3,boxY+5);
+      doc.setFont("helvetica","normal"); doc.setFontSize(6); doc.setTextColor(...muted);
+      doc.text("La propuesta apoya una negociación y no crea ni modifica obligaciones en NÚCLEO.",pageWidth-marginX-3,boxY+5,{align:"right"});
     }
     const safeName = String(item.title||"acuerdo").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-zA-Z0-9_-]+/g,"_").slice(0,48);
     doc.save("Nucleo_Propuesta_"+safeName+".pdf");
@@ -330,7 +431,7 @@ globalThis.AgreementSimulator = (() => {
     await load();
   }
 
-  return Object.freeze({load,html,openForm,duplicate,remove,print,transfer,setStatus});
+  return Object.freeze({load,html,openForm,duplicate,remove,print,transfer,setStatus,pdfTotals,assertPdfScheduleIntegrity});
 })();
 A.agreementNew = () => AgreementSimulator.openForm();
 A.agreementEdit = id => {
