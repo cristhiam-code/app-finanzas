@@ -2795,3 +2795,68 @@ body.modal-open {
   #app .movement-actions { min-width:70px; gap:1px; }
   #app .movement-protected { min-height:30px; padding-inline:6px; font-size:9px; }
 }
+
+
+/* Ajuste responsivo móvil: priorizar lectura y separación sobre la grilla comprimida. */
+@media (max-width:560px) {
+  #app .dashboard .cash-overview:not(.credit-cash-overview) .flow-cards,
+  #app .credit-kpis {
+    grid-template-columns:minmax(0,1fr);
+    gap:10px;
+  }
+  #app .dashboard .cash-overview:not(.credit-cash-overview) .flow-card,
+  #app .credit-kpis .flow-card {
+    display:flex;
+    align-items:center;
+    gap:13px;
+    padding:15px 16px;
+    min-height:0;
+  }
+  #app .credit-kpis .flow-card:last-child { grid-column:auto; }
+  #app .credit-kpis .flow-marker { width:38px; height:38px; flex:0 0 38px; }
+  #app .dashboard .cash-overview .flow-card > div,
+  #app .credit-kpis .flow-card > div { flex:1 1 auto; min-width:0; }
+  #app .dashboard .cash-overview .flow-card strong,
+  #app .credit-kpis .flow-card strong { font-size:clamp(21px,6vw,27px); line-height:1.15; }
+  #app .dashboard .cash-overview .flow-card small,
+  #app .credit-kpis .flow-card small {
+    display:-webkit-box;
+    -webkit-box-orient:vertical;
+    -webkit-line-clamp:2;
+    overflow:hidden;
+    margin-top:3px;
+    font-size:11px;
+    line-height:1.35;
+  }
+  #app .transaction-row {
+    display:grid;
+    grid-template-columns:34px minmax(0,1fr) auto;
+    grid-template-rows:auto auto;
+    align-items:center;
+    column-gap:11px;
+    row-gap:5px;
+    padding:14px 0;
+  }
+  #app .transaction-icon { grid-column:1; grid-row:1 / span 2; }
+  #app .transaction-info { grid-column:2; grid-row:1; min-width:0; }
+  #app .transaction-info strong { display:block; font-size:14px; line-height:1.3; }
+  #app .transaction-info small { display:block; white-space:normal; line-height:1.35; }
+  #app .transaction-info small.transaction-detail { margin-top:2px; }
+  #app .transaction-amount {
+    grid-column:2;
+    grid-row:2;
+    justify-self:start;
+    font-size:14px;
+    line-height:1.25;
+    white-space:nowrap;
+  }
+  #app .movement-actions {
+    grid-column:3;
+    grid-row:1 / span 2;
+    align-self:center;
+    min-width:0;
+    gap:2px;
+  }
+  #app .movement-protected { min-height:30px; padding-inline:7px; font-size:10px; }
+  #app .movement-actions .icon-action { width:34px; min-width:34px; height:34px; min-height:34px; }
+}
