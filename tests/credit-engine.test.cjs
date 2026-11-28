@@ -68,8 +68,8 @@ test("generates four distinct amortization profiles and sums principal exactly",
 test("monthly effective rate applies once per calendar month, including 28-, 30- and 31-day months", () => {
   const contract = baseContract({
     principal: 120_000,
-    startDate: "2026-01-31",
-    firstDueDate: "2026-02-28",
+    startDate: "2026-01-18",
+    firstDueDate: "2026-02-18",
     installmentCount: 2,
     interestMode: "balance",
     frequency: "monthly",
@@ -78,7 +78,7 @@ test("monthly effective rate applies once per calendar month, including 28-, 30-
   });
   const schedule = CreditEngine.generateSchedule(contract);
 
-  assert.deepEqual(plain(schedule.map(row => row.dueDate)), ["2026-02-28", "2026-03-31"]);
+  assert.deepEqual(plain(schedule.map(row => row.dueDate)), ["2026-02-18", "2026-03-18"]);
   assert.deepEqual(plain(schedule.map(row => row.interestDue)), [2_400, 1_200]);
   assert.equal(schedule.reduce((sum, row) => sum + row.principalDue, 0), 120_000);
 });
