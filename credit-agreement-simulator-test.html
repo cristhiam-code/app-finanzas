@@ -152,11 +152,12 @@ h2{font-size:17px;margin:0 0 16px;color:#1b416c}.grid{display:grid;grid-template
     const rows=CreditEngine.generateSchedule({...contract,installmentCount:count});
     const sum=totals(rows);
     const average=Math.round(sum.total/rows.length);
-    return '<div class="scenario"><strong>'+count+' cuotas</strong><span>Cuota promedio: '+money(average)+'</span><span>Intereses: '+money(sum.interest)+'</span><span>Total: '+money(sum.total)+'</span>';
-   }catch(error){return '<div class="scenario"><strong>'+count+' cuotas</strong><span>No disponible: '+error.message+'</span>';}
+    return '<div class="scenario"><strong>'+count+' cuotas</strong><span>Cuota promedio: '+money(average)+'</span><span>Intereses: '+money(sum.interest)+'</span><span>Total: '+money(sum.total)+'</span></div>';
+   }catch(error){return '<div class="scenario"><strong>'+count+' cuotas</strong><span>No disponible: '+error.message+'</span></div>';}
   }).join("");
  }
  function calculate() {
+  currentRows=[];
   $("error").hidden=true;
   try{
    const contract=readContract();
