@@ -257,3 +257,21 @@ test("rejects malformed or contradictory credit terms", () => {
     interestMode: "balance",
   })), /frecuencia recurrente/);
 });
+
+
+test("six monthly installments on a 1,000,000 COP balance reconcile to 350,001 COP interest", () => {
+  const schedule = CreditEngine.generateSchedule(baseContract({
+    principal: 1_000_000,
+    startDate: "2026-11-10",
+    firstDueDate: "2026-12-10",
+    installmentCount: 6,
+    interestMode: "balance",
+    frequency: "monthly",
+    rate: 0.10,
+    rateUnit: "monthly_effective",
+  }));
+  assert.deepEqual(plain(schedule.map(row => row.principalDue)), [166_666,166_666,166_666,166_666,166_666,166_670]);
+  assert.deepEqual(plain(schedule.map(row => row.interestDue)), [100_000,83_333,66_667,50_000,33_334,16_667]);
+  assert.equal(schedule.reduce((sum,row)=>sum+row.interestDue,0),350_001);
+  assert.ok(schedule.every(row => row.totalDue === row.principalDue + row.interestDue + row.feesDue));
+});
