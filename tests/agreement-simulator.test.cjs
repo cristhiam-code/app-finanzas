@@ -136,3 +136,16 @@ test("agreement PDF uses portrait Letter, 15 mm safe margins and DD/MM/YYYY date
   assert.ok(source.includes('data.cell.styles.halign="right"'));
   assert.doesNotMatch(source, /orientation:"landscape",unit:"mm",format:"a4"/);
 });
+
+test("final agreement PDF labels, totals alignment, explanatory note and page numbering", () => {
+  const source = fs.readFileSync(path.join(__dirname, "../js/features/agreement-simulator.js"), "utf8");
+  assert.ok(source.includes('doc.text("Preparada para: " + properName(item.title)'));
+  assert.doesNotMatch(source, /label:"ROL"|value:role|"Deudor"|"Acreedor"/);
+  assert.ok(source.includes('"PARÁMETROS DE LA SIMULACIÓN"'));
+  assert.ok(source.includes('"Simulación orientativa. No registra, crea ni modifica obligaciones en NÚCLEO."'));
+  assert.ok(source.includes('rateDisplayParts.prefix + "aprox. " + rateDisplayParts.suffix'));
+  assert.ok(source.includes('data.section==="foot" && data.column.index===1) data.cell.styles.halign="left"'));
+  assert.ok(source.includes('data.section==="foot" && data.column.index>=3) data.cell.styles.halign="right"'));
+  assert.ok(source.includes('Interés calculado por períodos mensuales completos sobre el saldo inicial de cada cuota.'));
+  assert.ok(source.includes('"Página "+page+" de "+totalPages'));
+});
