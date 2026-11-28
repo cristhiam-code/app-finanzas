@@ -201,8 +201,15 @@ globalThis.AgreementSimulator = (() => {
         throw Error("El total de la cuota " + (row.installmentNo || index+1) + " no coincide con capital, interés y cargos.");
       }
     });
-    const check = key => Math.abs(totals[key]-(rows||[]).reduce((sum,row)=>sum+Number(row[key==="principal"?"principalDue":key==="interest"?"interestDue":key==="fees"?"feesDue":"totalDue"]||0),0)) <= 0.01;
-    if (!["principal","interest","fees","total"].every(check)) throw Error("Los totales del resumen no coinciden con el cronograma.");
+    const tableTotals = (rows || []).reduce((sum,row)=>({
+      principal:sum.principal+Number(row.principalDue||0),
+      interest:sum.interest+Number(row.interestDue||0),
+      fees:sum.fees+Number(row.feesDue||0),
+      total:sum.total+Number(row.totalDue||0)
+    }),{principal:0,interest:0,fees:0,total:0});
+    const matchesTable = ["principal","interest","fees","total"].every(key=>Math.abs(totals[key]-tableTotals[key])<=0.01);
+    const reconciles = Math.abs(totals.principal+totals.interest+totals.fees-totals.total)<=0.01;
+    if (!matchesTable || !reconciles) throw Error("Los totales del resumen no coinciden con el cronograma.");
     return totals;
   }
 
