@@ -267,7 +267,7 @@ globalThis.AgreementSimulator = (() => {
         money(r.principalDue),money(r.interestDue),money(r.feesDue),money(r.totalDue)
       ]):[["—","—","—","—","—","—","Sin cuotas calculadas"]],
       theme:"grid",rowPageBreak:"avoid",
-      margin:{top:14,right:15,bottom:18,left:15},
+      margin:{top:42,right:15,bottom:18,left:15},
       styles:{font:"helvetica",fontSize:8,cellPadding:3,textColor:ink,lineColor:line,lineWidth:0.15,overflow:"linebreak",valign:"middle"},
       headStyles:{fillColor:blue,textColor:[255,255,255],fontStyle:"bold"},
       alternateRowStyles:{fillColor:[239,244,255]},
@@ -277,8 +277,10 @@ globalThis.AgreementSimulator = (() => {
         4:{cellWidth:32,halign:"right"},5:{cellWidth:27,halign:"right"},
         6:{cellWidth:38,halign:"right",fontStyle:"bold"}
       },
-      didDrawPage:data=>{
+      willDrawPage:data=>{
         if(data.pageNumber>1) drawHeader();
+      },
+      didDrawPage:data=>{
         doc.setDrawColor(...line); doc.line(15,pageHeight-13,pageWidth-15,pageHeight-13);
         doc.setFont("helvetica","normal"); doc.setFontSize(7); doc.setTextColor(...muted);
         doc.text("NÚCLEO Finanzas · Propuesta no vinculante · " + issued,15,pageHeight-7);
