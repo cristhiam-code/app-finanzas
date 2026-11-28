@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102c50">
+<title>Simulador de acuerdos de pago · NÚCLEO Finanzas</title>
+<style>
+:root{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#183451;background:#edf3fa;font-synthesis:none}
+*{box-sizing:border-box}body{margin:0;padding:28px 16px 60px;background:radial-gradient(circle at 90% 0,#dcecff 0,transparent 35%),#edf3fa}
+main{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:22px}.brand{font-size:13px;font-weight:800;letter-spacing:.12em;color:#174779}.brand small{display:block;font-size:10px;letter-spacing:.2em;color:#68809b;margin-top:3px}
+.tag{font-size:11px;font-weight:750;letter-spacing:.08em;padding:7px 10px;border-radius:99px;background:#fff0d5;color:#8a5b0a}
+h1{font-size:clamp(27px,4vw,38px);letter-spacing:-.04em;margin:0;color:#14345a}.intro{color:#607791;line-height:1.6;max-width:760px;margin:9px 0 24px}
+.panel{background:rgba(255,255,255,.86);border:1px solid #fff;border-radius:22px;padding:22px;box-shadow:0 14px 40px rgba(27,63,105,.09);margin:16px 0}
+h2{font-size:17px;margin:0 0 16px;color:#1b416c}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.field{display:grid;gap:6px}.field label{font-size:12px;font-weight:700;color:#4e6681}.field input,.field select{width:100%;height:44px;border:1px solid #d8e3ef;border-radius:11px;padding:0 12px;font:inherit;color:#173756;background:#fff}.field input:focus,.field select:focus{outline:3px solid #d7eaff;border-color:#4c8bd0}.help{font-size:11px;color:#73869c;line-height:1.5;margin:5px 0 0}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}.btn{border:0;border-radius:12px;padding:12px 17px;font-weight:750;font-size:13px;cursor:pointer}.primary{background:#1767b5;color:white;box-shadow:0 6px 16px #1767b533}.secondary{background:#e9f1fa;color:#28527d}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.metric{padding:15px;border-radius:15px;background:#f2f7fd;border:1px solid #e2ebf5}.metric span{display:block;font-size:11px;color:#637b96;margin-bottom:7px}.metric strong{font-size:clamp(16px,2vw,22px);color:#173e68;letter-spacing:-.03em}.comparison{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.scenario{border:1px solid #dce7f2;border-radius:15px;padding:14px;background:#fbfdff}.scenario strong{font-size:16px;color:#164c83}.scenario span{display:block;font-size:11px;color:#70849a;margin-top:5px}.table-wrap{overflow:auto;border:1px solid #e1e9f2;border-radius:14px}table{border-collapse:collapse;width:100%;min-width:740px;font-size:12px}th,td{text-align:right;padding:10px 12px;border-bottom:1px solid #e9eff6;white-space:nowrap}th{background:#f3f7fc;color:#496581;font-size:10px;text-transform:uppercase;letter-spacing:.04em}th:first-child,td:first-child{text-align:center}tr:last-child td{border-bottom:0}.notice{padding:13px 15px;border-radius:13px;background:#eef6ff;color:#496987;font-size:12px;line-height:1.6;margin-top:14px}.error{color:#a12c36;background:#fff0f1;border:1px solid #ffd9dc;padding:12px;border-radius:12px;font-size:13px;margin-top:12px}.muted{font-size:11px;color:#7a8da2;line-height:1.6}
+.report-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;border-bottom:1px solid #dce6f0;padding-bottom:16px;margin-bottom:16px}.report-head p{margin:5px 0;color:#6c8096;font-size:12px}.report-title{font-size:21px;font-weight:800;color:#173e68}.report-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:16px 0}.report-summary div{background:#f3f7fc;padding:12px;border-radius:11px}.report-summary small{display:block;color:#6b8198;font-size:10px}.report-summary strong{display:block;margin-top:5px;font-size:15px}
+@media(max-width:760px){body{padding:18px 11px 40px}.panel{padding:17px;border-radius:18px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.comparison{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:430px){.grid{grid-template-columns:1fr}.top{align-items:flex-start}.tag{font-size:9px}.report-summary{grid-template-columns:1fr}}
+@media print{
+ @page{size:A4 portrait;margin:12mm}
+ body{padding:0;background:#fff;color:#172f4a;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ main{max-width:none}.top,.intro,.form-panel,.comparison-panel,.actions,.notice.screen-only{display:none!important}
+ .panel{box-shadow:none;border:0;border-radius:0;padding:0;margin:0 0 12px;background:#fff}
+ #report{display:block!important}.report-head{margin-bottom:10px}.report-title{font-size:18px}
+ .metrics{grid-template-columns:repeat(4,1fr);gap:6px}.metric{padding:9px;background:#f4f7fb}.metric strong{font-size:13px}
+ table{min-width:0;font-size:9px}th,td{padding:6px 5px}th{font-size:8px}
+ .table-wrap{overflow:visible;border-radius:0}tr{break-inside:avoid}
+ .muted{font-size:9px}
+}
+</style>
+</head>
+<body>
+<main>
+ <div class="top"><div class="brand">NÚCLEO <small>FINANZAS · HERRAMIENTAS</small></div><span class="tag">ENTORNO DE PRUEBAS · NO GUARDA DATOS</span></div>
+ <h1>Simulador de acuerdos de pago</h1>
+ <p class="intro">Construye una propuesta clara para negociar una deuda. Define el capital, la tasa y el plazo; compara escenarios y revisa cuánto corresponde a capital, intereses y cargos antes de compartir un PDF.</p>
+
+ <section class="panel form-panel">
+  <h2>1. Condiciones de la propuesta</h2>
+  <div class="grid">
+   <div class="field"><label for="creditor">Persona acreedora</label><input id="creditor" maxlength="100" value="Cristina" placeholder="Ej. Cristina"></div>
+   <div class="field"><label for="principal">Capital pendiente (COP)</label><input id="principal" type="number" min="1" step="1" value="3000000"></div>
+   <div class="field"><label for="mode">Modalidad de cálculo</label><select id="mode"><option value="balance">Interés sobre saldo</option><option value="fixed_period">Interés fijo por período</option><option value="fixed_installment">Cuota fija (capital + interés)</option><option value="single_due">Pago único al vencimiento</option></select></div>
+   <div class="field" id="rateField"><label for="rate">Tasa (%)</label><input id="rate" type="number" min="0" max="999.99" step="0.01" value="2"></div>
+   <div class="field" id="rateUnitField"><label for="rateUnit">La tasa es</label><select id="rateUnit"><option value="monthly_effective">Efectiva mensual</option><option value="annual_effective">Efectiva anual</option><option value="period_effective">Efectiva por período</option></select></div>
+   <div class="field" id="frequencyField"><label for="frequency">Periodicidad</label><select id="frequency"><option value="monthly">Mensual</option><option value="biweekly">Cada 15 días</option><option value="weekly">Semanal</option></select></div>
+   <div class="field"><label for="startDate">Fecha inicial del cálculo</label><input id="startDate" type="date" value="2026-12-01"></div>
+   <div class="field"><label for="firstDueDate">Primer vencimiento</label><input id="firstDueDate" type="date" value="2027-01-01"></div>
+   <div class="field" id="countField"><label for="count">Número de cuotas</label><input id="count" type="number" min="1" max="600" step="1" value="12"></div>
+   <div class="field" id="fixedInterestField" hidden><label for="fixedInterest">Interés fijo por cuota (COP)</label><input id="fixedInterest" type="number" min="0" step="1" value="60000"></div>
+   <div class="field"><label for="fees">Cargos por cuota (COP)</label><input id="fees" type="number" min="0" step="1" value="0"></div>
+   <div class="field" id="singleModeField" hidden><label for="singleMode">Interés de pago único</label><select id="singleMode"><option value="simple">Simple</option><option value="compound">Compuesto</option></select></div>
+  </div>
+  <p class="help">La tasa debe corresponder a lo que realmente se acuerde. NÚCLEO no presume ni recomienda una tasa. Esta herramienta no determina por sí sola si una tasa es legal o aplicable al caso.</p>
+  <div class="actions"><button class="btn primary" id="calculate">Calcular propuesta</button><button class="btn secondary" id="reset" type="button">Restablecer ejemplo</button></div>
+  <div id="error" class="error" role="alert" hidden></div>
+ </section>
+
+ <section class="panel" id="results">
+  <h2>2. Resumen de la propuesta</h2>
+  <div class="metrics">
+   <div class="metric"><span>Capital</span><strong id="totalPrincipal">—</strong></div>
+   <div class="metric"><span>Intereses totales</span><strong id="totalInterest">—</strong></div>
+   <div class="metric"><span>Cargos totales</span><strong id="totalFees">—</strong></div>
+   <div class="metric"><span>Total a pagar</span><strong id="totalPayable">—</strong></div>
+  </div>
+  <div class="notice">Esta es una simulación independiente: no crea créditos, no registra movimientos, no modifica deudas ni se conecta a Supabase. Puedes cambiar las condiciones libremente.</div>
+ </section>
+
+ <section class="panel comparison-panel">
+  <h2>3. Comparación de plazos</h2>
+  <p class="muted" id="comparisonHint">Compara cuánto pagarías con diferentes cantidades de cuotas, manteniendo la misma tasa y modalidad.</p>
+  <div class="comparison" id="comparison"></div>
+ </section>
+
+ <section class="panel" id="report">
+  <div class="report-head"><div><div class="report-title">Propuesta de acuerdo de pago</div><p id="reportSubtitle">NÚCLEO Finanzas · Simulación no vinculante</p></div><div class="brand">NÚCLEO <small>FINANZAS</small></div></div>
+  <div class="report-summary">
+   <div><small>Persona acreedora</small><strong id="rCreditor">—</strong></div>
+   <div><small>Capital propuesto</small><strong id="rPrincipal">—</strong></div>
+   <div><small>Plazo</small><strong id="rTerm">—</strong></div>
+  </div>
+  <div class="metrics">
+   <div class="metric"><span>Capital</span><strong id="rCapital">—</strong></div>
+   <div class="metric"><span>Intereses</span><strong id="rInterest">—</strong></div>
+   <div class="metric"><span>Cargos</span><strong id="rFees">—</strong></div>
+   <div class="metric"><span>Total</span><strong id="rTotal">—</strong></div>
+  </div>
+  <h2 style="margin-top:22px">Cronograma de amortización</h2>
+  <div class="table-wrap"><table><thead><tr><th>Cuota</th><th>Vencimiento</th><th>Saldo inicial</th><th>Capital</th><th>Interés</th><th>Cargos</th><th>Cuota total</th><th>Saldo final</th></tr></thead><tbody id="scheduleBody"><tr><td colspan="8" style="text-align:center">Completa las condiciones y calcula la propuesta.</td></tr></tbody></table></div>
+  <p class="muted" style="margin-top:13px">Documento de simulación para conversación y negociación. No constituye contrato, pagaré, aceptación de deuda ni comprobante de pago. Las condiciones solo serán exigibles si las partes las acuerdan por separado. Verifica la tasa, las fechas y las condiciones aplicables antes de aceptar.</p>
+  <p class="muted" id="generatedDate"></p>
+ </section>
+ <div class="actions screen-only"><button class="btn primary" id="downloadPdf">Imprimir / Guardar propuesta en PDF</button></div>
+ <p class="muted screen-only">Al pulsar el botón, el navegador abrirá la ventana de impresión. Selecciona “Guardar como PDF” como destino.</p>
+</main>
+<script src="js/core/credit-engine.js"></script>
+<script>
+(() => {
+ const $ = id => document.getElementById(id);
+ const money = value => new Intl.NumberFormat("es-CO",{style:"currency",currency:"COP",maximumFractionDigits:0}).format(value);
+ const dateText = value => { const [y,m,d]=value.split("-").map(Number); return new Intl.DateTimeFormat("es-CO",{day:"2-digit",month:"short",year:"numeric",timeZone:"UTC"}).format(new Date(Date.UTC(y,m-1,d))); };
+ let currentRows = [];
+ function readContract(countOverride) {
+  const mode = $("mode").value;
+  const frequency = mode === "single_due" ? "once" : $("frequency").value;
+  return {
+   direction:"payable", name:$("creditor").value.trim() || "Persona acreedora",
+   principal:Number($("principal").value), interestMode:mode, frequency,
+   startDate:$("startDate").value, firstDueDate:$("firstDueDate").value,
+   installmentCount:mode === "single_due" ? 1 : Number(countOverride ?? $("count").value),
+   rate:Number($("rate").value)/100, rateUnit:$("rateUnit").value,
+   fixedInterestAmount:Number($("fixedInterest").value || 0),
+   feePerInstallment:Number($("fees").value || 0),
+   singleInterestMode:$("singleMode").value
+  };
+ }
+ function totals(rows) {
+  return rows.reduce((a,row)=>({principal:a.principal+row.principalDue,interest:a.interest+row.interestDue,fees:a.fees+row.feesDue,total:a.total+row.totalDue}),{principal:0,interest:0,fees:0,total:0});
+ }
+ function render(rows) {
+  const sum=totals(rows), contract=readContract();
+  $("totalPrincipal").textContent=money(sum.principal);
+  $("totalInterest").textContent=money(sum.interest);
+  $("totalFees").textContent=money(sum.fees);
+  $("totalPayable").textContent=money(sum.total);
+  $("rCreditor").textContent=contract.name;
+  $("rPrincipal").textContent=money(sum.principal);
+  $("rTerm").textContent=rows.length+" "+(rows.length===1?"pago":"cuotas");
+  $("rCapital").textContent=money(sum.principal);
+  $("rInterest").textContent=money(sum.interest);
+  $("rFees").textContent=money(sum.fees);
+  $("rTotal").textContent=money(sum.total);
+  let balance=contract.principal;
+  $("scheduleBody").innerHTML=rows.map(row=>{
+   const opening=balance;
+   balance=Math.max(0,balance-row.principalDue);
+   return '<tr><td>'+row.installmentNo+'</td><td>'+dateText(row.dueDate)+'</td><td>'+money(opening)+'</td><td>'+money(row.principalDue)+'</td><td>'+money(row.interestDue)+'</td><td>'+money(row.feesDue)+'</td><td><strong>'+money(row.totalDue)+'</strong></td><td>'+money(balance)+'</td></tr>';
+  }).join("");
+  $("generatedDate").textContent="Generado el "+new Intl.DateTimeFormat("es-CO",{dateStyle:"long"}).format(new Date())+". Valores expresados en pesos colombianos (COP).";
+  currentRows=rows;
+ }
+ function compare() {
+  const mode=$("mode").value;
+  const node=$("comparison");
+  if(mode==="single_due"){node.innerHTML='<div class="scenario"><strong>Pago único</strong><span>Un solo vencimiento. Cambia la fecha para revisar el costo por días.</span></div>'; $("comparisonHint").textContent="El pago único no se compara por número de cuotas.";return;}
+  const options=[6,12,18,24];
+  const contract=readContract();
+  node.innerHTML=options.map(count=>{
+   try{
+    const rows=CreditEngine.generateSchedule({...contract,installmentCount:count});
+    const sum=totals(rows);
+    const average=Math.round(sum.total/rows.length);
+    return '<div class="scenario"><strong>'+count+' cuotas</strong><span>Cuota promedio: '+money(average)+'</span><span>Intereses: '+money(sum.interest)+'</span><span>Total: '+money(sum.total)+'</span>';
+   }catch(error){return '<div class="scenario"><strong>'+count+' cuotas</strong><span>No disponible: '+error.message+'</span>';}
+  }).join("");
+ }
+ function calculate() {
+  $("error").hidden=true;
+  try{
+   const contract=readContract();
+   const rows=CreditEngine.generateSchedule(contract);
+   const sum=totals(rows);
+   if(sum.principal!==contract.principal) throw new Error("La amortización no coincide con el capital inicial.");
+   if(rows.some((row,index)=>row.totalDue!==row.principalDue+row.interestDue+row.feesDue)) throw new Error("Se detectó una diferencia en el valor de una cuota.");
+   render(rows); compare();
+  }catch(error){$("error").textContent=error.message || "No se pudo calcular la propuesta.";$("error").hidden=false;}
+ }
+ function updateFields(){
+  const mode=$("mode").value;
+  $("fixedInterestField").hidden=mode!=="fixed_period";
+  $("singleModeField").hidden=mode!=="single_due";
+  $("frequencyField").hidden=mode==="single_due";
+  $("countField").hidden=mode==="single_due";
+  $("rateField").hidden=mode==="fixed_period";
+  $("rateUnitField").hidden=mode==="fixed_period";
+  if(mode==="single_due") $("comparisonHint").textContent="El pago único no se compara por número de cuotas.";
+  else $("comparisonHint").textContent="Compara cuánto pagarías con 6, 12, 18 o 24 cuotas, manteniendo la misma tasa y modalidad.";
+ }
+ $("mode").addEventListener("change",()=>{updateFields();calculate();});
+ $("calculate").addEventListener("click",calculate);
+ $("downloadPdf").addEventListener("click",()=>{if(!currentRows.length)calculate();if(currentRows.length)window.print();});
+ $("reset").addEventListener("click",()=>{
+  $("creditor").value="Cristina";$("principal").value="3000000";$("mode").value="balance";$("rate").value="2";$("rateUnit").value="monthly_effective";$("frequency").value="monthly";$("startDate").value="2026-12-01";$("firstDueDate").value="2027-01-01";$("count").value="12";$("fixedInterest").value="60000";$("fees").value="0";$("singleMode").value="simple";updateFields();calculate();
+ });
+ ["creditor","principal","rate","rateUnit","frequency","startDate","firstDueDate","count","fixedInterest","fees","singleMode"].forEach(id=>$(id).addEventListener("change",calculate));
+ updateFields();calculate();
+})();
+</script>
+</body></html>
