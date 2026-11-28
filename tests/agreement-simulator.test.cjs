@@ -73,3 +73,47 @@ test("agreement PDF uses the native NÚCLEO jsPDF and AutoTable document system"
   assert.match(source, /Propuesta no vinculante/);
   assert.doesNotMatch(source, /window\.open\("",\s*"_blank"\)/);
 });
+
+test("agreement PDF reconciles every installment and summary totals with the schedule", () => {
+  const context = loadSimulator([]);
+  const rows = Array.from({ length: 12 }, (_, index) => {
+    const principalDue = 191_250;
+    const interestDue = 160_650 - index * 13_387.5;
+    return {
+      installmentNo: index + 1,
+      principalDue,
+      interestDue,
+      feesDue: 0,
+      totalDue: principalDue + interestDue,
+    };
+  });
+
+  const totals = context.AgreementSimulator.assertPdfScheduleIntegrity(rows);
+  assert.equal(totals.principal, rows.reduce((sum, row) => sum + row.principalDue, 0));
+  assert.equal(totals.interest, rows.reduce((sum, row) => sum + row.interestDue, 0));
+  assert.equal(totals.fees, 0);
+  assert.equal(totals.total, rows.reduce((sum, row) => sum + row.totalDue, 0));
+  for (const row of rows) {
+    assert.equal(row.principalDue + row.interestDue, row.totalDue);
+  }
+
+  const inconsistent = rows.map(row => ({ ...row }));
+  inconsistent[4].totalDue += 1;
+  assert.throws(
+    () => context.AgreementSimulator.assertPdfScheduleIntegrity(inconsistent),
+    /total de la cuota 5 no coincide/i,
+  );
+});
+
+test("agreement PDF layout uses full-width compact tables and one disclaimer", () => {
+  const source = fs.readFileSync(path.join(__dirname, "../js/features/agreement-simulator.js"), "utf8");
+  assert.match(source, /tableWidth:usable/);
+  assert.match(source, /showHead:"everyPage"/);
+  assert.match(source, /minCellHeight:4\.8/);
+  assert.match(source, /foot,\s*showHead/);
+  assert.match(source, /DOCUMENTO ORIENTATIVO Y NO VINCULANTE/);
+  assert.match(source, /monthNames = \["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"\]/);
+  assert.match(source, /Tasa.*efectivo mensual/);
+  assert.match(source, /drawContinuationHeader/);
+  assert.doesNotMatch(source, /Sept\./);
+});
