@@ -21,7 +21,7 @@ function loadSimulator(simulations) {
 test("independent simulator renders all installments instead of truncating the schedule", () => {
   const schedule = Array.from({ length: 12 }, (_, index) => ({
     installmentNo: index + 1,
-    dueDate: `2026-${String(index + 1).padStart(2, "0")}-18`,
+    dueDate: new Date(Date.UTC(2026, index, 18)).toISOString().slice(0, 10),
     openingBalance: 1_200_000 - index * 100_000,
     principalDue: 100_000,
     interestDue: 84_000 - index * 7_000,
