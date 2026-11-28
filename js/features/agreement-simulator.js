@@ -218,13 +218,13 @@ globalThis.AgreementSimulator = (() => {
       doc.setFont("helvetica","normal"); doc.setFontSize(7);
       doc.text("DOCUMENTO ORIENTATIVO · COP",pageWidth-15,21,{align:"right"});
     };
+    drawHeader();
     try {
       const logo = new Image();
       logo.src = new URL("icons/apple-touch-icon.png",document.baseURI).href;
       await new Promise(resolve => { if(logo.complete) return resolve(); logo.onload=resolve; logo.onerror=resolve; });
       if(logo.complete && logo.naturalWidth) doc.addImage(logo,"PNG",15,5,10,10);
     } catch (_) {}
-    drawHeader();
     let y = 43;
     doc.setTextColor(...ink); doc.setFont("helvetica","bold"); doc.setFontSize(15);
     doc.text(String(item.title || "Propuesta de acuerdo").slice(0,90),15,y);
