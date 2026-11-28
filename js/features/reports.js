@@ -403,7 +403,7 @@ A.exportDebtPdf = async () => {
     const totalFees = history.reduce((sum, item) => sum + item.fees, 0);
     const totalPayableBalance = totalLegacyBalance + totalCreditBalance;
     const summary = [
-      ["Capital inicial por pagar", money(totalLegacyInitial + totalCreditInitial)],
+      ["Capital / saldo registrado", money(totalLegacyInitial + totalCreditInitial)],
       ["Capital abonado", money(totalLegacyPaid + totalCreditPaid)],
       ["Saldo por pagar", money(totalPayableBalance)],
       ["Intereses históricos", money(totalInterest)],
@@ -435,7 +435,7 @@ A.exportDebtPdf = async () => {
         money(debt.bal), money(debt.monthlyInterest), String(payments.filter(p => p.debtId === debt.id).length)
       ]),
       ...creditPayable.map(c => [
-        c.name, "Crédito por pagar", money(c.initial), money(c.principalPaid),
+        c.name, c.originatedCash ? "Crédito por pagar" : "Saldo inicial por pagar", money(c.initial), money(c.principalPaid),
         money(c.balance), "Según contrato", String(c.rows.filter(tx => tx.transactionType === "payment").length)
       ]),
       ...creditReceivable.map(c => [
