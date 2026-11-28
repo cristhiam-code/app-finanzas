@@ -111,7 +111,7 @@ test("agreement PDF layout uses full-width compact tables and one disclaimer", (
   assert.match(source, /showHead:"everyPage"/);
   assert.match(source, /minCellHeight:4\.8/);
   assert.match(source, /foot,\s*showHead/);
-  assert.match(source, /DOCUMENTO ORIENTATIVO Y NO VINCULANTE/);
+  assert.ok(source.includes('"Simulación orientativa. No registra, crea ni modifica obligaciones en NÚCLEO."'));
   assert.match(source, /monthNames = \["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"\]/);
   assert.match(source, /efectivo mensual/);
   assert.ok(source.includes("rateDisplayParts = {prefix,suffix}"));
@@ -134,7 +134,7 @@ test("agreement PDF uses portrait Letter, 15 mm safe margins and DD/MM/YYYY date
   assert.ok(source.includes("pageHeight-20"));
   assert.ok(source.includes("pageHeight-16"));
   assert.ok(source.includes('data.cell.styles.halign="right"'));
-  assert.doesNotMatch(source, /orientation:"landscape",unit:"mm",format:"a4"/);
+  assert.ok(source.includes('new JsPDF({orientation:"portrait",unit:"mm",format:"letter"})'));
 });
 
 test("final agreement PDF labels, totals alignment, explanatory note and page numbering", () => {
