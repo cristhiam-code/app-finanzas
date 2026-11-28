@@ -210,9 +210,9 @@ globalThis.AgreementSimulator = (() => {
     const drawHeader = () => {
       doc.setFillColor(...blue); doc.rect(0,0,pageWidth,34,"F");
       doc.setTextColor(255,255,255); doc.setFont("helvetica","bold"); doc.setFontSize(19);
-      doc.text("NÚCLEO",15,15);
+      doc.text("NÚCLEO",28,15);
       doc.setFont("helvetica","normal"); doc.setFontSize(7); doc.setTextColor(220,231,255);
-      doc.text("FINANZAS PERSONALES",15,21);
+      doc.text("FINANZAS PERSONALES",28,21);
       doc.setFont("helvetica","bold"); doc.setFontSize(8);
       doc.text("PROPUESTA DE ACUERDO DE PAGO",pageWidth-15,15,{align:"right"});
       doc.setFont("helvetica","normal"); doc.setFontSize(7);
@@ -222,7 +222,7 @@ globalThis.AgreementSimulator = (() => {
       const logo = new Image();
       logo.src = new URL("icons/apple-touch-icon.png",document.baseURI).href;
       await new Promise(resolve => { if(logo.complete) return resolve(); logo.onload=resolve; logo.onerror=resolve; });
-      if(logo.complete && logo.naturalWidth) doc.addImage(logo,"PNG",pageWidth-47,5,10,10);
+      if(logo.complete && logo.naturalWidth) doc.addImage(logo,"PNG",15,5,10,10);
     } catch (_) {}
     drawHeader();
     let y = 43;
