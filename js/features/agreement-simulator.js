@@ -162,15 +162,136 @@ globalThis.AgreementSimulator = (() => {
     toast("Simulación eliminada");
   }
 
-  function print(id) {
+  let agreementPdfLibrariesPromise;
+  async function loadAgreementPdfLibraries() {
+    if (window.jspdf?.jsPDF && window.jspdf.jsPDF.API.autoTable) return window.jspdf.jsPDF;
+    if (agreementPdfLibrariesPromise) return agreementPdfLibrariesPromise;
+    const loadScript = src => new Promise((resolve, reject) => {
+      const existing = [...document.scripts].find(script => script.src === src);
+      if (existing?.dataset.loaded === "true") return resolve();
+      const script = existing || document.createElement("script");
+      script.src = src;
+      script.onload = () => { script.dataset.loaded = "true"; resolve(); };
+      script.onerror = () => reject(Error("No se pudo cargar el generador PDF. Revisa tu conexión."));
+      if (!existing) document.head.appendChild(script);
+    });
+    agreementPdfLibrariesPromise = (async () => {
+      await loadScript("https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js");
+      await loadScript("https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js");
+      if (!window.jspdf?.jsPDF?.API?.autoTable) throw Error("El generador de tablas PDF no está disponible.");
+      return window.jspdf.jsPDF;
+    })().catch(error => { agreementPdfLibrariesPromise = null; throw error; });
+    return agreementPdfLibrariesPromise;
+  }
+
+  async function print(id) {
     const item = (S.agreementSimulations||[]).find(x=>x.id===id);
     if (!item) throw Error("No encontramos esa simulación.");
-    const w = window.open("", "_blank");
-    if (!w) throw Error("Permite las ventanas emergentes para generar el PDF.");
+    const JsPDF = await loadAgreementPdfLibraries();
     const rows = item.schedule || [];
-    const totals = rows.reduce((a,r)=>({p:a.p+r.principalDue,i:a.i+r.interestDue,f:a.f+r.feesDue,t:a.t+r.totalDue}),{p:0,i:0,f:0,t:0});
-    w.document.write(`<!doctype html><html lang="es"><meta charset="utf-8"><title>Propuesta · ${escapeHtml(item.title)}</title><style>body{font:14px Arial,sans-serif;color:#17243a;padding:28px}h1{font-size:22px}p{color:#536276}.totals{display:flex;gap:22px;flex-wrap:wrap;margin:24px 0}table{width:100%;border-collapse:collapse;font-size:11px}th,td{padding:8px 6px;border-bottom:1px solid #dce4ef;text-align:right}th:nth-child(1),td:nth-child(1),th:nth-child(2),td:nth-child(2){text-align:left}thead{background:#eef3fa}@media print{body{padding:0}@page{size:A4 portrait;margin:12mm}}</style><h1>NÚCLEO · Simulador de acuerdos</h1><h2>${escapeHtml(item.title)}</h2><p>Propuesta orientativa · No constituye un compromiso registrado en NÚCLEO.</p><p>${escapeHtml(MODES[item.terms.interestMode])} · ${escapeHtml(item.terms.frequency)}</p><div class="totals"><span>Capital: <b>${currency(totals.p)}</b></span><span>Intereses: <b>${currency(totals.i)}</b></span><span>Cargos: <b>${currency(totals.f)}</b></span><span>Total: <b>${currency(totals.t)}</b></span></div><table><thead><tr><th>Cuota</th><th>Vencimiento</th><th>Saldo inicial</th><th>Capital</th><th>Interés</th><th>Cargos</th><th>Total</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r.installmentNo}</td><td>${dateLabel(r.dueDate)}</td><td>${currency(r.openingBalance)}</td><td>${currency(r.principalDue)}</td><td>${currency(r.interestDue)}</td><td>${currency(r.feesDue)}</td><td><b>${currency(r.totalDue)}</b></td></tr>`).join("")}</tbody></table><p>Generado el ${new Date().toLocaleDateString("es-CO")} · Documento de simulación, no registro contable.</p><script>window.onload=()=>window.print()<\/script></html>`);
-    w.document.close();
+    const totals = rows.reduce((a,r)=>({
+      p:a.p+Number(r.principalDue||0), i:a.i+Number(r.interestDue||0),
+      f:a.f+Number(r.feesDue||0), t:a.t+Number(r.totalDue||0)
+    }),{p:0,i:0,f:0,t:0});
+    const doc = new JsPDF({orientation:"landscape",unit:"mm",format:"a4"});
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+    const blue = [30,58,138], ink = [30,41,59], muted = [100,116,139];
+    const line = [219,226,239], paper = [248,250,255];
+    const money = value => "$ " + new Intl.NumberFormat("es-CO",{maximumFractionDigits:0}).format(Math.round(Number(value)||0));
+    const issued = new Date().toLocaleString("es-CO",{day:"2-digit",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"});
+    const terms = item.terms || {};
+    const modeLabel = MODES[terms.interestMode] || "Modalidad de interés";
+    const frequencyLabel = FREQ[terms.frequency] || "Periodicidad no especificada";
+    const rateUnitLabels = {monthly_effective:"efectiva mensual",annual_effective:"efectiva anual",period_effective:"efectiva por período"};
+    const rateDescription = terms.interestMode === "fixed_period"
+      ? "Interés fijo por período: " + money(terms.fixedInterestAmount)
+      : (terms.rate != null ? "Tasa " + new Intl.NumberFormat("es-CO",{maximumFractionDigits:4}).format(Number(terms.rate)*100) + "% " + (rateUnitLabels[terms.rateUnit] || "por período") : "Tasa no especificada");
+    const drawHeader = () => {
+      doc.setFillColor(...blue); doc.rect(0,0,pageWidth,34,"F");
+      doc.setTextColor(255,255,255); doc.setFont("helvetica","bold"); doc.setFontSize(19);
+      doc.text("NÚCLEO",15,15);
+      doc.setFont("helvetica","normal"); doc.setFontSize(7); doc.setTextColor(220,231,255);
+      doc.text("FINANZAS PERSONALES",15,21);
+      doc.setFont("helvetica","bold"); doc.setFontSize(8);
+      doc.text("PROPUESTA DE ACUERDO DE PAGO",pageWidth-15,15,{align:"right"});
+      doc.setFont("helvetica","normal"); doc.setFontSize(7);
+      doc.text("DOCUMENTO ORIENTATIVO · COP",pageWidth-15,21,{align:"right"});
+    };
+    try {
+      const logo = new Image();
+      logo.src = new URL("icons/apple-touch-icon.png",document.baseURI).href;
+      await new Promise(resolve => { if(logo.complete) return resolve(); logo.onload=resolve; logo.onerror=resolve; });
+      if(logo.complete && logo.naturalWidth) doc.addImage(logo,"PNG",pageWidth-47,5,10,10);
+    } catch (_) {}
+    drawHeader();
+    let y = 43;
+    doc.setTextColor(...ink); doc.setFont("helvetica","bold"); doc.setFontSize(15);
+    doc.text(String(item.title || "Propuesta de acuerdo").slice(0,90),15,y);
+    y += 7;
+    doc.setFont("helvetica","normal"); doc.setFontSize(8); doc.setTextColor(...muted);
+    doc.text("Propuesta orientativa · No constituye un compromiso registrado en NÚCLEO.",15,y);
+    doc.text("Generado: " + issued,pageWidth-15,y,{align:"right"});
+    y += 8;
+    doc.setFillColor(...paper); doc.setDrawColor(...line);
+    doc.roundedRect(15,y,pageWidth-30,19,2,2,"FD");
+    doc.setFont("helvetica","bold"); doc.setFontSize(8); doc.setTextColor(...blue);
+    doc.text(modeLabel,19,y+6);
+    doc.setFont("helvetica","normal"); doc.setFontSize(8); doc.setTextColor(...ink);
+    doc.text(frequencyLabel + "  ·  " + rateDescription,19,y+12);
+    y += 25;
+    const cardGap = 4, cardWidth = (pageWidth-30-cardGap*3)/4, cardHeight = 22;
+    const cards = [
+      {label:"CAPITAL",value:money(totals.p)},
+      {label:"INTERESES",value:money(totals.i)},
+      {label:"OTROS CARGOS",value:money(totals.f)},
+      {label:"TOTAL DE LA PROPUESTA",value:money(totals.t),primary:true}
+    ];
+    cards.forEach((card,index)=>{
+      const x=15+index*(cardWidth+cardGap);
+      doc.setFillColor(...(card.primary?blue:paper)); doc.setDrawColor(...(card.primary?blue:line));
+      doc.roundedRect(x,y,cardWidth,cardHeight,2,2,"FD");
+      doc.setFont("helvetica","bold"); doc.setFontSize(7);
+      doc.setTextColor(...(card.primary?[220,231,255]:muted)); doc.text(card.label,x+4,y+7);
+      doc.setFontSize(11); doc.setTextColor(...(card.primary?[255,255,255]:ink));
+      doc.text(card.value,x+4,y+16,{maxWidth:cardWidth-8});
+    });
+    y += cardHeight+8;
+    doc.setFont("helvetica","normal"); doc.setFontSize(7); doc.setTextColor(...muted);
+    doc.text("Cronograma de pagos · " + rows.length + " cuota(s) · Valores expresados en pesos colombianos (COP)",15,y);
+    doc.autoTable({
+      startY:y+3,
+      head:[["Cuota","Vencimiento","Saldo inicial","Capital","Interés","Cargos","Total a pagar"]],
+      body:rows.length?rows.map(r=>[
+        String(r.installmentNo),dateLabel(r.dueDate),money(r.openingBalance),
+        money(r.principalDue),money(r.interestDue),money(r.feesDue),money(r.totalDue)
+      ]):[["—","—","—","—","—","—","Sin cuotas calculadas"]],
+      theme:"grid",rowPageBreak:"avoid",
+      margin:{top:14,right:15,bottom:18,left:15},
+      styles:{font:"helvetica",fontSize:8,cellPadding:3,textColor:ink,lineColor:line,lineWidth:0.15,overflow:"linebreak",valign:"middle"},
+      headStyles:{fillColor:blue,textColor:[255,255,255],fontStyle:"bold"},
+      alternateRowStyles:{fillColor:[239,244,255]},
+      columnStyles:{
+        0:{cellWidth:18,halign:"center"},1:{cellWidth:34,halign:"center"},
+        2:{cellWidth:43,halign:"right"},3:{cellWidth:34,halign:"right"},
+        4:{cellWidth:32,halign:"right"},5:{cellWidth:27,halign:"right"},
+        6:{cellWidth:38,halign:"right",fontStyle:"bold"}
+      },
+      didDrawPage:data=>{
+        if(data.pageNumber>1) drawHeader();
+        doc.setDrawColor(...line); doc.line(15,pageHeight-13,pageWidth-15,pageHeight-13);
+        doc.setFont("helvetica","normal"); doc.setFontSize(7); doc.setTextColor(...muted);
+        doc.text("NÚCLEO Finanzas · Propuesta no vinculante · " + issued,15,pageHeight-7);
+        doc.text("Página "+data.pageNumber,pageWidth-15,pageHeight-7,{align:"right"});
+      }
+    });
+    const finalY = doc.lastAutoTable?.finalY || y+12;
+    if(finalY < pageHeight-28) {
+      doc.setFont("helvetica","normal"); doc.setFontSize(7); doc.setTextColor(...muted);
+      doc.text("Este documento es una simulación para apoyar una negociación. No registra, crea ni modifica obligaciones en NÚCLEO.",15,finalY+9,{maxWidth:pageWidth-30});
+    }
+    const safeName = String(item.title||"acuerdo").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-zA-Z0-9_-]+/g,"_").slice(0,48);
+    doc.save("Nucleo_Propuesta_"+safeName+".pdf");
   }
 
   function transfer(id) {
