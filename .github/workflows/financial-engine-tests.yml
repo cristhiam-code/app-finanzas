@@ -8,6 +8,7 @@ on:
   push:
     branches:
       - fix/credit-engine-monthly-rate
+      - feat/independent-agreement-simulator
 
 jobs:
   node-tests:
