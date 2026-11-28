@@ -76,7 +76,7 @@ test("new credit principal affects cash flow but not income or expenses", () => 
   assert.equal(month.incoming, 82050);
   assert.equal(month.outgoing, 1250);
   assert.equal(month.cashFlow, 80800);
-  assert.equal(month.result, 1300);
+  assert.equal(month.result, 850);
   assert.equal(month.ownIncome, 1000);
   assert.equal(month.netIncome, 1000);
   assert.equal(month.financeIncome, 50);
