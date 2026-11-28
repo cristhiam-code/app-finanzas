@@ -4,9 +4,11 @@ on:
   pull_request:
     branches:
       - fix/phase-a-financial-integrity
+      - fix/credit-engine-monthly-rate
   push:
     branches:
       - fix/credit-engine-monthly-rate
+      - feat/independent-agreement-simulator
 
 jobs:
   node-tests:
@@ -19,4 +21,4 @@ jobs:
         with:
           node-version: 22
       - name: Run financial tests
-        run: node --test tests/credit-engine.test.cjs
+        run: node --test tests/credit-engine.test.cjs tests/agreement-simulator.test.cjs
