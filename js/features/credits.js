@@ -222,12 +222,14 @@ globalThis.CreditModule = (() => {
         <label for="credit-direction">Tipo de crédito</label>
         <select id="credit-direction" name="direction"><option value="payable">Por pagar · recibo dinero y lo devolveré</option><option value="receivable">Por cobrar · presto dinero y me lo devolverán</option></select>
         <label for="credit-name">Nombre o contraparte</label><input id="credit-name" name="name" type="text" maxlength="120" required placeholder="Ej. Crédito vehículo">
-        <label for="credit-principal">Capital (COP)</label><input id="credit-principal" name="principal" inputmode="numeric" required placeholder="Ej. 5.000.000">
+        <label class="credit-check-row"><input id="credit-opening-balance" type="checkbox" name="opening_balance" checked><span>Registrar saldo pendiente actual (sin desembolso)</span></label>
+        <p id="credit-opening-help" class="field-help">Registra únicamente lo que debes hoy. No crea una entrada de dinero ni cobra intereses anteriores.</p>
+        <label for="credit-principal"><span id="credit-principal-label">Saldo pendiente actual (COP)</span></label><input id="credit-principal" name="principal" inputmode="numeric" required placeholder="Ej. 1.350.000">
         <label for="credit-mode">Modalidad de interés</label>
         <select id="credit-mode" name="mode">${Object.entries(MODES).map(([key, mode]) => `<option value="${key}">${mode.label}</option>`).join("")}</select>
         <p id="credit-mode-help" class="field-help">${MODES.balance.description}</p>
         <div id="credit-frequency-wrap"><label for="credit-frequency">Periodicidad</label><select id="credit-frequency" name="frequency"><option value="monthly">Mensual</option><option value="biweekly">Cada 15 días</option><option value="weekly">Semanal</option></select></div>
-        <label for="credit-start">Fecha de entrega del dinero</label><input id="credit-start" name="start_date" type="date" value="${today()}" required>
+        <label for="credit-start"><span id="credit-start-label">Inicio del cálculo de intereses</span></label><input id="credit-start" name="start_date" type="date" required>
         <label for="credit-first-due">Primer vencimiento</label><input id="credit-first-due" name="first_due_date" type="date" required>
         <div id="credit-count-wrap"><label for="credit-count">Número de cuotas</label><input id="credit-count" name="installment_count" type="number" min="1" max="600" value="12" required></div>
         <details class="credit-advanced"><summary>Opciones de interés y cargos</summary>
@@ -243,6 +245,24 @@ globalThis.CreditModule = (() => {
       <div class="form-actions"><button type="button" data-credit-close>Cancelar</button><button type="submit" class="p" id="credit-save">Crear crédito</button></div>`;
     openModal();
     formNode.querySelectorAll("[data-credit-close]").forEach(button => button.onclick = closeForm);
+    const openingToggle = $("credit-opening-balance");
+    const startInput = $("credit-start");
+    const nextMonthStart = () => {
+      const now = new Date();
+      return new Date(Date.UTC(now.getFullYear(), now.getMonth() + 1, 1)).toISOString().slice(0, 10);
+    };
+    const syncOpeningMode = () => {
+      const opening = openingToggle.checked;
+      $("credit-start-label").textContent = opening ? "Inicio del cálculo de intereses" : "Fecha de entrega del dinero";
+      $("credit-principal-label").textContent = opening ? "Saldo pendiente actual (COP)" : "Capital recibido (COP)";
+      $("credit-opening-help").textContent = opening
+        ? "Registra únicamente lo que debes hoy. No crea una entrada de dinero ni cobra intereses anteriores. Los intereses se calculan desde la fecha indicada."
+        : "Registra un crédito nuevo recibido desde su desembolso. La entrada de dinero se reflejará en el flujo de caja.";
+      startInput.value = opening ? nextMonthStart() : today();
+      $("credit-save").textContent = opening ? "Registrar saldo inicial" : "Crear crédito";
+    };
+    syncOpeningMode();
+    openingToggle.onchange = () => { syncOpeningMode(); preview(); };
     const preview = () => {
       const mode = $("credit-mode").value;
       $("credit-mode-help").textContent = MODES[mode].description;
@@ -301,13 +321,13 @@ globalThis.CreditModule = (() => {
             single_interest_mode: contract.singleInterestMode,
           },
           schedule: schedulePayload(rows),
-          recordDisbursement: true,
+          recordDisbursement: values.opening_balance !== "on",
         };
         payload.idempotencyKey = idempotencyFor(idempotency, payload);
         await S.db.credits.create(payload);
         await load();
         closeForm(true);
-        toast("Crédito creado y cronograma guardado");
+        toast(values.opening_balance === "on" ? "Saldo inicial registrado sin movimiento de caja" : "Crédito creado y cronograma guardado");
         render();
       } catch (error) {
         setFormStatus(error.message || "No se pudo guardar el crédito.", true);
