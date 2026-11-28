@@ -4,6 +4,7 @@ function checkOpen(date) {
   if ((S.closed || {})[date.slice(0, 7)]) throw Error("Ese mes está cerrado. Reábrelo antes de hacer cambios.");
 }
 const A = {
+  toggleRecentMovements: () => { S.recentMovementsExpanded = !S.recentMovementsExpanded; render(); },
   addDebt: () => {
     const recordId = crypto.randomUUID();
     return form(
