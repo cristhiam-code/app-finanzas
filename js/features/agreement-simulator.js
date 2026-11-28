@@ -404,7 +404,7 @@ globalThis.AgreementSimulator = (() => {
       headStyles:{fillColor:blue,textColor:[255,255,255],fontStyle:"bold",fontSize:6.8,cellPadding:1.6},
       footStyles:{fillColor:paleBlue,textColor:blue,fontStyle:"bold",fontSize:7,cellPadding:1.5},
       alternateRowStyles:{fillColor:[250,252,255]},
-      columnStyles:Object.fromEntries(widths.map((width,index)=>[index,{cellWidth:width,halign:index<2?"center":"right"}])),,
+      columnStyles:Object.fromEntries(widths.map((width,index)=>[index,{cellWidth:width,halign:index<2?"center":"right"}])),
       didParseCell:data=>{ if(data.section==="head" && data.column.index>=2) data.cell.styles.halign="right"; },
       willDrawPage:data=>{ if(data.pageNumber>1) drawContinuationHeader(); },
       didDrawPage:data=>{
