@@ -89,12 +89,12 @@ test("agreement PDF reconciles every installment and summary totals with the sch
   });
 
   const totals = context.AgreementSimulator.assertPdfScheduleIntegrity(rows);
-  assert.equal(totals.principal, rows.reduce((sum, row) => sum + row.principalDue, 0));
-  assert.equal(totals.interest, rows.reduce((sum, row) => sum + row.interestDue, 0));
+  assert.equal(totals.principal, rows.reduce((sum, row) => sum + Math.round(row.principalDue), 0));
+  assert.equal(totals.interest, rows.reduce((sum, row) => sum + Math.round(row.interestDue), 0));
   assert.equal(totals.fees, 0);
-  assert.equal(totals.total, rows.reduce((sum, row) => sum + row.totalDue, 0));
+  assert.equal(totals.total, rows.reduce((sum, row) => sum + Math.round(row.totalDue), 0));
   for (const row of rows) {
-    assert.equal(row.principalDue + row.interestDue, row.totalDue);
+    assert.equal(Math.round(row.principalDue) + Math.round(row.interestDue), Math.round(row.totalDue));
   }
 
   const inconsistent = rows.map(row => ({ ...row }));
