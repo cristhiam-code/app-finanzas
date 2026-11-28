@@ -12,6 +12,7 @@ const A = {
         { k: "name", l: "¿A quién le debes?", t: "text" },
         { k: "ia", l: "Capital pendiente al comenzar (COP)", help: "No genera un gasto. Las salidas se registran cuando pagas." },
         { k: "mi", l: "Interés mensual (COP)" },
+        { k: "fp", l: "Fecha del primer pago de intereses", t: "date", help: "Desde este mes se contará el interés mensual. Ejemplo: 10/12/2026." },
         { k: "ca", l: "Capital a pagar cada mes (COP, opcional)", help: "Sin intereses. Los intereses mensuales se indican por separado." },
         { k: "tc", l: "N.º de cuotas (opcional)" },
         { k: "dd", l: "Día del mes en que se paga, 1 a 31 (opcional)" },
@@ -22,6 +23,10 @@ const A = {
         const installmentAmount = num(v.ca);
         const totalInstallments = num(v.tc);
         const dueDay = num(v.dd);
+        if (num(v.mi) > 0 && !/^\\d{4}-\\d{2}-\\d{2}$/.test(v.fp || ""))
+          throw Error("Indica la fecha del primer pago de intereses.");
+        if (v.fp && !/^\\d{4}-\\d{2}-\\d{2}$/.test(v.fp))
+          throw Error("La fecha del primer pago no es válida.");
         if (totalInstallments && !installmentAmount)
           throw Error("Indica el capital mensual si vas a registrar el número de cuotas.");
         if (v.dd !== "" && (dueDay < 1 || dueDay > 31))
@@ -33,6 +38,7 @@ const A = {
             name: v.name.trim(),
             initialAmount: num(v.ia),
             monthlyInterest: num(v.mi),
+            firstPaymentDate: v.fp || null,
             installmentAmount: installmentAmount || null,
             totalInstallments: totalInstallments || null,
             dueDay: dueDay || null,
@@ -50,6 +56,7 @@ const A = {
         help: hasPayments ? "El capital inicial está protegido porque esta deuda ya tiene pagos registrados." : "" },
       ...(!hasPayments ? [{ k: "ia", l: "Capital inicial registrado (COP)", v: d.initialAmount }] : []),
       { k: "mi", l: "Interés mensual (COP)", v: d.monthlyInterest || "" },
+      { k: "fp", l: "Fecha del primer pago de intereses", t: "date", v: d.firstPaymentDate || "", help: "El interés mensual empieza a contar desde el mes indicado." },
       { k: "ca", l: "Capital a pagar cada mes (sin intereses)", v: d.installmentAmount || "" },
       { k: "tc", l: "N.º de cuotas (opcional)", v: d.totalInstallments || "" },
       { k: "dd", l: "Día del mes en que se paga (1 a 31)", v: d.dueDay || "" },
@@ -61,6 +68,10 @@ const A = {
       const installmentAmount = num(v.ca);
       const totalInstallments = num(v.tc);
       const dueDay = num(v.dd);
+      if (monthlyInterest > 0 && !/^\\d{4}-\\d{2}-\\d{2}$/.test(v.fp || ""))
+        throw Error("Indica la fecha del primer pago de intereses.");
+      if (v.fp && !/^\\d{4}-\\d{2}-\\d{2}$/.test(v.fp))
+        throw Error("La fecha del primer pago no es válida.");
       if (!name || !initialAmount) throw Error("El nombre y el capital inicial deben ser válidos.");
       if (totalInstallments && !installmentAmount)
         throw Error("Indica el capital mensual si vas a registrar el número de cuotas.");
@@ -68,6 +79,7 @@ const A = {
         throw Error("El día de pago debe estar entre 1 y 31.");
       const update = {
         name, monthlyInterest,
+        firstPaymentDate: v.fp || null,
         installmentAmount: installmentAmount || null,
         totalInstallments: totalInstallments || null,
         dueDay: dueDay || null,
@@ -87,6 +99,7 @@ const A = {
             const confirmed = saved &&
               saved.name === update.name &&
               saved.monthlyInterest === update.monthlyInterest &&
+              (saved.firstPaymentDate ?? null) === update.firstPaymentDate &&
               (saved.installmentAmount ?? null) === update.installmentAmount &&
               (saved.totalInstallments ?? null) === update.totalInstallments &&
               (saved.dueDay ?? null) === update.dueDay &&
