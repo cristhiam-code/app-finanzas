@@ -2,7 +2,7 @@
 // Offline: cache local por usuario y cola idempotente limitada a ingresos y gastos cotidianos.
 let _sbClientPromise = null;
 let _supaLibPromise = null;
-const SUPA_COLLECTIONS = ["debts", "payments", "incomes", "expenses", "settings"];
+const SUPA_COLLECTIONS = ["debts", "payments", "incomes", "expenses", "settings", "agreement_simulations"];
 const SUPABASE_LIB_URL = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2";
 
 function loadSupaLib() {
