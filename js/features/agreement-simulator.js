@@ -238,7 +238,9 @@ globalThis.AgreementSimulator = (() => {
       return String(date.getDate()).padStart(2,"0") + " " + monthNames[date.getMonth()] + " " + date.getFullYear();
     };
     const properName = value => {
-      const name = String(value || item.title || "Sin nombre").trim().toLocaleLowerCase("es-CO");
+      const sourceName = value || terms.personName || terms.counterpartyName || terms.creditorName || terms.debtorName || item.title || "Sin nombre";
+      const cleaned = String(sourceName).trim().replace(/^(?:acuerdo(?: de pago)?|negociaci[oó]n|propuesta)(?:\s+de pago)?\s+con\s+/i,"");
+      const name = cleaned.toLocaleLowerCase("es-CO");
       return name ? name.charAt(0).toLocaleUpperCase("es-CO")+name.slice(1) : "Sin nombre";
     };
     const rate = Number(terms.rate || 0);
@@ -249,7 +251,7 @@ globalThis.AgreementSimulator = (() => {
       const rateText = new Intl.NumberFormat("es-CO",{maximumFractionDigits:4}).format(rate*100) + " %";
       if (terms.rateUnit === "monthly_effective") {
         const ea = (Math.pow(1+rate,12)-1)*100;
-        rateDescription = rateText + " efectivo mensual (≈" + new Intl.NumberFormat("es-CO",{maximumFractionDigits:1}).format(ea) + " % E.A.)";
+        rateDescription = rateText + " efectivo mensual (aprox. " + new Intl.NumberFormat("es-CO",{maximumFractionDigits:1}).format(ea) + " % E.A.)";
       } else if (terms.rateUnit === "annual_effective") {
         rateDescription = rateText + " efectivo anual";
       } else {
