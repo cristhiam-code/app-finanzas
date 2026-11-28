@@ -408,10 +408,10 @@ globalThis.AgreementSimulator = (() => {
       didParseCell:data=>{ if(data.section==="head" && data.column.index>=2) data.cell.styles.halign="right"; },
       willDrawPage:data=>{ if(data.pageNumber>1) drawContinuationHeader(); },
       didDrawPage:data=>{
-        doc.setDrawColor(...line); doc.line(marginX,pageHeight-15,pageWidth-marginX,pageHeight-15);
+        doc.setDrawColor(...line); doc.line(marginX,pageHeight-20,pageWidth-marginX,pageHeight-20);
         doc.setFont("helvetica","normal"); doc.setFontSize(6); doc.setTextColor(...muted);
-        doc.text("NÚCLEO Finanzas · Simulador de acuerdos",marginX,pageHeight-10);
-        doc.text("Página "+data.pageNumber,pageWidth-marginX,pageHeight-10,{align:"right"});
+        doc.text("NÚCLEO Finanzas · Simulador de acuerdos",marginX,pageHeight-16);
+        doc.text("Página "+data.pageNumber,pageWidth-marginX,pageHeight-16,{align:"right"});
       }
     });
     const safeName = String(item.title||"acuerdo").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-zA-Z0-9_-]+/g,"_").slice(0,48);
