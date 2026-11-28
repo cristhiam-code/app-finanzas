@@ -167,7 +167,7 @@ A.delExp = async id => {
 A.tab = async tab => {
   S.tab = tab;
   render();
-  if (tab === "agreement-simulator" && globalThis.AgreementSimulator) AgreementSimulator.load();
+  if (tab === "agreement-simulator" && globalThis.AgreementSimulator) await AgreementSimulator.load();
   if (tab === "credits" && globalThis.CreditModule) {
     await CreditModule.load({ quiet: true });
     render();
