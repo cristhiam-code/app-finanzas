@@ -246,13 +246,17 @@ globalThis.AgreementSimulator = (() => {
     };
     const rate = Number(terms.rate || 0);
     let rateDescription = "Tasa no especificada";
+    let rateDisplayParts = null;
     if (terms.interestMode === "fixed_period") {
       rateDescription = "Interés fijo por período: " + money(terms.fixedInterestAmount);
     } else if (terms.rate != null) {
       const rateText = new Intl.NumberFormat("es-CO",{maximumFractionDigits:4}).format(rate*100) + " %";
       if (terms.rateUnit === "monthly_effective") {
         const ea = (Math.pow(1+rate,12)-1)*100;
-        rateDescription = rateText + " efectivo mensual (aprox. " + new Intl.NumberFormat("es-CO",{maximumFractionDigits:1}).format(ea) + " % E.A.)";
+        const prefix = rateText + " efectivo mensual (";
+        const suffix = new Intl.NumberFormat("es-CO",{maximumFractionDigits:1}).format(ea) + " % E.A.)";
+        rateDescription = prefix + "aprox. " + suffix;
+        rateDisplayParts = {prefix,suffix};
       } else if (terms.rateUnit === "annual_effective") {
         rateDescription = rateText + " efectivo anual";
       } else {
@@ -306,7 +310,22 @@ globalThis.AgreementSimulator = (() => {
     doc.setFont("helvetica","bold"); doc.setFontSize(7); doc.setTextColor(...blue);
     doc.text(modeLabel.toLocaleUpperCase("es-CO"),marginX+3,y+4.5);
     doc.setFont("helvetica","normal"); doc.setFontSize(9); doc.setTextColor(...ink);
-    doc.text(rateDescription,pageWidth-marginX-3,y+8.5,{align:"right",maxWidth:contentWidth-6});
+    if (rateDisplayParts) {
+      const prefixWidth = doc.getTextWidth(rateDisplayParts.prefix);
+      const suffixWidth = doc.getTextWidth(rateDisplayParts.suffix);
+      const signWidth = 4.2;
+      const startX = pageWidth-marginX-3-prefixWidth-signWidth-suffixWidth;
+      doc.text(rateDisplayParts.prefix,startX,y+8.5);
+      const signX = startX+prefixWidth+0.5;
+      doc.setDrawColor(...ink); doc.setLineWidth(0.25);
+      doc.line(signX,y+6.6,signX+1.5,y+6.3);
+      doc.line(signX+1.5,y+6.3,signX+3,y+6.6);
+      doc.line(signX,y+7.8,signX+1.5,y+7.5);
+      doc.line(signX+1.5,y+7.5,signX+3,y+7.8);
+      doc.text(rateDisplayParts.suffix,signX+4,y+8.5);
+    } else {
+      doc.text(rateDescription,pageWidth-marginX-3,y+8.5,{align:"right",maxWidth:contentWidth-6});
+    }
     y += 16;
 
     const detailGap = 3, detailCols = 3, detailRows = 2;
