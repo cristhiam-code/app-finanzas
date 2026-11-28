@@ -3012,3 +3012,72 @@ body.modal-open {
 @media(prefers-reduced-motion:reduce) {
   #app .recent-movements-link .recent-movements-chevron { transition:none; }
 }
+
+
+/* Acordeón de Últimos movimientos: expansión clara, táctil y accesible. */
+#app .recent-movements-panel { overflow:hidden; }
+#app .recent-movements-toggle {
+  display:flex;
+  width:100%;
+  min-height:64px;
+  align-items:center;
+  justify-content:space-between;
+  gap:14px;
+  padding:14px 16px;
+  border:0;
+  border-radius:14px;
+  background:transparent;
+  color:inherit;
+  text-align:left;
+  cursor:pointer;
+  touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
+}
+#app .recent-movements-toggle:focus-visible {
+  outline:2px solid var(--ac);
+  outline-offset:-3px;
+}
+#app .recent-movements-heading { display:grid; gap:4px; min-width:0; }
+#app .recent-movements-heading strong { font-size:15px; font-weight:750; }
+#app .recent-movements-heading small { color:var(--mu); font-size:12px; }
+#app .recent-movements-chevron {
+  display:grid;
+  width:32px;
+  height:32px;
+  flex:0 0 32px;
+  place-items:center;
+  border-radius:50%;
+  background:var(--bg);
+  color:var(--ac);
+  font-size:24px;
+  line-height:1;
+  transform:rotate(0deg);
+  transition:transform .22s ease,background .22s ease;
+}
+#app .recent-movements-chevron.is-open { transform:rotate(90deg); }
+#app .recent-movements-content { padding:0 14px 14px; animation:recent-movements-reveal .2s ease-out; }
+#app .recent-movements-content[hidden] { display:none; }
+#app .recent-movements-content .transaction-list { margin-top:0; }
+#app .recent-movements-all {
+  display:flex;
+  width:100%;
+  justify-content:center;
+  margin-top:10px;
+  padding:11px 12px;
+  border-radius:12px;
+  background:var(--bg);
+  color:var(--ac);
+  font-weight:700;
+}
+@keyframes recent-movements-reveal {
+  from { opacity:0; transform:translateY(-5px); }
+  to { opacity:1; transform:translateY(0); }
+}
+@media(max-width:720px) {
+  #app .recent-movements-toggle { min-height:68px; padding:14px 13px; }
+  #app .recent-movements-content { padding:0 10px 12px; }
+  #app .recent-movements-content .transaction-row { gap:8px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  #app .recent-movements-chevron, #app .recent-movements-content { transition:none; animation:none; }
+}
