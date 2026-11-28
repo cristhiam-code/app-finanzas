@@ -184,31 +184,32 @@ globalThis.AgreementSimulator = (() => {
     return agreementPdfLibrariesPromise;
   }
 
+  const pdfCop = value => Math.round(Number(value)||0);
   function pdfTotals(rows) {
     return (rows || []).reduce((a,r)=>({
-      principal:a.principal+Number(r.principalDue||0),
-      interest:a.interest+Number(r.interestDue||0),
-      fees:a.fees+Number(r.feesDue||0),
-      total:a.total+Number(r.totalDue||0)
+      principal:a.principal+pdfCop(r.principalDue),
+      interest:a.interest+pdfCop(r.interestDue),
+      fees:a.fees+pdfCop(r.feesDue),
+      total:a.total+pdfCop(r.totalDue)
     }),{principal:0,interest:0,fees:0,total:0});
   }
 
   function assertPdfScheduleIntegrity(rows) {
     const totals = pdfTotals(rows);
     (rows || []).forEach((row,index)=>{
-      const expected = Number(row.principalDue||0)+Number(row.interestDue||0)+Number(row.feesDue||0);
-      if (Math.abs(expected-Number(row.totalDue||0)) > 0.01) {
+      const expected = pdfCop(row.principalDue)+pdfCop(row.interestDue)+pdfCop(row.feesDue);
+      if (expected !== pdfCop(row.totalDue)) {
         throw Error("El total de la cuota " + (row.installmentNo || index+1) + " no coincide con capital, interés y cargos.");
       }
     });
     const tableTotals = (rows || []).reduce((sum,row)=>({
-      principal:sum.principal+Number(row.principalDue||0),
-      interest:sum.interest+Number(row.interestDue||0),
-      fees:sum.fees+Number(row.feesDue||0),
-      total:sum.total+Number(row.totalDue||0)
+      principal:sum.principal+pdfCop(row.principalDue),
+      interest:sum.interest+pdfCop(row.interestDue),
+      fees:sum.fees+pdfCop(row.feesDue),
+      total:sum.total+pdfCop(row.totalDue)
     }),{principal:0,interest:0,fees:0,total:0});
-    const matchesTable = ["principal","interest","fees","total"].every(key=>Math.abs(totals[key]-tableTotals[key])<=0.01);
-    const reconciles = Math.abs(totals.principal+totals.interest+totals.fees-totals.total)<=0.01;
+    const matchesTable = ["principal","interest","fees","total"].every(key=>totals[key]===tableTotals[key]);
+    const reconciles = totals.principal+totals.interest+totals.fees===totals.total;
     if (!matchesTable || !reconciles) throw Error("Los totales del resumen no coinciden con el cronograma.");
     return totals;
   }
