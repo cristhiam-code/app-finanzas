@@ -265,7 +265,6 @@ globalThis.AgreementSimulator = (() => {
     }
     const first = rows[0] || {};
     const last = rows[rows.length-1] || {};
-    const role = terms.direction === "receivable" ? "Acreedor" : "Deudor";
     const termLabel = (terms.installmentCount || rows.length || 0) + " cuotas · " + frequencyLabel.toLocaleLowerCase("es-CO");
     const drawMainHeader = () => {
       doc.setFillColor(...blue); doc.roundedRect(marginX,marginY,contentWidth,15,1.5,1.5,"F");
@@ -295,44 +294,34 @@ globalThis.AgreementSimulator = (() => {
 
     let y = 35;
     doc.setTextColor(...ink); doc.setFont("helvetica","bold"); doc.setFontSize(12);
-    doc.text(String(item.title || "Acuerdo de pago").slice(0,100),marginX,y);
+    doc.text("Propuesta de acuerdo de pago",marginX,y);
     doc.setFont("helvetica","normal"); doc.setFontSize(7); doc.setTextColor(...muted);
     doc.text("Emitido: " + issued,pageWidth-marginX,y,{align:"right"});
     y += 4;
     doc.setFillColor(...paper); doc.setDrawColor(...line);
     doc.roundedRect(marginX,y,contentWidth,8,1.5,1.5,"FD");
     doc.setFont("helvetica","bold"); doc.setFontSize(7); doc.setTextColor(...blue);
-    doc.text("DOCUMENTO ORIENTATIVO Y NO VINCULANTE",marginX+3,y+5.2);
+    doc.setFontSize(6.5);
+    doc.text("Simulación orientativa. No registra, crea ni modifica obligaciones en NÚCLEO.",marginX+3,y+5.2,{maxWidth:contentWidth-6});
     y += 12;
 
     doc.setFillColor(...paper); doc.setDrawColor(...line);
     doc.roundedRect(marginX,y,contentWidth,12,1.5,1.5,"FD");
     doc.setFont("helvetica","bold"); doc.setFontSize(7); doc.setTextColor(...blue);
-    doc.text(modeLabel.toLocaleUpperCase("es-CO"),marginX+3,y+4.5);
-    doc.setFont("helvetica","normal"); doc.setFontSize(9); doc.setTextColor(...ink);
-    if (rateDisplayParts) {
-      const prefixWidth = doc.getTextWidth(rateDisplayParts.prefix);
-      const suffixWidth = doc.getTextWidth(rateDisplayParts.suffix);
-      const signWidth = 4.2;
-      const startX = pageWidth-marginX-3-prefixWidth-signWidth-suffixWidth;
-      doc.text(rateDisplayParts.prefix,startX,y+8.5);
-      const signX = startX+prefixWidth+0.5;
-      doc.setDrawColor(...ink); doc.setLineWidth(0.25);
-      doc.line(signX,y+6.6,signX+1.5,y+6.3);
-      doc.line(signX+1.5,y+6.3,signX+3,y+6.6);
-      doc.line(signX,y+7.8,signX+1.5,y+7.5);
-      doc.line(signX+1.5,y+7.5,signX+3,y+7.8);
-      doc.text(rateDisplayParts.suffix,signX+4,y+8.5);
-    } else {
-      doc.text(rateDescription,pageWidth-marginX-3,y+8.5,{align:"right",maxWidth:contentWidth-6});
-    }
+    doc.text("PARÁMETROS DE LA SIMULACIÓN",marginX+3,y+4.2);
+    doc.setFont("helvetica","normal"); doc.setFontSize(7.5); doc.setTextColor(...ink);
+    const rateText = rateDisplayParts
+      ? rateDisplayParts.prefix + "aprox. " + rateDisplayParts.suffix
+      : rateDescription;
+    doc.text(modeLabel + " · " + rateText,marginX+3,y+9.5,{maxWidth:contentWidth-6});
     y += 16;
 
-    const detailGap = 3, detailCols = 3, detailRows = 2;
+    doc.setFont("helvetica","bold"); doc.setFontSize(8); doc.setTextColor(...ink);
+    doc.text("Preparada para: " + properName(item.title),marginX,y+3);
+    y += 6;
+    const detailGap = 3, detailCols = 4, detailRows = 1;
     const detailWidth = (contentWidth-detailGap*(detailCols-1))/detailCols, detailHeight = 12.5;
     const details = [
-      {label:"NOMBRE",value:properName(item.title)},
-      {label:"ROL",value:role},
       {label:"FECHA DE INICIO",value:pdfDateLabel(terms.startDate)},
       {label:"PLAZO",value:termLabel},
       {label:"CUOTA INICIAL",value:money(first.totalDue),sub:first.dueDate?pdfDateLabel(first.dueDate):""},
@@ -405,15 +394,25 @@ globalThis.AgreementSimulator = (() => {
       footStyles:{fillColor:paleBlue,textColor:blue,fontStyle:"bold",fontSize:7,cellPadding:1.5},
       alternateRowStyles:{fillColor:[250,252,255]},
       columnStyles:Object.fromEntries(widths.map((width,index)=>[index,{cellWidth:width,halign:index<2?"center":"right"}])),
-      didParseCell:data=>{ if(data.section==="head" && data.column.index>=2) data.cell.styles.halign="right"; },
+      didParseCell:data=>{ if(data.section==="head" && data.column.index>=2) data.cell.styles.halign="right";
+        if(data.section==="foot" && data.column.index===1) data.cell.styles.halign="left";
+        if(data.section==="foot" && data.column.index>=3) data.cell.styles.halign="right"; },
       willDrawPage:data=>{ if(data.pageNumber>1) drawContinuationHeader(); },
-      didDrawPage:data=>{
-        doc.setDrawColor(...line); doc.line(marginX,pageHeight-20,pageWidth-marginX,pageHeight-20);
-        doc.setFont("helvetica","normal"); doc.setFontSize(6); doc.setTextColor(...muted);
-        doc.text("NÚCLEO Finanzas · Simulador de acuerdos",marginX,pageHeight-16);
-        doc.text("Página "+data.pageNumber,pageWidth-marginX,pageHeight-16,{align:"right"});
-      }
+      didDrawPage:()=>{}
     });
+    const totalPages = doc.internal.getNumberOfPages();
+    for(let page=1;page<=totalPages;page++){
+      doc.setPage(page);
+      doc.setDrawColor(...line); doc.line(marginX,pageHeight-20,pageWidth-marginX,pageHeight-20);
+      doc.setFont("helvetica","normal"); doc.setFontSize(6); doc.setTextColor(...muted);
+      doc.text("NÚCLEO Finanzas · Simulador de acuerdos",marginX,pageHeight-16);
+      doc.text("Página "+page+" de "+totalPages,pageWidth-marginX,pageHeight-16,{align:"right"});
+    }
+    const noteY = doc.lastAutoTable.finalY + 5;
+    if(noteY < pageHeight-marginY-8){
+      doc.setPage(totalPages); doc.setFont("helvetica","normal"); doc.setFontSize(6); doc.setTextColor(...muted);
+      doc.text("Interés calculado por períodos mensuales completos sobre el saldo inicial de cada cuota.",marginX,noteY,{maxWidth:contentWidth});
+    }
     const safeName = String(item.title||"acuerdo").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-zA-Z0-9_-]+/g,"_").slice(0,48);
     doc.save("Nucleo_Propuesta_"+safeName+".pdf");
   }
