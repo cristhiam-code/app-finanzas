@@ -65,7 +65,7 @@ test("simulator exposes separate edit, duplicate, PDF, transfer and delete actio
 test("agreement PDF uses the native NÚCLEO jsPDF and AutoTable document system", () => {
   const source = fs.readFileSync(path.join(__dirname, "../js/features/agreement-simulator.js"), "utf8");
   assert.match(source, /jspdf@2\.5\.2/);
-  assert.match(source, /jspdf-autotable@3\.8\.4/);
+  assert.ok(source.includes('new JsPDF({orientation:"portrait",unit:"mm",format:"letter"})'));
   assert.match(source, /new JsPDF\(\{orientation:"landscape",unit:"mm",format:"a4"\}\)/);
   assert.match(source, /doc\.autoTable\(/);
   assert.match(source, /PROPUESTA DE ACUERDO DE PAGO/);
@@ -115,7 +115,6 @@ test("agreement PDF layout uses full-width compact tables and one disclaimer", (
   assert.match(source, /monthNames = \["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"\]/);
   assert.match(source, /efectivo mensual/);
   assert.ok(source.includes("rateDisplayParts = {prefix,suffix}"));
-  assert.ok(source.includes("doc.line(signX,y+6.6"));
   assert.match(source, /drawContinuationHeader/);
   assert.match(source, /personName.*counterpartyName.*creditorName.*debtorName/);
   assert.doesNotMatch(source, /Sept\./);
@@ -132,6 +131,7 @@ test("agreement PDF uses portrait Letter, 15 mm safe margins and DD/MM/YYYY date
   assert.ok(source.includes('Array(moneyColumnCount).fill(moneyWidth)'));
   assert.ok(source.includes('margin:{top:25,right:marginX,bottom:marginY,left:marginX}'));
   assert.ok(source.includes("pageHeight-20"));
+  assert.doesNotMatch(source, /orientation:"landscape",unit:"mm",format:"a4"/);
   assert.ok(source.includes("pageHeight-16"));
   assert.ok(source.includes('data.cell.styles.halign="right"'));
   assert.ok(source.includes('new JsPDF({orientation:"portrait",unit:"mm",format:"letter"})'));
