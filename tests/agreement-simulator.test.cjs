@@ -149,3 +149,11 @@ test("final agreement PDF labels, totals alignment, explanatory note and page nu
   assert.ok(source.includes('Interés calculado por períodos mensuales completos sobre el saldo inicial de cada cuota.'));
   assert.ok(source.includes('"Página "+page+" de "+totalPages'));
 });
+
+
+test("agreement schedule table fits the modal without horizontal overflow", () => {
+  const styles = fs.readFileSync(path.join(__dirname, "../css/agreement-simulator.css"), "utf8");
+  assert.match(styles, /\.credit-table\s*\{[^}]*min-width:0;[^}]*table-layout:fixed/s);
+  assert.match(styles, /\.credit-table-wrap\s*\{\s*overflow-x:hidden;/);
+  assert.match(styles, /\.credit-table td\s*\{[^}]*overflow-wrap:anywhere/s);
+});

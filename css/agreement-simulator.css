@@ -29,3 +29,36 @@
  .agreement-card-actions select{width:100%;max-width:none}
 }
 @media print{.agreement-page{display:none}}
+
+/* Cronograma del simulador: todas las columnas deben caber en el modal. */
+#m > form#f.credit-form #agreement-preview,
+#m > form#f.credit-form .credit-preview,
+#m > form#f.credit-form .credit-table-wrap { min-width:0; max-width:100%; }
+#m > form#f.credit-form .credit-table-wrap { overflow-x:hidden; }
+#m > form#f.credit-form .credit-table {
+  width:100%;
+  min-width:0;
+  table-layout:fixed;
+  font-size:10px;
+}
+#m > form#f.credit-form .credit-table th,
+#m > form#f.credit-form .credit-table td {
+  min-width:0;
+  padding:7px 3px;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  line-height:1.25;
+}
+#m > form#f.credit-form .credit-table thead th { font-size:9px; }
+#m > form#f.credit-form .credit-table th:nth-child(1),
+#m > form#f.credit-form .credit-table td:nth-child(1) { width:5%; }
+#m > form#f.credit-form .credit-table th:nth-child(2),
+#m > form#f.credit-form .credit-table td:nth-child(2) { width:12%; }
+#m > form#f.credit-form .credit-table th:nth-child(n+3),
+#m > form#f.credit-form .credit-table td:nth-child(n+3) { width:16.6%; }
+#m > form#f.credit-form .credit-preview-summary { gap:6px 10px; overflow-wrap:anywhere; }
+@media(max-width:600px) {
+  #m > form#f.credit-form .credit-table th,
+  #m > form#f.credit-form .credit-table td { padding:6px 2px; font-size:9px; }
+  #m > form#f.credit-form .credit-table thead th { font-size:8px; }
+}
