@@ -104,6 +104,44 @@ test("12 monthly installments at 7% use exactly 7% of each opening balance", () 
   assert.equal(schedule.at(-1).principalDue, 191_250);
 });
 
+test("fixed installments apply the effective monthly rate to the first monthly balance", () => {
+  const schedule = CreditEngine.generateSchedule(baseContract({
+    principal: 2_295_000,
+    startDate: "2026-11-18",
+    firstDueDate: "2026-12-18",
+    installmentCount: 12,
+    interestMode: "fixed_installment",
+    frequency: "monthly",
+    rate: 0.07,
+    rateUnit: "monthly_effective",
+  }));
+
+  assert.equal(schedule.length, 12);
+  assert.equal(schedule[0].interestDue, 160_650);
+  assert.equal(schedule.reduce((sum, row) => sum + row.principalDue, 0), 2_295_000);
+  assert.equal(schedule.at(-1).principalDue, schedule.at(-1).openingBalance);
+});
+
+test("single-due loans interpret a monthly effective rate as one full calendar month", () => {
+  for (const singleInterestMode of ["simple", "compound"]) {
+    const schedule = CreditEngine.generateSchedule(baseContract({
+      principal: 2_295_000,
+      startDate: "2026-11-18",
+      firstDueDate: "2026-12-18",
+      installmentCount: 1,
+      interestMode: "single_due",
+      frequency: "once",
+      rate: 0.07,
+      rateUnit: "monthly_effective",
+      singleInterestMode,
+    }));
+
+    assert.equal(schedule.length, 1);
+    assert.equal(schedule[0].interestDue, 160_650);
+    assert.equal(schedule[0].totalDue, 2_455_650);
+  }
+});
+
 test("supports weekly and 15-day due dates", () => {
   const weekly = CreditEngine.generateSchedule(baseContract({
     principal: 400,
