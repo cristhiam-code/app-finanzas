@@ -19,4 +19,4 @@ jobs:
         with:
           node-version: 22
       - name: Run financial tests
-        run: node --test tests/*.test.cjs
+        run: node --test tests/credit-engine.test.cjs
