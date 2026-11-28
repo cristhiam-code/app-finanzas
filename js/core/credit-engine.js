@@ -69,6 +69,15 @@ globalThis.CreditEngine = (() => {
 
   function periodRate(contract, days, annualRate = annualEffectiveRate(contract)) {
     if (days < 0) throw Error("La fecha de vencimiento no puede preceder el inicio del período.");
+
+    // Una tasa efectiva mensual pactada se aplica completa a cada cuota mensual,
+    // aunque el mes calendario tenga 28, 29, 30 o 31 días.
+    // Una tasa efectiva por período se aplica completa en cada vencimiento.
+    // La tasa efectiva anual sí se prorratea según los días reales transcurridos.
+    const rate = Number(contract.rate);
+    if (contract.rateUnit === "period_effective") return rate;
+    if (contract.rateUnit === "monthly_effective" && contract.frequency === "monthly") return rate;
+
     return Math.pow(1 + annualRate, days / 365) - 1;
   }
 
