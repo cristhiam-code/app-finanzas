@@ -65,6 +65,28 @@ test("generates four distinct amortization profiles and sums principal exactly",
   assert.ok(bullet[0].interestDue > 0);
 });
 
+test("opening balance accrues interest only from the configured operational start date", () => {
+  const openingBalance = 1_350_000;
+  const contract = baseContract({
+    principal: openingBalance,
+    startDate: "2026-12-01",
+    firstDueDate: "2026-12-31",
+    installmentCount: 1,
+    interestMode: "balance",
+    frequency: "monthly",
+    rate: 0.02,
+    rateUnit: "monthly_effective",
+  });
+  const schedule = CreditEngine.generateSchedule(contract);
+  const annualRate = Math.pow(1 + 0.02, 12) - 1;
+  const expectedDecemberInterest = Math.round(openingBalance * (Math.pow(1 + annualRate, 30 / 365) - 1));
+
+  assert.equal(schedule[0].openingBalance, openingBalance);
+  assert.equal(schedule[0].principalDue, openingBalance);
+  assert.equal(schedule[0].interestDue, expectedDecemberInterest);
+  assert.equal(schedule[0].dueDate, "2026-12-31");
+});
+
 test("supports weekly and 15-day due dates", () => {
   const weekly = CreditEngine.generateSchedule(baseContract({
     principal: 400,
