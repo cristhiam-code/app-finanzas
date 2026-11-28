@@ -39,7 +39,7 @@ test("independent simulator renders all installments instead of truncating the s
 
   const html = context.AgreementSimulator.html();
   assert.match(html, /Simulador de acuerdos/);
-  assert.match(html, /no modifica tus créditos, deudas ni indicadores financieros/i);
+  assert.match(html, /no suman ingresos, gastos, pagos, deudas ni afectan tus indicadores/i);
   assert.match(html, /Ver cronograma completo \(12 cuotas\)/);
   assert.equal((html.match(/<tr>/g) || []).length, 13, "one header row plus all 12 installments");
   for (let installment = 1; installment <= 12; installment++) {
