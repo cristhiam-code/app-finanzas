@@ -300,7 +300,7 @@ globalThis.AgreementSimulator = (() => {
     y += 16;
 
     const detailGap = 3, detailCols = 3, detailRows = 2;
-    const detailWidth = (contentWidth-detailGap*(detailCols-1))/detailCols, detailHeight = 11;
+    const detailWidth = (contentWidth-detailGap*(detailCols-1))/detailCols, detailHeight = 12.5;
     const details = [
       {label:"NOMBRE",value:properName(item.title)},
       {label:"ROL",value:role},
@@ -311,19 +311,19 @@ globalThis.AgreementSimulator = (() => {
     ];
     details.forEach((detail,index)=>{
       const col=index%detailCols, row=Math.floor(index/detailCols);
-      const x=marginX+col*(detailWidth+detailGap), top=y+row*(detailHeight+2);
+      const x=marginX+col*(detailWidth+detailGap), top=y+row*(detailHeight+1.5);
       doc.setFillColor(...paper); doc.setDrawColor(...line);
       doc.roundedRect(x,top,detailWidth,detailHeight,1.2,1.2,"FD");
       doc.setFont("helvetica","bold"); doc.setFontSize(5.8); doc.setTextColor(...muted);
       doc.text(detail.label,x+2.5,top+3.6);
       doc.setFont("helvetica","bold"); doc.setFontSize(8); doc.setTextColor(...ink);
-      doc.text(detail.value,x+2.5,top+8.3,{maxWidth:detailWidth-5});
+      doc.text(detail.value,x+2.5,top+8.1,{maxWidth:detailWidth-5});
       if(detail.sub) {
         doc.setFont("helvetica","normal"); doc.setFontSize(5.5); doc.setTextColor(...muted);
-        doc.text(detail.sub,x+detailWidth-2.5,top+8.2,{align:"right"});
+        doc.text(detail.sub,x+2.5,top+11,{maxWidth:detailWidth-5});
       }
     });
-    y += detailRows*(detailHeight+2)+4;
+    y += detailRows*(detailHeight+1.5)+3;
 
     const cardGap = 3, cardWidth = (contentWidth-cardGap*3)/4, cardHeight = 16;
     const cards = [
@@ -379,20 +379,10 @@ globalThis.AgreementSimulator = (() => {
       didDrawPage:data=>{
         doc.setDrawColor(...line); doc.line(marginX,pageHeight-11,pageWidth-marginX,pageHeight-11);
         doc.setFont("helvetica","normal"); doc.setFontSize(6); doc.setTextColor(...muted);
-        doc.text("NÚCLEO Finanzas · Documento orientativo y no vinculante",marginX,pageHeight-6);
+        doc.text("NÚCLEO Finanzas · Simulador de acuerdos",marginX,pageHeight-6);
         doc.text("Página "+data.pageNumber,pageWidth-marginX,pageHeight-6,{align:"right"});
       }
     });
-    const finalY = doc.lastAutoTable?.finalY || y+10;
-    if(finalY < pageHeight-25) {
-      const boxY=finalY+3;
-      doc.setFillColor(...paper); doc.setDrawColor(...line);
-      doc.roundedRect(marginX,boxY,contentWidth,8,1.2,1.2,"FD");
-      doc.setFont("helvetica","bold"); doc.setFontSize(6.5); doc.setTextColor(...blue);
-      doc.text("DOCUMENTO ORIENTATIVO Y NO VINCULANTE",marginX+3,boxY+5);
-      doc.setFont("helvetica","normal"); doc.setFontSize(6); doc.setTextColor(...muted);
-      doc.text("La propuesta apoya una negociación y no crea ni modifica obligaciones en NÚCLEO.",pageWidth-marginX-3,boxY+5,{align:"right"});
-    }
     const safeName = String(item.title||"acuerdo").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-zA-Z0-9_-]+/g,"_").slice(0,48);
     doc.save("Nucleo_Propuesta_"+safeName+".pdf");
   }
