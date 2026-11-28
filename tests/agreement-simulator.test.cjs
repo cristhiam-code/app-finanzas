@@ -61,3 +61,15 @@ test("simulator exposes separate edit, duplicate, PDF, transfer and delete actio
     assert.match(html, new RegExp(`data-a="${action}"`));
   }
 });
+
+test("agreement PDF uses the native NÚCLEO jsPDF and AutoTable document system", () => {
+  const source = fs.readFileSync(path.join(__dirname, "../js/features/agreement-simulator.js"), "utf8");
+  assert.match(source, /jspdf@2\.5\.2/);
+  assert.match(source, /jspdf-autotable@3\.8\.4/);
+  assert.match(source, /new JsPDF\(\{orientation:"landscape",unit:"mm",format:"a4"\}\)/);
+  assert.match(source, /doc\.autoTable\(/);
+  assert.match(source, /PROPUESTA DE ACUERDO DE PAGO/);
+  assert.match(source, /TOTAL DE LA PROPUESTA/);
+  assert.match(source, /Propuesta no vinculante/);
+  assert.doesNotMatch(source, /window\.open\("",\s*"_blank"\)/);
+});
