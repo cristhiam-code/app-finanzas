@@ -114,7 +114,8 @@ test("agreement PDF layout uses full-width compact tables and one disclaimer", (
   assert.match(source, /DOCUMENTO ORIENTATIVO Y NO VINCULANTE/);
   assert.match(source, /monthNames = \["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"\]/);
   assert.match(source, /efectivo mensual/);
-  assert.match(source, /rateDisplayParts = \{prefix,suffix\}/);\n  assert.match(source, /signX,y\+6\.6/);
+  assert.match(source, /rateDisplayParts = \\{prefix,suffix\\}/);
+  assert.match(source, /signX,y\\+6\\.6/);
   assert.match(source, /drawContinuationHeader/);
   assert.match(source, /personName.*counterpartyName.*creditorName.*debtorName/);
   assert.doesNotMatch(source, /Sept\./);
