@@ -97,9 +97,9 @@ test("12 monthly installments at 7% use exactly 7% of each opening balance", () 
 
   assert.equal(schedule.length, 12);
   assert.equal(schedule[0].interestDue, 160_650);
-  assert.equal(schedule[1].interestDue, 147_262);
+  assert.equal(schedule[1].interestDue, 147_263);
   assert.equal(schedule.reduce((sum, row) => sum + row.principalDue, 0), 2_295_000);
-  assert.equal(schedule.reduce((sum, row) => sum + row.interestDue, 0), 1_044_227);
+  assert.equal(schedule.reduce((sum, row) => sum + row.interestDue, 0), 1_044_228);
   assert.equal(schedule.at(-1).openingBalance, 191_250);
   assert.equal(schedule.at(-1).principalDue, 191_250);
 });
