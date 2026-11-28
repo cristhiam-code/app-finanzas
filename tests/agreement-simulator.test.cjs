@@ -120,3 +120,18 @@ test("agreement PDF layout uses full-width compact tables and one disclaimer", (
   assert.match(source, /personName.*counterpartyName.*creditorName.*debtorName/);
   assert.doesNotMatch(source, /Sept\./);
 });
+
+test("agreement PDF uses portrait Letter, 15 mm safe margins and DD/MM/YYYY dates", () => {
+  const source = fs.readFileSync(path.join(__dirname, "../js/features/agreement-simulator.js"), "utf8");
+  assert.ok(source.includes('new JsPDF({orientation:"portrait",unit:"mm",format:"letter"})'));
+  assert.ok(source.includes('const marginX = 15, marginY = 15, contentWidth = pageWidth-marginX*2'));
+  assert.ok(source.includes('doc.roundedRect(marginX,marginY,contentWidth,15'));
+  assert.ok(source.includes('return String(date.getDate()).padStart(2,"0") + "/" + String(date.getMonth()+1).padStart(2,"0") + "/" + date.getFullYear()'));
+  assert.ok(source.includes('const quotaWidth = 12, dateWidth = 26'));
+  assert.ok(source.includes('const moneyWidth = (usable-quotaWidth-dateWidth)/moneyColumnCount'));
+  assert.ok(source.includes('Array(moneyColumnCount).fill(moneyWidth)'));
+  assert.ok(source.includes('margin:{top:25,right:marginX,bottom:marginY,left:marginX}'));
+  assert.ok(source.includes('pageHeight-15'));
+  assert.ok(source.includes('data.cell.styles.halign="right"'));
+  assert.doesNotMatch(source, /orientation:"landscape",unit:"mm",format:"a4"/);
+});
