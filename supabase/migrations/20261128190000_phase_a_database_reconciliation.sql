@@ -170,7 +170,7 @@ begin
   perform pg_catalog.set_config('app.nucleo_restore_user_snapshot', coalesce(v_previous_restore_flag, 'off'), true);
 end;
 $function$
-
+;
 
 DROP TRIGGER IF EXISTS app_data_legacy_link_integrity ON public.app_data;
 CREATE TRIGGER app_data_legacy_link_integrity
