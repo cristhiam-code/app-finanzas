@@ -50,7 +50,7 @@ $("m").addEventListener("click", e => {
 });
 $("f").addEventListener("input", () => { $("f").dataset.dirty = "1"; });
 $("f").addEventListener("change", () => { $("f").dataset.dirty = "1"; });
-function form(title, fields, ok, successMessage = "Movimiento guardado") {
+function form(title, fields, ok, successMessage = "Movimiento guardado", submitLabel = "Guardar") {
   const f = $("f");
   f.classList.remove("settings-panel", "help-panel", "category-panel", "report-panel");
   f.onclick = null;
@@ -61,7 +61,7 @@ function form(title, fields, ok, successMessage = "Movimiento guardado") {
     `<label for="field-${x.k}">${esc(x.l)}</label>` + (x.opts
       ? `<select id="field-${x.k}" name="${x.k}">${x.opts.map(o => `<option value="${esc(o[0])}" ${o[0] == x.v ? "selected" : ""}>${esc(o[1])}</option>`).join("")}</select>`
       : `<input id="field-${x.k}" name="${x.k}" value="${esc(x.v ?? "")}" ${x.t ? `type="${x.t}"` : 'inputmode="numeric"'} ${x.t === "date" ? "required" : ""}>`) + (x.help ? `<small class="field-help">${esc(x.help)}</small>` : "")
-  ).join("") + `<p id="form-preview" class="form-preview" hidden></p><p id="form-error" class="bad" role="alert"></p><div class="form-actions"><button type="button" id="x">Cancelar</button><button class="p" id="save">Guardar</button></div>`;
+  ).join("") + `<p id="form-preview" class="form-preview" hidden></p><p id="form-error" class="bad" role="alert"></p><div class="form-actions"><button type="button" id="x">Cancelar</button><button class="p" id="save">${esc(submitLabel)}</button></div>`;
   returnFocus = document.activeElement;
   openModal();
   $("x").onclick = closeForm;
@@ -83,7 +83,7 @@ function form(title, fields, ok, successMessage = "Movimiento guardado") {
     } catch (error) {
       $("form-error").textContent = error.message || "No se pudo guardar. Intenta de nuevo.";
     } finally {
-      if ($("save")) { $("save").disabled = false; $("save").textContent = "Guardar"; $("x").disabled = false; $("form-close").disabled = false; }
+      if ($("save")) { $("save").disabled = false; $("save").textContent = submitLabel; $("x").disabled = false; $("form-close").disabled = false; }
     }
   };
 }
