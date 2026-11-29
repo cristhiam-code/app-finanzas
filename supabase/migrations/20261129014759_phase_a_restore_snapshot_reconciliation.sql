@@ -169,5 +169,4 @@ begin
   end if;
   perform pg_catalog.set_config('app.nucleo_restore_user_snapshot', coalesce(v_previous_restore_flag, 'off'), true);
 end;
-$function$
-;;
+$function$;
