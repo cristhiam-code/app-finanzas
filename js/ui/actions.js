@@ -173,14 +173,14 @@ A.creditReversePayment = async id => {
   checkOpen(payment.date);
   return form("Anular pago del crédito", [{
     k: "reason", l: "Motivo de la anulación", t: "text",
-    help: "Pago del " + shortDate(payment.date) + " por " + cop(payment.amount) + ". Si existen pagos posteriores, primero debes anularlos en orden cronológico inverso. Esta acción restaura las asignaciones, el capital y el cronograma."
+    help: "Pago de " + (S.creditContracts.find(row => row.id === payment.creditId)?.name || "crédito") + " del " + shortDate(payment.date) + " por " + cop(payment.amount) + ". Si existen pagos posteriores, primero debes anularlos en orden cronológico inverso. Esta acción restaura las asignaciones, el capital y el cronograma."
   }], async values => {
     const reason = String(values.reason || "").trim();
     if (reason.length < 5) throw Error("Escribe un motivo de al menos 5 caracteres.");
     await S.db.credits.reversePayment({ transactionId: id, reason, idempotencyKey: crypto.randomUUID() });
     await CreditModule.load();
     render();
-  }, "Pago anulado; saldo y cronograma actualizados");
+  }, "Pago anulado; saldo y cronograma actualizados", "Confirmar anulación");
 };
 function openCreditDeleteForm(creditId, transactionDate = null) {
   const credit = S.creditContracts?.find(row => row.id === creditId);
@@ -197,7 +197,7 @@ function openCreditDeleteForm(creditId, transactionDate = null) {
     await S.db.credits.deleteContract({ creditId, reason, idempotencyKey: crypto.randomUUID() });
     await CreditModule.load();
     render();
-  }, "Crédito eliminado y operación archivada en auditoría");
+  }, "Crédito eliminado y operación archivada en auditoría", "Confirmar eliminación");
 }
 A.creditDeleteDraft = id => openCreditDeleteForm(id);
 A.creditEdit = id => CreditModule.openEdit(id);
