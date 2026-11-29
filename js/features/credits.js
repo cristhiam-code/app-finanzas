@@ -387,7 +387,7 @@ globalThis.CreditModule = (() => {
     if (typeof checkOpen === "function") checkOpen(credit.startDate);
     const prefill = {
       direction: credit.direction, name: credit.name, principal: credit.principal,
-      mode: credit.interestMode, frequency: credit.frequency, start_date: credit.startDate,
+      mode: credit.interestMode, frequency: credit.frequency === "once" ? "monthly" : credit.frequency, start_date: credit.startDate,
       first_due_date: credit.firstDueDate, installment_count: credit.installmentCount,
       rate: credit.rate * 100, rate_unit: credit.rateUnit,
       fixed_interest_amount: credit.fixedInterestAmount,
