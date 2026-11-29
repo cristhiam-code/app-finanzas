@@ -81,7 +81,7 @@ test("a credit contract with payment history cannot be deleted from its disburse
 test("credit draft editing is guarded and payment actions use the NÚCLEO modal", () => {
   const actions = fs.readFileSync(path.join(__dirname, "../js/ui/actions.js"), "utf8");
   const credits = fs.readFileSync(path.join(__dirname, "../js/features/credits.js"), "utf8");
-  const sql = fs.readFileSync(path.join(__dirname, "../supabase/migrations/20261129090000_credit_draft_edit.sql"), "utf8");
+  const sql = fs.readFileSync(path.join(__dirname, "../supabase/migrations/20261129131717_credit_draft_edit.sql"), "utf8");
   const reversal = actions.slice(actions.indexOf("A.creditReversePayment"), actions.indexOf("function openCreditDeleteForm"));
   const deletion = actions.slice(actions.indexOf("function openCreditDeleteForm"), actions.indexOf("A.addExp"));
   assert.doesNotMatch(reversal, /prompt\(/);
