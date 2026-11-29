@@ -212,6 +212,17 @@ async function supaDb() {
     if (error) throwSupabaseError(error, "No se pudo anular el pago del crédito.");
     return data;
   }
+  async function updateCreditContract(payload) {
+    await sessionUser();
+    const { data, error } = await client.rpc("update_credit_contract_without_payments", {
+      p_credit_id: payload.credit.id,
+      p_credit: payload.credit,
+      p_schedule: payload.schedule,
+      p_idempotency_key: payload.idempotencyKey,
+    });
+    if (error) throwSupabaseError(error, "No se pudieron actualizar las condiciones del crédito.");
+    return data;
+  }
   async function deleteCreditContract(payload) {
     await sessionUser();
     const { data, error } = await client.rpc("delete_credit_contract", {
@@ -456,6 +467,7 @@ async function supaDb() {
       recordPayment: recordCreditPayment,
       reversePayment: reverseCreditPayment,
       deleteContract: deleteCreditContract,
+      updateContract: updateCreditContract,
     },
     agreements: {
       list: listAgreementSimulations,
