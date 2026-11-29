@@ -13,7 +13,6 @@ globalThis.Finance = (() => {
       ...state.expenses.map(e => ({ ...e, uid: `expense:${e.id}`, title: e.note || e.cat, direction: 'expense', source: 'expenses', action: 'editExp', deleteAction: 'delExp' })),
       ...state.payments.map(p => ({ ...p, uid: `payment:${p.id}`, title: debtName(p.debtId), cat: 'Pagos de deudas', direction: 'expense', source: 'payments', action: 'editPay', deleteAction: 'delPay', parts: parts(p) })),
       ...state.incomes.map(i => ({ ...i, uid: `income:${i.id}`, title: i.source, cat: i.kind === 'loan' ? 'Préstamo recibido' : 'Ingreso', amount: Number(i.gross || 0), direction: 'income', source: 'incomes', action: 'editInc', deleteAction: 'delInc' })),
-      ...state.incomes.filter(i => Number(i.cost) > 0).map(i => ({ ...i, uid: `cost:${i.id}`, title: `Costo · ${i.source}`, cat: 'Costos de ingresos', amount: Number(i.cost), direction: 'expense', source: 'incomeCost', action: 'editInc', deleteAction: null })),
       ...(state.creditTransactions || []).filter(transaction => !transaction.isVoided).map(transaction => ({
         ...transaction,
         uid: `credit:${transaction.id}`,
@@ -62,8 +61,9 @@ globalThis.Finance = (() => {
     const outgoing = sum(rows.filter(r => r.direction === 'expense'));
     // Los préstamos recibidos son financiación, no ingreso económico.
     const ownLegacyIncome = sum(incomes.filter(i => i.kind !== 'loan'));
-    const incomeCosts = sum(expenses.filter(e => e.source === 'incomeCost'));
-    const ownIncome = ownLegacyIncome + financeIncome;
+    // Los ingresos propios ya se registran netos; no se vuelve a descontar su costo.
+    // Los intereses recibidos se muestran como ingreso financiero separado, no como ingreso propio.
+    const ownIncome = ownLegacyIncome;
     // En pagos de deudas solo intereses y cargos son gasto; el capital reduce el pasivo.
     const legacyExpenseTotal = sum(expenses.filter(e => e.source !== 'creditTransactions'));
     // Solo cuenta como deuda pagada el dinero que salió de caja para pagar un crédito por pagar.
