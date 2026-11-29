@@ -5,11 +5,13 @@ on:
     branches:
       - fix/phase-a-financial-integrity
       - fix/credit-engine-monthly-rate
+      - integration/phase-a-controlled
   push:
     branches:
       - fix/phase-a-financial-integrity
       - fix/credit-engine-monthly-rate
       - feat/independent-agreement-simulator
+      - integration/phase-a-controlled
 
 jobs:
   node-tests:
