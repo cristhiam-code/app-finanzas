@@ -171,28 +171,40 @@ A.creditReversePayment = async id => {
   if (!payment || payment.transactionType !== "payment") throw Error("No encontramos ese pago de crédito.");
   if (payment.isVoided) throw Error("Este pago ya fue anulado.");
   checkOpen(payment.date);
-  const reason = prompt("Indica por qué necesitas anular este pago (mínimo 5 caracteres):");
-  if (reason === null) return;
-  if (reason.trim().length < 5) throw Error("Escribe un motivo de al menos 5 caracteres.");
-  if (!confirm("¿Anular este pago? Se revertirán sus asignaciones y se recalcularán el saldo y el cronograma del crédito.")) return;
-  await S.db.credits.reversePayment({ transactionId: id, reason: reason.trim(), idempotencyKey: crypto.randomUUID() });
-  await CreditModule.load();
-  render();
-  toast("Pago anulado; saldo y cronograma actualizados.");
+  return form("Anular pago del crédito", [{
+    k: "reason", l: "Motivo de la anulación", t: "text",
+    help: "Pago del " + shortDate(payment.date) + " por " + cop(payment.amount) + ". Si existen pagos posteriores, primero debes anularlos en orden cronológico inverso. Esta acción restaura las asignaciones, el capital y el cronograma."
+  }], async values => {
+    const reason = String(values.reason || "").trim();
+    if (reason.length < 5) throw Error("Escribe un motivo de al menos 5 caracteres.");
+    await S.db.credits.reversePayment({ transactionId: id, reason, idempotencyKey: crypto.randomUUID() });
+    await CreditModule.load();
+    render();
+  }, "Pago anulado; saldo y cronograma actualizados");
 };
-A.creditDeleteContract = async transactionId => {
+function openCreditDeleteForm(creditId, transactionDate = null) {
+  const credit = S.creditContracts?.find(row => row.id === creditId);
+  if (!credit) throw Error("No encontramos ese crédito.");
+  if (S.creditTransactions.some(row => row.creditId === creditId && row.transactionType === "payment"))
+    throw Error("Este crédito ya tiene pagos registrados; no se puede eliminar el contrato completo.");
+  checkOpen(transactionDate || credit.startDate);
+  return form("Eliminar crédito sin pagos", [{
+    k: "reason", l: "Motivo de la eliminación", t: "text",
+    help: "Se eliminarán el contrato, su cronograma y " + (credit.originatedCash ? "el desembolso inicial" : "el saldo de apertura") + "; quedará un registro de auditoría. Crédito: " + credit.name + "."
+  }], async values => {
+    const reason = String(values.reason || "").trim();
+    if (reason.length < 5) throw Error("Escribe un motivo de al menos 5 caracteres.");
+    await S.db.credits.deleteContract({ creditId, reason, idempotencyKey: crypto.randomUUID() });
+    await CreditModule.load();
+    render();
+  }, "Crédito eliminado y operación archivada en auditoría");
+}
+A.creditDeleteDraft = id => openCreditDeleteForm(id);
+A.creditEdit = id => CreditModule.openEdit(id);
+A.creditDeleteContract = transactionId => {
   const transaction = S.creditTransactions?.find(row => row.id === transactionId);
   if (!transaction || transaction.transactionType !== "disbursement") throw Error("No encontramos el desembolso inicial de ese crédito.");
-  if (S.creditTransactions.some(row => row.creditId === transaction.creditId && row.transactionType === "payment")) throw Error("Este crédito ya tiene pagos registrados; no se puede eliminar el contrato completo.");
-  checkOpen(transaction.date);
-  const reason = prompt("Indica por qué necesitas eliminar este crédito (mínimo 5 caracteres):");
-  if (reason === null) return;
-  if (reason.trim().length < 5) throw Error("Escribe un motivo de al menos 5 caracteres.");
-  if (!confirm("¿Eliminar el crédito completo? Se retirarán su contrato, cronograma y desembolso inicial de los movimientos. La operación quedará registrada en auditoría.")) return;
-  await S.db.credits.deleteContract({ creditId: transaction.creditId, reason: reason.trim(), idempotencyKey: crypto.randomUUID() });
-  await CreditModule.load();
-  render();
-  toast("Crédito eliminado y operación archivada en auditoría.");
+  return openCreditDeleteForm(transaction.creditId, transaction.date);
 };
 A.addExp = () => expenseForm();
 A.editExp = id => expenseForm(S.expenses.find(e => e.id === id));
