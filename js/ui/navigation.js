@@ -13,6 +13,7 @@ A.more = () => {
   menu.setAttribute("aria-label", "Más secciones");
   menu.innerHTML = `
     <button type="button" role="menuitem" data-a="tab" data-i="credits"><span aria-hidden="true">${nucleoIcon("wallet")}</span>Créditos</button>
+    <button type="button" role="menuitem" data-a="tab" data-i="agreement-simulator"><span aria-hidden="true">${nucleoIcon("chart")}</span>Simulador de acuerdos</button>
     <button type="button" role="menuitem" data-a="tab" data-i="budget"><span aria-hidden="true">${nucleoIcon("budget")}</span>Presupuesto</button>
     ${S.isAdmin ? `<button type="button" role="menuitem" data-a="tab" data-i="admin"><span aria-hidden="true">${nucleoIcon("admin")}</span>Administración</button>` : ""}
     <button type="button" role="menuitem" data-a="settings"><span aria-hidden="true">${nucleoIcon("settings")}</span>Ajustes</button>`;

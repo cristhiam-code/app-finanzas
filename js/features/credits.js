@@ -34,6 +34,7 @@ globalThis.CreditModule = (() => {
   function normalizeData(data) {
     const contracts = data.contracts.map(row => ({
       id: row.id,
+      sourceLegacyDebtId: row.source_legacy_debt_id || null,
       direction: row.direction,
       name: row.name,
       principal: Number(row.principal),
@@ -219,7 +220,7 @@ globalThis.CreditModule = (() => {
     node.classList.toggle("bad", bad);
   }
 
-  function openCreate() {
+  function openCreate(prefill = null) {
     const idempotency = {};
     const creditId = crypto.randomUUID();
     const formNode = $("f");
@@ -236,16 +237,18 @@ globalThis.CreditModule = (() => {
         <label for="credit-direction">Tipo de crédito</label>
         <select id="credit-direction" name="direction"><option value="payable">Por pagar · recibo dinero y lo devolveré</option><option value="receivable">Por cobrar · presto dinero y me lo devolverán</option></select>
         <label for="credit-name">Nombre o contraparte</label><input id="credit-name" name="name" type="text" maxlength="120" required placeholder="Ej. Crédito vehículo">
-        <label for="credit-principal">Capital (COP)</label><input id="credit-principal" name="principal" inputmode="numeric" required placeholder="Ej. 5.000.000">
+        <label class="credit-check-row"><input id="credit-opening-balance" type="checkbox" name="opening_balance" checked><span>Registrar saldo pendiente actual (sin desembolso)</span></label>
+        <p id="credit-opening-help" class="field-help">Registra únicamente lo que debes hoy. No crea una entrada de dinero ni cobra intereses anteriores.</p>
+        <label for="credit-principal"><span id="credit-principal-label">Saldo pendiente actual (COP)</span></label><input id="credit-principal" name="principal" inputmode="numeric" required placeholder="Ej. 1.350.000">
         <label for="credit-mode">Modalidad de interés</label>
         <select id="credit-mode" name="mode">${Object.entries(MODES).map(([key, mode]) => `<option value="${key}">${mode.label}</option>`).join("")}</select>
         <p id="credit-mode-help" class="field-help">${MODES.balance.description}</p>
         <div id="credit-frequency-wrap"><label for="credit-frequency">Periodicidad</label><select id="credit-frequency" name="frequency"><option value="monthly">Mensual</option><option value="biweekly">Cada 15 días</option><option value="weekly">Semanal</option></select></div>
-        <label for="credit-start">Fecha de entrega del dinero</label><input id="credit-start" name="start_date" type="date" value="${today()}" required>
+        <label for="credit-start"><span id="credit-start-label">Inicio del cálculo de intereses</span></label><input id="credit-start" name="start_date" type="date" required>
         <label for="credit-first-due">Primer vencimiento</label><input id="credit-first-due" name="first_due_date" type="date" required>
         <div id="credit-count-wrap"><label for="credit-count">Número de cuotas</label><input id="credit-count" name="installment_count" type="number" min="1" max="600" value="12" required></div>
         <details class="credit-advanced"><summary>Opciones de interés y cargos</summary>
-          <div id="credit-rate-wrap"><label for="credit-rate">Tasa efectiva (%)</label><input id="credit-rate" name="rate" inputmode="decimal" value="0" required><p class="field-help">Ingresa, por ejemplo, 18 para 18%. El cálculo convierte la tasa según el período real entre fechas.</p></div>
+          <div id="credit-rate-wrap"><label for="credit-rate">Tasa efectiva (%)</label><input id="credit-rate" name="rate" inputmode="decimal" value="0" required><p class="field-help">Ingresa, por ejemplo, 18 para 18%. La tasa mensual se aplica por cada mes calendario; la tasa anual se prorratea por días reales y la tasa por período se aplica en cada vencimiento.</p></div>
           <div id="credit-rate-unit-wrap"><label for="credit-rate-unit">La tasa ingresada es</label><select id="credit-rate-unit" name="rate_unit"><option value="annual_effective">Efectiva anual</option><option value="monthly_effective">Efectiva mensual</option><option value="period_effective">Efectiva por período</option></select></div>
           <div id="credit-fixed-interest-wrap" hidden><label for="credit-fixed-interest">Interés fijo en cada período (COP)</label><input id="credit-fixed-interest" name="fixed_interest_amount" inputmode="numeric" value="0"></div>
           <div id="credit-single-mode-wrap" hidden><label for="credit-single-mode">Cálculo para el pago único</label><select id="credit-single-mode" name="single_interest_mode"><option value="simple">Interés simple</option><option value="compound">Interés compuesto</option></select></div>
@@ -257,6 +260,41 @@ globalThis.CreditModule = (() => {
       <div class="form-actions"><button type="button" data-credit-close>Cancelar</button><button type="submit" class="p" id="credit-save">Crear crédito</button></div>`;
     openModal();
     formNode.querySelectorAll("[data-credit-close]").forEach(button => button.onclick = closeForm);
+    const openingToggle = $("credit-opening-balance");
+    const startInput = $("credit-start");
+    const nextMonthStart = () => {
+      const now = new Date();
+      return new Date(Date.UTC(now.getFullYear(), now.getMonth() + 1, 1)).toISOString().slice(0, 10);
+    };
+    const syncOpeningMode = () => {
+      const opening = openingToggle.checked;
+      $("credit-start-label").textContent = opening ? "Inicio del cálculo de intereses" : "Fecha de entrega del dinero";
+      $("credit-principal-label").textContent = opening ? "Saldo pendiente actual (COP)" : "Capital recibido (COP)";
+      $("credit-opening-help").textContent = opening
+        ? "Registra únicamente lo que debes hoy. No crea una entrada de dinero ni cobra intereses anteriores. Los intereses se calculan desde la fecha indicada."
+        : "Registra un crédito nuevo recibido desde su desembolso. La entrada de dinero se reflejará en el flujo de caja.";
+      startInput.value = opening ? nextMonthStart() : today();
+      $("credit-save").textContent = opening ? "Registrar saldo inicial" : "Crear crédito";
+    };
+    syncOpeningMode();
+    if (prefill) {
+      openingToggle.checked = true;
+      syncOpeningMode();
+      const mapped = {
+        direction: prefill.direction, name: prefill.name, principal: prefill.principal,
+        mode: prefill.mode, frequency: prefill.frequency, start_date: prefill.start_date,
+        first_due_date: prefill.first_due_date, installment_count: prefill.installment_count,
+        rate: prefill.rate, rate_unit: prefill.rate_unit,
+        fixed_interest_amount: prefill.fixed_interest_amount,
+        fee_per_installment: prefill.fee_per_installment,
+        single_interest_mode: prefill.single_interest_mode
+      };
+      for (const [name, value] of Object.entries(mapped)) {
+        const field = formNode.elements[name];
+        if (field && value != null) field.value = value;
+      }
+    }
+    openingToggle.onchange = () => { syncOpeningMode(); preview(); };
     const preview = () => {
       const mode = $("credit-mode").value;
       $("credit-mode-help").textContent = MODES[mode].description;
@@ -315,13 +353,13 @@ globalThis.CreditModule = (() => {
             single_interest_mode: contract.singleInterestMode,
           },
           schedule: schedulePayload(rows),
-          recordDisbursement: true,
+          recordDisbursement: values.opening_balance !== "on",
         };
         payload.idempotencyKey = idempotencyFor(idempotency, payload);
         await S.db.credits.create(payload);
         await load();
         closeForm(true);
-        toast("Crédito creado y cronograma guardado");
+        toast(values.opening_balance === "on" ? "Saldo inicial registrado sin movimiento de caja" : "Crédito creado y cronograma guardado");
         render();
       } catch (error) {
         setFormStatus(error.message || "No se pudo guardar el crédito.", true);
@@ -341,8 +379,9 @@ globalThis.CreditModule = (() => {
   function contractAllocations(creditId) {
     const installments = S.creditInstallments.filter(row => row.creditId === creditId);
     const numberById = new Map(installments.map(row => [row.id, row.installmentNo]));
+    const activeTransactionIds = new Set(S.creditTransactions.filter(row => row.creditId === creditId && !row.isVoided).map(row => row.id));
     return S.creditAllocations
-      .filter(row => row.creditId === creditId && row.installmentId && numberById.has(row.installmentId))
+      .filter(row => row.creditId === creditId && activeTransactionIds.has(row.transactionId) && row.installmentId && numberById.has(row.installmentId))
       .map(row => ({
         installmentNo: numberById.get(row.installmentId),
         principal: row.principal,
@@ -553,16 +592,11 @@ globalThis.CreditModule = (() => {
     const overdue = states.filter(item => item.state.status === "overdue").length;
     const oldSchedule = S.creditInstallments.filter(row => row.creditId === credit.id && !row.isCurrent).length;
     const displayed = states.length > 12 ? [...states.slice(0, 11), states.at(-1)] : states;
-    const paymentHistory = S.creditTransactions.filter(row => row.creditId === credit.id && row.transactionType === "payment")
-      .sort((a, b) => b.date.localeCompare(a.date));
-    const totals = paymentHistory.filter(row => !row.isVoided);
+    const totals = S.creditTransactions.filter(row => row.creditId === credit.id && row.transactionType === "payment" && !row.isVoided);
     return `<article class="panel-card credit-card">
       <div class="credit-card-head"><div><span class="credit-direction ${credit.direction}">${credit.direction === "payable" ? "Por pagar" : "Por cobrar"}</span><h3>${esc(credit.name)}</h3><p>${esc(MODES[credit.interestMode].label)} · ${esc(FREQUENCIES[credit.frequency])} · ${credit.installmentCount} ${credit.installmentCount === 1 ? "cuota" : "cuotas"}</p></div><div class="credit-balance"><small>Capital pendiente</small><strong>${cop(balance)}</strong></div></div>
-      <div class="credit-facts"><span>Capital inicial <strong>${cop(credit.principal)}</strong></span><span>${next ? `Próximo vencimiento <strong>${esc(shortDate(next.row.dueDate))} · ${cop(next.state.remainingAmount)}</strong>` : `<strong>Sin saldo de cuotas pendientes</strong>`}</span><span>Pagos registrados <strong>${totals.length}</strong></span>${overdue ? `<span class="credit-overdue">${overdue} cuota(s) vencida(s); no se agregan intereses de mora automáticamente</span>` : ""}</div>
-      <div class="credit-card-actions">${credit.status === "active" ? `<button class="p s" data-a="creditPayment" data-i="${esc(credit.id)}">Registrar pago</button>` : '<span class="tag g">Liquidado</span>'}<button class="s" type="button" data-credit-schedule="${esc(credit.id)}">Ver cuotas</button></div>
-      <details class="credit-schedule"><summary>Historial de pagos (${paymentHistory.length})</summary>
-        ${paymentHistory.length ? paymentHistory.map(payment => `<div class="transaction-row"><div class="transaction-info"><strong>${esc(shortDate(payment.date))} · ${cop(payment.amount)}</strong><small>Capital ${cop(payment.principalAmount)} · intereses ${cop(payment.interestAmount)} · cargos ${cop(payment.feesAmount)}</small>${payment.isVoided ? `<small class="bad">Anulado · ${esc(payment.voidReason || "Sin motivo")}</small>` : ""}</div>${payment.isVoided ? '<span class="tag">Anulado</span>' : S.closed?.[payment.date.slice(0, 7)] ? '<span class="tag">Mes cerrado</span>' : payment.hasExtraPrincipal ? '<span class="tag">Abono extra · revisión manual</span>' : payment.canReverse ? `<button class="s" data-a="creditReversePayment" data-i="${esc(payment.id)}">Anular pago</button>` : '<span class="tag">Anula primero los pagos posteriores</span>'}</div>`).join("") : '<p class="field-help">Aún no hay pagos registrados.</p>'}
-      </details>
+      <div class="credit-facts"><span>${credit.originatedCash ? "Capital recibido" : "Saldo de apertura"} <strong>${cop(credit.principal)}</strong></span><span>${next ? `Próximo vencimiento <strong>${esc(shortDate(next.row.dueDate))} · ${cop(next.state.remainingAmount)}</strong>` : `<strong>Sin saldo de cuotas pendientes</strong>`}</span><span>Pagos registrados <strong>${totals.length}</strong></span>${overdue ? `<span class="credit-overdue">${overdue} cuota(s) vencida(s); no se agregan intereses de mora automáticamente</span>` : ""}</div>
+      <div class="credit-card-actions">${credit.status === "active" ? `<button class="p s" data-a="creditPayment" data-i="${esc(credit.id)}">Registrar pago</button>` : '<span class="tag g">Liquidado</span>'}<button class="s" type="button" data-a="creditSchedule" data-i="${esc(credit.id)}" aria-controls="credit-schedule-${esc(credit.id)}" aria-expanded="false">Ver cuotas</button></div>
       <details class="credit-schedule" id="credit-schedule-${esc(credit.id)}"><summary>Cronograma y estado de cuotas</summary>
         ${oldSchedule ? `<p class="field-help">${oldSchedule} cuota(s) anterior(es) se conservan para el historial de recálculos.</p>` : ""}
         <div class="credit-table-wrap"><table class="credit-table"><thead><tr><th>Cuota</th><th>Vence</th><th>Estado</th><th>Capital pendiente</th><th>Interés pendiente</th><th>Total pendiente</th></tr></thead><tbody>${displayed.map(({ row, state }) => `<tr><th>${row.installmentNo}</th><td>${esc(shortDate(row.dueDate))}</td><td><span class="credit-status ${state.status}">${STATUS[state.status]}${state.status === "overdue" ? ` · ${Math.max(1, CreditEngine.daysBetween(row.dueDate, todayDate))} d` : ""}</span></td><td>${cop(state.remaining.principal)}</td><td>${cop(state.remaining.interest + state.remaining.fees)}</td><td>${cop(state.remainingAmount)}</td></tr>`).join("")}</tbody></table></div>
@@ -583,9 +617,38 @@ globalThis.CreditModule = (() => {
     </section>`;
   }
 
-  return Object.freeze({ load, normalizeData, openCreate, openPayment, html });
+  function debtSummary(legacyDebts = []) {
+    const contracts = S.creditContracts || [];
+    const linkedLegacyIds = new Set(contracts.map(row => row.sourceLegacyDebtId).filter(Boolean));
+    const legacyBalance = legacyDebts.filter(row => !linkedLegacyIds.has(row.id))
+      .reduce((sum, row) => sum + Number(row.bal || 0), 0);
+    const payable = contracts.filter(row => row.direction === "payable" && row.status === "active");
+    const creditBalance = payable.reduce((sum, row) => sum + currentBalance(row), 0);
+    const monthKey = typeof mk === "function" ? mk() : "";
+    const creditPending = payable.reduce((sum, credit) => {
+      const schedule = contractSchedule(credit.id).filter(row => row.dueDate.startsWith(monthKey));
+      const allocations = contractAllocations(credit.id);
+      return sum + schedule.reduce((subtotal, row) =>
+        subtotal + CreditEngine.installmentState(row, allocations, typeof today === "function" ? today() : "").remainingAmount, 0);
+    }, 0);
+    const legacyPending = legacyDebts.filter(row => !linkedLegacyIds.has(row.id))
+      .reduce((sum, row) => sum + Number(row.intDue || 0) + Number(row.cuDue || 0), 0);
+    return { balance: legacyBalance + creditBalance, pending: legacyPending + creditPending };
+  }
+
+  return Object.freeze({ load, normalizeData, openCreate, openPayment, html, currentBalance, debtSummary });
 })();
 
+A.creditSchedule = id => {
+  const panel = document.getElementById("credit-schedule-" + id);
+  if (!panel) throw Error("No encontramos el cronograma de este crédito.");
+  panel.open = !panel.open;
+  const button = document.querySelector('[data-a="creditSchedule"][data-i="' + id + '"]');
+  if (button) {
+    button.setAttribute("aria-expanded", String(panel.open));
+    button.textContent = panel.open ? "Ocultar cuotas" : "Ver cuotas";
+  }
+};
 A.creditCreate = () => CreditModule.openCreate();
 A.creditPayment = id => CreditModule.openPayment(id);
 A.creditRefresh = async () => {

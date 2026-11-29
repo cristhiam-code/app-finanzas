@@ -39,6 +39,18 @@ globalThis.CreditEngine = (() => {
     return formatDate(new Date(Date.UTC(year, monthIndex, Math.min(day, lastDay))));
   }
 
+  function calendarMonthFraction(from, to) {
+    const start = dateParts(from), end = dateParts(to);
+    if (!start || !end || to < from) throw Error("El período mensual no es válido.");
+    let wholeMonths = (end.year - start.year) * 12 + end.month - start.month;
+    let anniversary = monthDate(start.year, start.month + wholeMonths, start.day);
+    if (anniversary > to) wholeMonths -= 1;
+    const lastAnniversary = monthDate(start.year, start.month + wholeMonths, start.day);
+    if (lastAnniversary === to) return wholeMonths;
+    const nextAnniversary = monthDate(start.year, start.month + wholeMonths + 1, start.day);
+    return wholeMonths + daysBetween(lastAnniversary, to) / daysBetween(lastAnniversary, nextAnniversary);
+  }
+
   function dueDateAt(contract, index, anchorDay) {
     if (contract.frequency === "once") return contract.firstDueDate;
     if (contract.frequency === "weekly") return addDays(contract.firstDueDate, 7 * index);
@@ -69,6 +81,15 @@ globalThis.CreditEngine = (() => {
 
   function periodRate(contract, days, annualRate = annualEffectiveRate(contract)) {
     if (days < 0) throw Error("La fecha de vencimiento no puede preceder el inicio del período.");
+
+    // Una tasa efectiva mensual pactada se aplica completa a cada cuota mensual,
+    // aunque el mes calendario tenga 28, 29, 30 o 31 días.
+    // Una tasa efectiva por período se aplica completa en cada vencimiento.
+    // La tasa efectiva anual sí se prorratea según los días reales transcurridos.
+    const rate = Number(contract.rate);
+    if (contract.rateUnit === "period_effective") return rate;
+    if (contract.rateUnit === "monthly_effective" && contract.frequency === "monthly") return rate;
+
     return Math.pow(1 + annualRate, days / 365) - 1;
   }
 
@@ -156,9 +177,17 @@ globalThis.CreditEngine = (() => {
   function singleDueSchedule(contract) {
     const days = daysBetween(contract.startDate, contract.firstDueDate);
     const annualRate = annualEffectiveRate(contract);
-    const interestFactor = contract.singleInterestMode === "compound"
-      ? periodRate(contract, days, annualRate)
-      : annualRate * days / 365;
+    let interestFactor;
+    if (contract.rateUnit === "monthly_effective") {
+      const monthlyPeriods = calendarMonthFraction(contract.startDate, contract.firstDueDate);
+      interestFactor = contract.singleInterestMode === "compound"
+        ? Math.pow(1 + Number(contract.rate), monthlyPeriods) - 1
+        : Number(contract.rate) * monthlyPeriods;
+    } else {
+      interestFactor = contract.singleInterestMode === "compound"
+        ? periodRate(contract, days, annualRate)
+        : annualRate * days / 365;
+    }
     const interestDue = Math.round(contract.principal * interestFactor);
     const feesDue = Number(contract.feePerInstallment || 0);
     return [{

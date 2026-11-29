@@ -35,11 +35,14 @@ function calc() {
         cuM = fixedPayments.filter(x => x.date.startsWith(mkey) && (x.type === "cuota" || x.parts)).reduce((s, x) => s + Finance.parts(x).capital, 0);
       const dueDate = monthlyDebtDueDate(d, mkey);
       const beforeFirstDue = !!(d.firstDueDate && /^\d{4}-\d{2}-\d{2}$/.test(d.firstDueDate) && mkey < d.firstDueDate.slice(0, 7));
-      const intDue = act && !beforeFirstDue ? Math.max(0, (d.monthlyInterest || 0) - intM) : 0,
-        cuDue =
-          act && !beforeFirstDue && d.installmentAmount
-            ? Math.max(0, Math.min(d.installmentAmount, bal) - cuM)
-            : 0;
+      // Una deuda con fecha de primer pago no genera intereses exigibles en meses anteriores.
+      // Los registros antiguos sin fecha conservan su comportamiento para no alterar saldos existentes.
+      const interestStarted = !d.firstPaymentDate || mkey >= d.firstPaymentDate.slice(0, 7);
+      const intDue = act && !beforeFirstDue && interestStarted ? Math.max(0, (d.monthlyInterest || 0) - intM) : 0;
+      const cuDue =
+        act && !beforeFirstDue && d.installmentAmount
+          ? Math.max(0, Math.min(d.installmentAmount, bal) - cuM)
+          : 0;
       const done = d.totalInstallments
         ? (bal === 0
             ? d.totalInstallments
@@ -65,4 +68,4 @@ function calc() {
       };
     });
   return ds;
-}
+} 

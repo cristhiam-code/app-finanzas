@@ -151,6 +151,40 @@ async function supaDb() {
     if (error) throwSupabaseError(error, "No se pudo crear el crédito.");
     return data;
   }
+  async function listAgreementSimulations() {
+    const user = await sessionUser();
+    const { data, error } = await client.from("credit_agreement_simulations")
+      .select("id,title,status,terms,schedule,created_at,updated_at")
+      .eq("owner_id", user.id).order("updated_at", { ascending: false });
+    if (error) throwSupabaseError(error, "No se pudieron cargar las simulaciones.");
+    return (data || []).map(row => ({
+      id: row.id, title: row.title, status: row.status, terms: row.terms,
+      schedule: row.schedule, createdAt: row.created_at, updatedAt: row.updated_at
+    }));
+  }
+  async function createAgreementSimulation(record) {
+    const user = await sessionUser();
+    const { data, error } = await client.from("credit_agreement_simulations")
+      .insert({ owner_id: user.id, title: record.title, status: record.status,
+        terms: record.terms, schedule: record.schedule })
+      .select("id").single();
+    if (error) throwSupabaseError(error, "No se pudo guardar la simulación.");
+    return data.id;
+  }
+  async function updateAgreementSimulation(id, record) {
+    const user = await sessionUser();
+    const { error } = await client.from("credit_agreement_simulations")
+      .update({ title: record.title, status: record.status, terms: record.terms,
+        schedule: record.schedule, updated_at: new Date().toISOString() })
+      .eq("id", id).eq("owner_id", user.id);
+    if (error) throwSupabaseError(error, "No se pudo actualizar la simulación.");
+  }
+  async function deleteAgreementSimulation(id) {
+    const user = await sessionUser();
+    const { error } = await client.from("credit_agreement_simulations")
+      .delete().eq("id", id).eq("owner_id", user.id);
+    if (error) throwSupabaseError(error, "No se pudo eliminar la simulación.");
+  }
   async function recordCreditPayment(payload) {
     await sessionUser();
     const { data, error } = await client.rpc("record_credit_payment", {
@@ -422,6 +456,12 @@ async function supaDb() {
       recordPayment: recordCreditPayment,
       reversePayment: reverseCreditPayment,
       deleteContract: deleteCreditContract,
+    },
+    agreements: {
+      list: listAgreementSimulations,
+      create: createAgreementSimulation,
+      update: updateAgreementSimulation,
+      delete: deleteAgreementSimulation,
     },
     async export() { return exportSnapshot(); },
     async import(text) {

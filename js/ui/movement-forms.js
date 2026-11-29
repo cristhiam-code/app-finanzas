@@ -8,14 +8,12 @@ function incomeForm(existing) {
     { k: "date", l: "Fecha", t: "date", v: existing?.date || entryDate() },
     { k: "s", l: "¿De dónde viene el dinero?", t: "text", v: existing?.source, help: "Por ejemplo: salario, venta o préstamo del banco." },
     { k: "kind", l: "Tipo de ingreso", opts: [["own", "Ingreso propio"], ["loan", "Préstamo recibido"]], v: existing?.kind || "own" },
-    { k: "g", l: "Dinero recibido (COP)", v: existing?.gross },
-    { k: "c", l: "Costo de generar este ingreso (COP, opcional)", v: existing?.cost || "", help: "Se cuenta una sola vez como gasto en la misma fecha. No lo registres de nuevo." },
+{ k: "g", l: "Ingreso neto recibido (COP)", v: existing?.gross, help: "Registra aquí lo que realmente ganaste, después de los costos del producto o servicio. No vuelvas a registrar esos costos." },
   ], async v => {
     checkOpen(v.date);
     if (existing) checkOpen(existing.date);
     if (!v.s.trim() || !num(v.g)) throw Error("Escribe la fuente y un valor mayor que cero.");
-    if (v.kind === "loan" && num(v.c)) throw Error("Registra los cargos del préstamo como un gasto separado.");
-    const value = { date: v.date, source: v.s.trim(), gross: num(v.g), cost: num(v.c), kind: v.kind };
+    const value = { date: v.date, source: v.s.trim(), gross: num(v.g), kind: v.kind };
     if (existing) await S.db.doc("incomes/" + existing.id).set(value);
     else await S.db.doc("incomes/" + recordId).set(value);
   });
@@ -102,8 +100,9 @@ function expenseForm(existing = null, selectedDebt = false) {
     try { total = num($("field-a").value); capital = total - num($("field-interest").value) - num($("field-fees").value); }
     catch (error) { $("form-preview").hidden = false; $("form-preview").textContent = error.message; return; }
     $("form-preview").hidden = !debtMode;
+    const financialExpense = num($("field-interest").value) + num($("field-fees").value);
     $("form-preview").textContent = debtMode
-      ? `${$("field-paymentKind").value === "extra_principal" ? "Abono extraordinario" : "Cuota pactada"} de ${cop(total)}. Tu deuda bajará ${cop(Math.max(0, capital))}. Capital = total − intereses − cargos.${capital < 0 ? " Revisa: los intereses y cargos superan el total." : ""}`
+      ? `Saldrá de tu dinero: ${cop(total)}. Gasto financiero: ${cop(financialExpense)}. Tu deuda bajará: ${cop(Math.max(0, capital))} de capital.${capital < 0 ? " Revisa: los intereses y cargos superan el total." : ""}`
       : "";
   }
   $("f").oninput = preview;
