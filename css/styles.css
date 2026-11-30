@@ -3083,16 +3083,3 @@ body.modal-open {
   #app .recent-movements-chevron, #app .recent-movements-content { transition:none; animation:none; }
 }
 
-
-/* Situación patrimonial y servicio de deuda */
-.patrimony-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
-.patrimony-grid>div{min-width:0;padding:14px;border:1px solid var(--line,#dbe4ef);border-radius:14px;background:var(--surface-soft,rgba(120,150,190,.06))}
-.patrimony-grid small{display:block;color:var(--muted,#64748b);font-size:.78rem}
-.patrimony-grid strong{display:block;margin-top:6px;font-size:1.15rem;overflow-wrap:anywhere}
-.asset-list{display:grid;gap:8px;margin-top:14px}
-.asset-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid var(--line,#dbe4ef);border-radius:12px}
-.asset-row-main{min-width:0;display:grid;gap:3px}
-.asset-row-main small{color:var(--muted,#64748b)}
-.asset-row-actions{display:flex;gap:6px;flex-shrink:0}
-.asset-row-actions button{font-size:.78rem}
-@media(max-width:600px){.patrimony-grid{grid-template-columns:1fr 1fr}.patrimony-grid>div:last-child{grid-column:1/-1}.asset-row{align-items:flex-start}.asset-row-actions{flex-direction:column}}
