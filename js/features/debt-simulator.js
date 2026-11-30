@@ -62,5 +62,5 @@ function simHTML(ds) {
   });
   const base = simulate(ds, B);
   if (base.order?.length) h += `<p class="mu">Orden estimado de pago: ${esc(base.order.join(", "))}</p>`;
-  return h + '<p class="mu">Estimación orientativa: usa el interés mensual fijo registrado para cada deuda y supone que pagas primero los intereses y el capital pactado; el excedente se abona a la deuda con mayor interés relativo al saldo. No reemplaza las condiciones de tu acreedor.</p></div>';
+  return h + '<p class="mu">Estimación orientativa: usa el interés mensual fijo registrado para cada deuda y supone que pagas primero los intereses y el capital pactado; el excedente se abona a la deuda con mayor interés relativo al saldo. No calcula intereses de mora por atraso ni cambios de tasa. No reemplaza las condiciones de tu acreedor.</p></div>';
 }
