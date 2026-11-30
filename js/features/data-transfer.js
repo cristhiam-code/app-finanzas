@@ -24,7 +24,7 @@ A.rs = () => {
         throw Error("Para restaurar una copia necesitas conexión a internet.");
       }
       if (!confirm(
-        "Restaurar reemplaza los datos incluidos en el archivo. Las copias nuevas incluyen créditos; una copia antigua sin esa sección conserva los créditos nuevos actuales. Primero se comprobará la sincronización y se descargará un respaldo previo. ¿Continuar?"
+        "Restaurar reemplaza los datos incluidos en el archivo. Las copias nuevas incluyen créditos; una copia antigua sin esa sección conserva los créditos actuales, pero se rechazará si falta una deuda tradicional vinculada necesaria para conservar la integridad. Primero se comprobará la sincronización y se descargará un respaldo previo. ¿Continuar?"
       )) return;
 
       const pendingBeforeRefresh = await S.db.pendingCount();

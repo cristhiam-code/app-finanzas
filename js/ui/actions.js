@@ -19,7 +19,7 @@ const A = {
         { k: "name", l: "¿A quién le debes?", t: "text" },
         { k: "ia", l: "Capital pendiente al comenzar (COP)", help: "No genera un gasto. Las salidas se registran cuando pagas." },
         { k: "mi", l: "Interés mensual (COP)" },
-        { k: "fp", l: "Fecha del primer pago de intereses", t: "date", help: "Desde este mes se contará el interés mensual. Ejemplo: 10/12/2026." },
+        { k: "fp", l: "Fecha del primer vencimiento", t: "date", help: "Se usa como primer vencimiento y, si registras intereses, como inicio de su cálculo. Ejemplo: 10/12/2026." },
         { k: "ca", l: "Capital a pagar cada mes (COP, opcional)", help: "Sin intereses. Los intereses mensuales se indican por separado." },
         { k: "tc", l: "N.º de cuotas (opcional)" },
       ],
@@ -28,11 +28,12 @@ const A = {
           throw Error("Nombre y deuda inicial son obligatorios");
         const installmentAmount = num(v.ca);
         const totalInstallments = num(v.tc);
-        const dueDay = v.fp ? Number(v.fp.slice(8, 10)) : null;
-        if (num(v.mi) > 0 && !/^\d{4}-\d{2}-\d{2}$/.test(v.fp || ""))
-          throw Error("Indica la fecha del primer pago de intereses.");
-        if (v.fp && !/^\d{4}-\d{2}-\d{2}$/.test(v.fp))
-          throw Error("La fecha del primer pago no es válida.");
+        const firstDueDate = v.fp || null;
+        const dueDay = firstDueDate ? Number(firstDueDate.slice(8, 10)) : null;
+        if (num(v.mi) > 0 && !validISODate(firstDueDate))
+          throw Error("Indica una fecha válida para el primer vencimiento y el inicio de intereses.");
+        if (firstDueDate && !validISODate(firstDueDate))
+          throw Error("La fecha del primer vencimiento no es válida.");
         if (totalInstallments && !installmentAmount)
           throw Error("Indica el capital mensual si vas a registrar el número de cuotas.");
         const mx = S.debts.reduce((m, d) => Math.max(m, d.priority || 0), 0);
@@ -61,7 +62,7 @@ const A = {
         help: hasPayments ? "El capital inicial está protegido porque esta deuda ya tiene pagos registrados." : "" },
       ...(!hasPayments ? [{ k: "ia", l: "Capital inicial registrado (COP)", v: d.initialAmount }] : []),
       { k: "mi", l: "Interés mensual (COP)", v: d.monthlyInterest || "" },
-      { k: "fp", l: "Fecha del primer pago de intereses", t: "date", v: d.firstPaymentDate || "", help: "El interés mensual empieza a contar desde el mes indicado." },
+      { k: "fp", l: "Fecha del primer vencimiento", t: "date", v: d.firstDueDate || d.firstPaymentDate || "", help: "Se usa como primer vencimiento y, si registras intereses, como inicio de su cálculo." },
       { k: "ca", l: "Capital a pagar cada mes (sin intereses)", v: d.installmentAmount || "" },
       { k: "tc", l: "N.º de cuotas (opcional)", v: d.totalInstallments || "" },
     ];
@@ -71,12 +72,13 @@ const A = {
       const monthlyInterest = num(v.mi);
       const installmentAmount = num(v.ca);
       const totalInstallments = num(v.tc);
+      const firstDueDate = v.fp || null;
       // El día de vencimiento se obtiene de la fecha inicial; no se pide dos veces.
-      const dueDay = v.fp ? Number(v.fp.slice(8, 10)) : (d.dueDay || null);
-      if (monthlyInterest > 0 && !/^\d{4}-\d{2}-\d{2}$/.test(v.fp || ""))
-        throw Error("Indica la fecha del primer pago de intereses.");
-      if (v.fp && !/^\d{4}-\d{2}-\d{2}$/.test(v.fp))
-        throw Error("La fecha del primer pago no es válida.");
+      const dueDay = firstDueDate ? Number(firstDueDate.slice(8, 10)) : (d.dueDay || null);
+      if (monthlyInterest > 0 && !validISODate(firstDueDate))
+        throw Error("Indica una fecha válida para el primer vencimiento y el inicio de intereses.");
+      if (firstDueDate && !validISODate(firstDueDate))
+        throw Error("La fecha del primer vencimiento no es válida.");
       if (!name || !initialAmount) throw Error("El nombre y el capital inicial deben ser válidos.");
       if (totalInstallments && !installmentAmount)
         throw Error("Indica el capital mensual si vas a registrar el número de cuotas.");
@@ -85,7 +87,7 @@ const A = {
         firstPaymentDate: v.fp || null,
         installmentAmount: installmentAmount || null,
         totalInstallments: totalInstallments || null,
-        firstDueDate: firstDueDate || null,
+        firstDueDate,
         dueDay: firstDueDate ? null : dueDay || null,
       };
       if (!hasPayments) update.initialAmount = initialAmount;
@@ -106,6 +108,7 @@ const A = {
               (saved.firstPaymentDate ?? null) === update.firstPaymentDate &&
               (saved.installmentAmount ?? null) === update.installmentAmount &&
               (saved.totalInstallments ?? null) === update.totalInstallments &&
+              (saved.firstDueDate ?? null) === update.firstDueDate &&
               (saved.dueDay ?? null) === update.dueDay &&
               (hasPayments || saved.initialAmount === update.initialAmount);
             if (confirmed) return;
