@@ -76,6 +76,16 @@ function render() {
     </section>
     ${!month.rows.length ? `<section class="welcome-card"><div><h2>Empieza con un movimiento</h2><p>Registra lo que recibes y lo que pagas. Si pagas una deuda, elige esa opción dentro de Gasto.</p></div><button class="p" data-a="addInc">Registrar ingreso</button><button data-a="addExp">Registrar gasto</button></section>` : ''}
     <section class="commitment-strip" aria-label="Resumen de deudas"><div><span>Deuda total actual</span><strong>${debtCardValuesVisible ? cop(balance) : "••••••••"}</strong></div><div><span>Pagos pendientes del mes actual</span><strong>${debtCardValuesVisible ? cop(pending) : "••••••"}</strong></div><button class="debt-visibility-toggle" type="button" data-a="toggleDebtCardValues" aria-label="${debtCardValuesVisible ? "Ocultar" : "Mostrar"} importes de deudas" title="${debtCardValuesVisible ? "Ocultar importes" : "Mostrar importes"}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${debtCardValuesVisible ? '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>' : '<path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1.2 0 2.3-.2 3.3-.6"/>'}</svg></button></section>
+    <section class="panel-card debt-service-card" aria-label="Servicio de deuda del mes">
+      <div class="panel-heading"><div><span class="eyebrow">SERVICIO DE DEUDA</span><h2>Lo que estás destinando a tus deudas</h2><p>Pagos reales registrados en ${esc(mLabel(key))}; el capital no se cuenta como gasto.</p></div></div>
+      <div class="patrimony-grid">
+        <div><small>Pagado este mes</small><strong>${cop(month.debtPaid || 0)}</strong></div>
+        <div><small>Pendiente este mes</small><strong>${cop(pending)}</strong></div>
+        <div><small>De tus ingresos propios</small><strong>${month.ownIncome > 0 ? ((month.debtPaid || 0) / month.ownIncome * 100).toFixed(1).replace(".", ",") + "%" : "—"}</strong></div>
+      </div>
+      <p class="field-help">${month.ownIncome > 0 ? "Porcentaje calculado sobre tus ingresos propios del mes." : "Registra ingresos propios para calcular qué porcentaje representan tus pagos."}</p>
+    </section>
+    ${globalThis.AssetsModule ? AssetsModule.html(balance) : ""}
     ${dueHTML(debts)}
     <section class="panel-card recent-movements-panel"><button type="button" class="recent-movements-toggle" data-a="toggleRecentMovements" aria-expanded="${S.recentMovementsExpanded ? "true" : "false"}" aria-controls="recent-movements-content"><span class="recent-movements-heading"><strong>Últimos movimientos</strong><small>${month.rows.length} movimientos este mes</small></span><span class="recent-movements-chevron ${S.recentMovementsExpanded ? "is-open" : ""}" aria-hidden="true">›</span></button><div id="recent-movements-content" class="recent-movements-content" ${S.recentMovementsExpanded ? "" : "hidden"}>${transactionsHTML(month.rows.slice(0, 6))}${month.rows.length > 6 ? '<button type="button" class="s recent-movements-all" data-a="tab" data-i="movements">Ver todos los movimientos</button>' : ""}</div></section>
     <section class="dashboard-grid dashboard-charts">${expenseTrendHTML(movements)}${expenseCategoriesHTML(month.expenses, Finance.sum(month.expenses))}</section>
