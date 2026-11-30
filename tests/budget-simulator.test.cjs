@@ -18,3 +18,7 @@ test("budget counts total outgoing debt payments and excludes credit receivables
   assert.match(views, /c === 'Pagos de deudas'\s*\? month\.debtPaid/);
   assert.match(views, /category !== 'Intereses y cargos de créditos'/);
 });
+
+test("simulator clearly discloses that it does not estimate late interest or rate changes", () => {
+  assert.match(simulator, /No calcula intereses de mora por atraso ni cambios de tasa/);
+});
