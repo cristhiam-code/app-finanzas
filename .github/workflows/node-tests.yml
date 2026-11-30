@@ -4,11 +4,13 @@ on:
     branches:
       - feat/nucleo-liquid-glass-preview
       - integration/phase-a-controlled
+      - feat/patrimonio-servicio-deuda
   pull_request:
     branches:
       - feat/nucleo-liquid-glass-preview
       - integration/phase-a-controlled
       - fix/phase-a-financial-integrity
+      - main
 jobs:
   node-tests:
     runs-on: ubuntu-latest

@@ -6,12 +6,14 @@ on:
       - fix/phase-a-financial-integrity
       - fix/credit-engine-monthly-rate
       - integration/phase-a-controlled
+      - main
   push:
     branches:
       - fix/phase-a-financial-integrity
       - fix/credit-engine-monthly-rate
       - feat/independent-agreement-simulator
       - integration/phase-a-controlled
+      - feat/patrimonio-servicio-deuda
 
 jobs:
   node-tests:
