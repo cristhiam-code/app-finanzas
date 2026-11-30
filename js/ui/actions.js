@@ -3,6 +3,10 @@ function checkOpen(date) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date || "")) throw Error("Selecciona una fecha válida.");
   if ((S.closed || {})[date.slice(0, 7)]) throw Error("Ese mes está cerrado. Reábrelo antes de hacer cambios.");
 }
+function nextMonthKey() {
+  const [year, month] = mk().split("-").map(Number);
+  return month === 12 ? (year + 1) + "-01" : year + "-" + String(month + 1).padStart(2, "0");
+}
 function validISODate(value) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value || "")) return false;
   const [year, month, day] = value.split("-").map(Number);
@@ -241,7 +245,7 @@ A.mprev = () => {
 A.mnext = () => {
   const [y, m] = (S.viewM || mk()).split("-").map(Number);
   const n = m === 12 ? y + 1 + "-01" : y + "-" + String(m + 1).padStart(2, "0");
-  if (n > mk()) return;
+  if (n > nextMonthKey()) return;
   S.viewM = n;
   render();
 };
