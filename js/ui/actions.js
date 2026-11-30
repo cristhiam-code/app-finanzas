@@ -1,7 +1,6 @@
 // ACCIONES: formularios y botones (agregar, editar, borrar, copia de seguridad)
 function checkOpen(date) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date || "")) throw Error("Selecciona una fecha válida.");
-  if ((S.closed || {})[date.slice(0, 7)]) throw Error("Ese mes está cerrado. Reábrelo antes de hacer cambios.");
 }
 function nextMonthKey() {
   const [year, month] = mk().split("-").map(Number);
@@ -248,31 +247,6 @@ A.mnext = () => {
   if (n > nextMonthKey()) return;
   S.viewM = n;
   render();
-};
-A.close = async () => {
-  const k = S.viewM || mk();
-  if (k >= mk())
-    return alert("Solo se cierran meses pasados. Cuando termine el mes actual, podrás cerrarlo.");
-  if ((S.closed || {})[k]) return;
-  if (
-    !confirm(
-      `¿Cerrar ${mLabel(k)}?\n\nQuedará bloqueado: no podrás agregar, editar ni borrar ingresos, gastos o pagos de ese mes. Los movimientos se conservan.`,
-    )
-  )
-    return;
-  const ex = Finance.month(S, k).rows;
-  await S.db.doc("settings/closed").update({
-    [k]: { at: today(), gastos: Finance.month(S, k).outgoing, n: ex.length },
-  });
-  alert("Mes cerrado ✅");
-};
-A.open = async () => {
-  const k = S.viewM || mk();
-  if (!confirm(`¿Reabrir ${mLabel(k)}? Podrás modificar los movimientos de ese mes otra vez.`))
-    return;
-  const c = { ...(S.closed || {}) };
-  delete c[k];
-  await S.db.doc("settings/closed").set(c);
 };
 A.budget = () =>
   form(
