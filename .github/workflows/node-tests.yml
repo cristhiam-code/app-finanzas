@@ -9,6 +9,10 @@ on:
       - feat/nucleo-liquid-glass-preview
       - integration/phase-a-controlled
       - fix/phase-a-financial-integrity
+      - main
+  push:
+    branches:
+      - feat/patrimonio-servicio-deuda
 jobs:
   node-tests:
     runs-on: ubuntu-latest
