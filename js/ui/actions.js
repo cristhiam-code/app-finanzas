@@ -3,6 +3,12 @@ function checkOpen(date) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date || "")) throw Error("Selecciona una fecha válida.");
   if ((S.closed || {})[date.slice(0, 7)]) throw Error("Ese mes está cerrado. Reábrelo antes de hacer cambios.");
 }
+function validISODate(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value || "")) return false;
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
 const A = {
   toggleRecentMovements: () => { S.recentMovementsExpanded = !S.recentMovementsExpanded; render(); },
   addDebt: () => {
@@ -13,7 +19,7 @@ const A = {
         { k: "name", l: "¿A quién le debes?", t: "text" },
         { k: "ia", l: "Capital pendiente al comenzar (COP)", help: "No genera un gasto. Las salidas se registran cuando pagas." },
         { k: "mi", l: "Interés mensual (COP)" },
-        { k: "fp", l: "Fecha del primer pago de intereses", t: "date", help: "Desde este mes se contará el interés mensual. Ejemplo: 10/12/2026." },
+        { k: "fp", l: "Fecha del primer vencimiento", t: "date", help: "Se usa como primer vencimiento y, si registras intereses, como inicio de su cálculo. Ejemplo: 10/12/2026." },
         { k: "ca", l: "Capital a pagar cada mes (COP, opcional)", help: "Sin intereses. Los intereses mensuales se indican por separado." },
         { k: "tc", l: "N.º de cuotas (opcional)" },
       ],
@@ -22,11 +28,12 @@ const A = {
           throw Error("Nombre y deuda inicial son obligatorios");
         const installmentAmount = num(v.ca);
         const totalInstallments = num(v.tc);
-        const dueDay = v.fp ? Number(v.fp.slice(8, 10)) : null;
-        if (num(v.mi) > 0 && !/^\d{4}-\d{2}-\d{2}$/.test(v.fp || ""))
-          throw Error("Indica la fecha del primer pago de intereses.");
-        if (v.fp && !/^\d{4}-\d{2}-\d{2}$/.test(v.fp))
-          throw Error("La fecha del primer pago no es válida.");
+        const firstDueDate = v.fp || null;
+        const dueDay = firstDueDate ? Number(firstDueDate.slice(8, 10)) : null;
+        if (num(v.mi) > 0 && !validISODate(firstDueDate))
+          throw Error("Indica una fecha válida para el primer vencimiento y el inicio de intereses.");
+        if (firstDueDate && !validISODate(firstDueDate))
+          throw Error("La fecha del primer vencimiento no es válida.");
         if (totalInstallments && !installmentAmount)
           throw Error("Indica el capital mensual si vas a registrar el número de cuotas.");
         const mx = S.debts.reduce((m, d) => Math.max(m, d.priority || 0), 0);
@@ -39,7 +46,8 @@ const A = {
             firstPaymentDate: v.fp || null,
             installmentAmount: installmentAmount || null,
             totalInstallments: totalInstallments || null,
-            dueDay: dueDay || null,
+            firstDueDate: firstDueDate || null,
+            dueDay: firstDueDate ? null : dueDay || null,
             priority: mx + 1,
           });
       },
@@ -54,7 +62,7 @@ const A = {
         help: hasPayments ? "El capital inicial está protegido porque esta deuda ya tiene pagos registrados." : "" },
       ...(!hasPayments ? [{ k: "ia", l: "Capital inicial registrado (COP)", v: d.initialAmount }] : []),
       { k: "mi", l: "Interés mensual (COP)", v: d.monthlyInterest || "" },
-      { k: "fp", l: "Fecha del primer pago de intereses", t: "date", v: d.firstPaymentDate || "", help: "El interés mensual empieza a contar desde el mes indicado." },
+      { k: "fp", l: "Fecha del primer vencimiento", t: "date", v: d.firstDueDate || d.firstPaymentDate || "", help: "Se usa como primer vencimiento y, si registras intereses, como inicio de su cálculo." },
       { k: "ca", l: "Capital a pagar cada mes (sin intereses)", v: d.installmentAmount || "" },
       { k: "tc", l: "N.º de cuotas (opcional)", v: d.totalInstallments || "" },
     ];
@@ -64,12 +72,13 @@ const A = {
       const monthlyInterest = num(v.mi);
       const installmentAmount = num(v.ca);
       const totalInstallments = num(v.tc);
+      const firstDueDate = v.fp || null;
       // El día de vencimiento se obtiene de la fecha inicial; no se pide dos veces.
-      const dueDay = v.fp ? Number(v.fp.slice(8, 10)) : (d.dueDay || null);
-      if (monthlyInterest > 0 && !/^\d{4}-\d{2}-\d{2}$/.test(v.fp || ""))
-        throw Error("Indica la fecha del primer pago de intereses.");
-      if (v.fp && !/^\d{4}-\d{2}-\d{2}$/.test(v.fp))
-        throw Error("La fecha del primer pago no es válida.");
+      const dueDay = firstDueDate ? Number(firstDueDate.slice(8, 10)) : (d.dueDay || null);
+      if (monthlyInterest > 0 && !validISODate(firstDueDate))
+        throw Error("Indica una fecha válida para el primer vencimiento y el inicio de intereses.");
+      if (firstDueDate && !validISODate(firstDueDate))
+        throw Error("La fecha del primer vencimiento no es válida.");
       if (!name || !initialAmount) throw Error("El nombre y el capital inicial deben ser válidos.");
       if (totalInstallments && !installmentAmount)
         throw Error("Indica el capital mensual si vas a registrar el número de cuotas.");
@@ -78,7 +87,8 @@ const A = {
         firstPaymentDate: v.fp || null,
         installmentAmount: installmentAmount || null,
         totalInstallments: totalInstallments || null,
-        dueDay: dueDay || null,
+        firstDueDate,
+        dueDay: firstDueDate ? null : dueDay || null,
       };
       if (!hasPayments) update.initialAmount = initialAmount;
       try {
@@ -98,6 +108,7 @@ const A = {
               (saved.firstPaymentDate ?? null) === update.firstPaymentDate &&
               (saved.installmentAmount ?? null) === update.installmentAmount &&
               (saved.totalInstallments ?? null) === update.totalInstallments &&
+              (saved.firstDueDate ?? null) === update.firstDueDate &&
               (saved.dueDay ?? null) === update.dueDay &&
               (hasPayments || saved.initialAmount === update.initialAmount);
             if (confirmed) return;
@@ -158,6 +169,46 @@ async function mv(i, dir) {
   await S.db.doc("debts/" + a.id).update({ priority: pb });
   await S.db.doc("debts/" + b.id).update({ priority: pa });
 }
+A.creditReversePayment = async id => {
+  const payment = S.creditTransactions?.find(row => row.id === id);
+  if (!payment || payment.transactionType !== "payment") throw Error("No encontramos ese pago de crédito.");
+  if (payment.isVoided) throw Error("Este pago ya fue anulado.");
+  checkOpen(payment.date);
+  return form("Anular pago del crédito", [{
+    k: "reason", l: "Motivo de la anulación", t: "text",
+    help: "Pago de " + (S.creditContracts.find(row => row.id === payment.creditId)?.name || "crédito") + " del " + shortDate(payment.date) + " por " + cop(payment.amount) + ". Si existen pagos posteriores, primero debes anularlos en orden cronológico inverso. Esta acción restaura las asignaciones, el capital y el cronograma."
+  }], async values => {
+    const reason = String(values.reason || "").trim();
+    if (reason.length < 5) throw Error("Escribe un motivo de al menos 5 caracteres.");
+    await S.db.credits.reversePayment({ transactionId: id, reason, idempotencyKey: crypto.randomUUID() });
+    await CreditModule.load();
+    render();
+  }, "Pago anulado; saldo y cronograma actualizados", "Confirmar anulación");
+};
+function openCreditDeleteForm(creditId, transactionDate = null) {
+  const credit = S.creditContracts?.find(row => row.id === creditId);
+  if (!credit) throw Error("No encontramos ese crédito.");
+  if (S.creditTransactions.some(row => row.creditId === creditId && row.transactionType === "payment"))
+    throw Error("Este crédito ya tiene pagos registrados; no se puede eliminar el contrato completo.");
+  checkOpen(transactionDate || credit.startDate);
+  return form("Eliminar crédito sin pagos", [{
+    k: "reason", l: "Motivo de la eliminación", t: "text",
+    help: "Se eliminarán el contrato, su cronograma y " + (credit.originatedCash ? "el desembolso inicial" : "el saldo de apertura") + "; quedará un registro de auditoría. Crédito: " + credit.name + "."
+  }], async values => {
+    const reason = String(values.reason || "").trim();
+    if (reason.length < 5) throw Error("Escribe un motivo de al menos 5 caracteres.");
+    await S.db.credits.deleteContract({ creditId, reason, idempotencyKey: crypto.randomUUID() });
+    await CreditModule.load();
+    render();
+  }, "Crédito eliminado y operación archivada en auditoría", "Confirmar eliminación");
+}
+A.creditDeleteDraft = id => openCreditDeleteForm(id);
+A.creditEdit = id => CreditModule.openEdit(id);
+A.creditDeleteContract = transactionId => {
+  const transaction = S.creditTransactions?.find(row => row.id === transactionId);
+  if (!transaction || transaction.transactionType !== "disbursement") throw Error("No encontramos el desembolso inicial de ese crédito.");
+  return openCreditDeleteForm(transaction.creditId, transaction.date);
+};
 A.addExp = () => expenseForm();
 A.editExp = id => expenseForm(S.expenses.find(e => e.id === id));
 A.delExp = async id => {
@@ -229,21 +280,28 @@ A.budget = () =>
       await S.db.doc("settings/budget").set(o);
     },
   );
-A.sim = () =>
-  form(
-    "Simulador",
-    [
-      {
-        k: "b",
-        l: "¿Cuánto puedes pagar al mes en total a tus deudas?",
-        v: S.simB || "",
-      },
-    ],
+A.sim = () => {
+  const currentBudget = Object.prototype.hasOwnProperty.call(S.budget || {}, "Pagos de deudas")
+    ? S.budget["Pagos de deudas"]
+    : S.simB || "";
+  return form(
+    "Presupuesto para pagos de deudas",
+    [{
+      k: "b",
+      l: "¿Cuánto puedes destinar cada mes al pago de todas tus deudas?",
+      v: currentBudget,
+      help: "Este valor se guarda en tu presupuesto mensual, en la categoría Pagos de deudas, y alimenta el simulador."
+    }],
     async (v) => {
-      S.simB = num(v.b);
+      const amount = num(v.b);
+      const nextBudget = { ...(S.budget || {}), "Pagos de deudas": amount };
+      await S.db.doc("settings/budget").set(nextBudget);
+      S.budget = nextBudget;
+      S.simB = amount;
       render();
     },
   );
+};
 
 A.admin = () => {
   if (!S.isAdmin) return;

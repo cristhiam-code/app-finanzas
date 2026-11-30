@@ -88,11 +88,17 @@ El acceso remoto depende de la sesión autenticada y de las políticas RLS confi
 
 El motor puro `js/core/credit-engine.js` genera cuotas en pesos enteros, calcula las cuatro modalidades y distribuye pagos sin leer o mutar estado global. `js/features/credits.js` presenta créditos por pagar y por cobrar; los nuevos contratos, cuotas, transacciones y asignaciones se almacenan en tablas separadas mediante RPC transaccionales.
 
-La migración `supabase/migrations/20261124160000_credit_module.sql` crea esas tablas con RLS, acceso de lectura por propietario y escrituras únicamente por funciones `SECURITY DEFINER` que verifican `auth.uid()`. Los pagos y sus asignaciones se escriben conjuntamente, con claves de idempotencia. La restauración nueva incluye ambos modelos de datos en una transacción. Los respaldos antiguos que no incluyen la sección `credits` restauran las cinco colecciones tradicionales y conservan los créditos nuevos ya existentes.
+La migración `supabase/migrations/20261124160000_credit_module.sql` crea esas tablas con RLS, acceso de lectura por propietario y escrituras únicamente por funciones `SECURITY DEFINER` que verifican `auth.uid()`. Los pagos y sus asignaciones se escriben conjuntamente, con claves de idempotencia. La restauración nueva incluye ambos modelos de datos en una transacción. Los respaldos antiguos que no incluyen la sección `credits` conservan los créditos actuales, pero solo se restauran si las colecciones tradicionales mantienen cualquier vínculo recíproco entre una deuda histórica y su crédito; la RPC rechaza la restauración completa si el respaldo rompería ese vínculo.
 
 Los créditos requieren conexión; no se agregaron a la cola offline. La funcionalidad tradicional offline de ingresos y gastos permanece separada. No se ejecutan migraciones remotas desde el frontend ni desde esta rama.
 
 `Finance.month` conserva intactas las reglas históricas de movimientos existentes. Para los movimientos nuevos de crédito, el capital solo afecta entradas/salidas y flujo de caja; intereses y cargos afectan el resultado financiero y la clasificación de ingresos/gastos. Cada transacción de crédito se presenta una sola vez en el historial.
+
+El simulador de deudas trabaja sobre copias de los saldos y no persiste cuotas ni movimientos. El simulador de acuerdos guarda propuestas únicamente en `credit_agreement_simulations`; no crea contratos ni afecta los indicadores financieros.
+
+### Intereses y mora
+
+Las cuotas de créditos aplican únicamente las condiciones explícitas guardadas en el contrato y el modo de cálculo seleccionado. Las deudas tradicionales conservan el valor fijo mensual de intereses que registra el usuario. El sistema marca vencimientos, pero no calcula ni registra intereses de mora, cambios de tasa, recargos o capitalización por atraso; el simulador tampoco los estima. No hay una regla funcional aprobada para ello. Antes de incorporar mora se deben definir, como mínimo, la tasa o fórmula, fecha de inicio y período de gracia, base de días, capitalización, redondeo, topes, tratamiento de pagos parciales y si se recalculan períodos pasados. Hasta entonces no se debe inferir ni añadir ningún cargo.
 
 ## Dependencias externas
 

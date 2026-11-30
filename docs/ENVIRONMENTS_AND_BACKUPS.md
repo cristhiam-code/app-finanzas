@@ -87,3 +87,20 @@ No aplicar cambios en producción hasta completar todos estos puntos:
 - Aplicar migraciones primero en TEST y repetir pruebas de registro, login, logout, recuperación, aislamiento y restauración.
 - Revisar RLS, grants (solo CRUD a authenticated), PK compuesta y función RPC.
 - Obtener autorización explícita antes de ejecutar cualquier DDL o migración en producción.
+
+## 7. Reconciliación previa a la integración de créditos
+
+En una revisión de solo lectura del 30/11/2026 se consultó el historial de migraciones y se exportó únicamente el esquema `public` de TEST y producción. No se consultaron ni modificaron filas financieras, y no se ejecutó ninguna migración.
+
+El esquema de TEST contiene `credit_contract_edits`, la RPC `update_credit_contract_without_payments` y funciones de exportación/restauración que incluyen el historial de ediciones. El esquema de producción contiene las tablas de créditos, reversos, eliminaciones y simulaciones, pero todavía no contiene la tabla de auditoría de ediciones ni la RPC; su exportación/restauración tampoco incluye ese historial. Por eso el código de edición de créditos no debe activarse en producción antes de una migración aprobada y verificada.
+
+El historial remoto no coincide con los nombres locales. En TEST el historial remoto registra `20261129170228`, mientras el repositorio contiene `20261129160000_credit_edit_audit_backup_restore.sql`; además, hay varias versiones remotas sin archivo SQL local. En producción, el historial no registra estas versiones locales:
+
+- `20261115000100`, `20261115221325`, `20261115230000`
+- `20261124160000`, `20261125120000`, `20261125130000`, `20261128124822`
+- `20261129014759`, `20261129014802`, `20261129024750`
+- `20261129131717`, `20261129160000`
+
+Que una versión local aparezca pendiente no demuestra que sus cambios estén ausentes: el esquema remoto ya contiene objetos de créditos cuyas versiones de migración no están en el repositorio. Antes de `supabase db push`, `migration repair` o cualquier DDL, se debe cotejar cada versión remota sin archivo con su SQL de origen y mapearla a la migración local equivalente. No renombrar ni marcar versiones como aplicadas para hacer coincidir el historial sin verificar el SQL y el esquema resultante.
+
+La configuración del repositorio identifica `bgkdyrctlzynaqepusej` como TEST, pero la salida de Supabase CLI lo etiquetó como entorno `production` y reportó el destino como `unverified` al listar migraciones. Confirmar en el Dashboard de Supabase el proyecto, la rama y el entorno antes de cualquier operación de escritura; no confiar solo en el nombre del proyecto o en la configuración del frontend.

@@ -275,3 +275,16 @@ test("six monthly installments on a 1,000,000 COP balance reconcile to 350,001 C
   assert.equal(schedule.reduce((sum,row)=>sum+row.interestDue,0),350_001);
   assert.ok(schedule.every(row => row.totalDue === row.principalDue + row.interestDue + row.feesDue));
 });
+
+
+test("automatic installment allocation covers fees and interest before principal", () => {
+  const schedule = [{
+    installmentNo: 1, dueDate: "2026-11-29", openingBalance: 100,
+    principalDue: 100, interestDue: 20, feesDue: 10, totalDue: 130,
+  }];
+  const result = CreditEngine.allocatePayment(schedule, [], 50, "2026-11-29");
+  assert.deepEqual(plain(result.allocations), [{
+    installmentNo: 1, principal: 20, interest: 20, fees: 10,
+  }]);
+  assert.equal(result.unallocated, 0);
+});

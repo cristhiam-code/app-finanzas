@@ -202,6 +202,37 @@ async function supaDb() {
     if (error) throwSupabaseError(error, "No se pudo registrar el pago del crédito.");
     return data;
   }
+  async function reverseCreditPayment(payload) {
+    await sessionUser();
+    const { data, error } = await client.rpc("reverse_credit_payment", {
+      p_transaction_id: payload.transactionId,
+      p_reason: payload.reason,
+      p_idempotency_key: payload.idempotencyKey,
+    });
+    if (error) throwSupabaseError(error, "No se pudo anular el pago del crédito.");
+    return data;
+  }
+  async function updateCreditContract(payload) {
+    await sessionUser();
+    const { data, error } = await client.rpc("update_credit_contract_without_payments", {
+      p_credit_id: payload.credit.id,
+      p_credit: payload.credit,
+      p_schedule: payload.schedule,
+      p_idempotency_key: payload.idempotencyKey,
+    });
+    if (error) throwSupabaseError(error, "No se pudieron actualizar las condiciones del crédito.");
+    return data;
+  }
+  async function deleteCreditContract(payload) {
+    await sessionUser();
+    const { data, error } = await client.rpc("delete_credit_contract", {
+      p_credit_id: payload.creditId,
+      p_reason: payload.reason,
+      p_idempotency_key: payload.idempotencyKey,
+    });
+    if (error) throwSupabaseError(error, "No se pudo eliminar el crédito.");
+    return data;
+  }
   async function exportSnapshot() {
     await refresh();
     const { data, error } = await client.rpc("export_user_snapshot");
@@ -434,6 +465,9 @@ async function supaDb() {
       refresh: readCredits,
       create: createCredit,
       recordPayment: recordCreditPayment,
+      reversePayment: reverseCreditPayment,
+      deleteContract: deleteCreditContract,
+      updateContract: updateCreditContract,
     },
     agreements: {
       list: listAgreementSimulations,

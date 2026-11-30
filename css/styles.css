@@ -2698,6 +2698,7 @@ body.modal-open {
 #app .credit-facts strong { display:block; margin-top:2px; color:var(--tx); font-size:13px; }
 #app .credit-overdue { flex-basis:100%; color:var(--rd); font-weight:650; }
 #app .credit-card-actions { margin:12px 0; }
+#m > form#f.credit-form .credit-extra-hint { margin:8px 0 10px; padding:10px 12px; border-left:3px solid var(--ac); border-radius:8px; background:color-mix(in srgb,var(--ac) 8%,var(--card)); color:var(--tx); font-size:12px; line-height:1.5; }
 #app .credit-schedule { margin-top:10px; padding-top:10px; border-top:1px solid var(--bd); }
 #app .credit-schedule > summary,
 #app .credit-closed > summary { cursor:pointer; color:var(--ac); font-size:13px; font-weight:700; }
