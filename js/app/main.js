@@ -105,7 +105,6 @@ async function init() {
     S.closed = snapshot.exists ? snapshot.data() : {};
     scheduleRender();
   });
-  if (globalThis.AssetsModule) AssetsModule.load();
   if (globalThis.CreditModule) await CreditModule.load({ quiet: true });
 }
 
