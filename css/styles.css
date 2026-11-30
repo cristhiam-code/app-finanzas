@@ -3082,3 +3082,4 @@ body.modal-open {
 @media(prefers-reduced-motion:reduce) {
   #app .recent-movements-chevron, #app .recent-movements-content { transition:none; animation:none; }
 }
+
