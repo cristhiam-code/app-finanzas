@@ -290,7 +290,7 @@ test("automatic installment allocation covers fees and interest before principal
 });
 
 test("latest reversible payment is tracked independently for each credit", () => {
-  const context = {};
+  const context = { A: {} };
   context.globalThis = context;
   vm.runInNewContext(
     fs.readFileSync(path.join(__dirname, "../js/features/credits.js"), "utf8"),
