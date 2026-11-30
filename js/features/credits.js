@@ -31,6 +31,15 @@ globalThis.CreditModule = (() => {
     overdue: "Vencida",
   };
 
+  function latestReversiblePaymentByCredit(transactions) {
+    const latestByCredit = new Map();
+    const activePayments = transactions
+      .filter(row => row.transactionType === "payment" && !row.isVoided)
+      .sort((a, b) => (a.createdAt || "").localeCompare(b.createdAt || "") || a.id.localeCompare(b.id));
+    activePayments.forEach(row => latestByCredit.set(row.creditId, row.id));
+    return latestByCredit;
+  }
+
   function normalizeData(data) {
     const contracts = data.contracts.map(row => ({
       id: row.id,
@@ -95,14 +104,11 @@ globalThis.CreditModule = (() => {
     const extraPrincipalTransactions = new Set(allocations
       .filter(row => row.allocationType === "extra_principal")
       .map(row => row.transactionId));
-    const activePayments = transactions
-      .filter(row => row.transactionType === "payment" && !row.isVoided)
-      .sort((a, b) => (a.createdAt || "").localeCompare(b.createdAt || "") || a.id.localeCompare(b.id));
-    const latestActivePaymentId = activePayments.at(-1)?.id;
+    const latestActivePaymentByCredit = latestReversiblePaymentByCredit(transactions);
     transactions.forEach(row => {
       row.hasExtraPrincipal = extraPrincipalTransactions.has(row.id);
       row.canReverse = row.transactionType === "payment" && !row.isVoided
-        && !row.hasExtraPrincipal && row.id === latestActivePaymentId;
+        && !row.hasExtraPrincipal && row.id === latestActivePaymentByCredit.get(row.creditId);
     });
     S.creditContracts = contracts;
     S.creditInstallments = installments;
@@ -666,7 +672,7 @@ globalThis.CreditModule = (() => {
     return { balance: legacyBalance + creditBalance, pending: legacyPending + creditPending };
   }
 
-  return Object.freeze({ load, normalizeData, openCreate, openEdit, openPayment, html, currentBalance, debtSummary });
+  return Object.freeze({ load, normalizeData, latestReversiblePaymentByCredit, openCreate, openEdit, openPayment, html, currentBalance, debtSummary });
 })();
 
 A.creditSchedule = id => {
