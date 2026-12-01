@@ -3089,3 +3089,6 @@ body.modal-open {
 @media (min-width:721px) {
   #app .credit-kpis .flow-card { align-items:center; }
 }
+
+/* Resultado: línea que explica los intereses y cargos recibidos. */
+.result-card .result-note { margin-top: 6px; font-weight: 600; }

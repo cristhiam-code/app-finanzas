@@ -74,7 +74,7 @@ globalThis.Finance = (() => {
     const creditPayments = sum(creditRows.filter(row => row.transactionType === 'payment' && row.direction === 'expense'));
     return {
       rows, expenses, incomes, incoming, outgoing,
-      result: ownLegacyIncome - legacyExpenseTotal + financeIncome - financeExpense,
+      result: ownIncome + financeIncome - ordinaryExpense - interestAndFees,
       cashFlow: incoming - outgoing,
       ownIncome,
       netIncome: ownIncome,
