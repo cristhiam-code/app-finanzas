@@ -277,6 +277,34 @@ body {
 #m form .help-content h3{margin:22px 0 6px;color:#204b7b;font-size:14px}
 #m form .help-content p{margin:0;color:#647993;font-size:13px;line-height:1.65}
 #m form .form-preview{padding:13px 15px;border:1px solid rgba(67,133,203,.2);border-radius:14px;background:rgba(222,239,255,.62)}
+#m form.profile-panel{width:min(100%,520px);padding:0 18px 14px}
+#m form.profile-panel .profile-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin:0 -18px 0;padding:13px 18px 10px;border-bottom:1px solid rgba(107,139,181,.16)}
+#m form.profile-panel .profile-head h2{margin:0;color:var(--tx);font-size:18px;font-weight:650;letter-spacing:-.02em}
+#m form.profile-panel .profile-head p{margin:2px 0 0;color:var(--mu);font-size:11px}
+#m form.profile-panel .profile-close{display:grid;width:32px;height:32px;flex:0 0 32px;place-items:center;padding:0;border:1px solid var(--bd);border-radius:10px;color:var(--tx);background:var(--bg);font-size:20px;line-height:1}
+#m form.profile-panel .profile-account{display:flex;align-items:center;gap:11px;margin:12px 0 15px}
+#m form.profile-panel .profile-avatar{display:grid;width:36px;height:36px;flex:0 0 36px;place-items:center;border-radius:50%;color:#b9d8ff;background:#0b3157;font-size:12px}
+#m form.profile-panel .profile-account-copy{display:grid;min-width:0;gap:2px}
+#m form.profile-panel .profile-account-copy strong{overflow:hidden;color:var(--tx);font-size:13px;text-overflow:ellipsis;white-space:nowrap}
+#m form.profile-panel .profile-account-copy small{overflow-wrap:anywhere;color:var(--mu);font-size:10px}
+#m form.profile-panel .profile-status{margin-left:auto;padding:4px 8px;border-radius:999px;color:#0b8d38;background:rgba(36,190,75,.12);font-size:9px;white-space:nowrap}
+#m form.profile-panel .profile-section{margin:0;padding:0 0 11px}
+#m form.profile-panel .profile-section h3{margin:0 0 6px;color:var(--tx);font-size:11px;font-weight:650}
+#m form.profile-panel .profile-fields-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#m form.profile-panel .profile-field{min-width:0}
+#m form.profile-panel .profile-field label{display:block;margin:6px 0 3px;color:var(--mu);font-size:10px;font-weight:500}
+#m form.profile-panel .profile-field input{min-height:36px;padding:7px 9px;border:1px solid var(--bd);border-radius:7px;color:var(--tx);background:var(--bg);font-size:12px}
+#m form.profile-panel .profile-field input[readonly]{color:var(--mu);background:color-mix(in srgb,var(--bg) 60%,var(--bd))}
+#m form.profile-panel .profile-field input:focus{border-color:var(--ac);outline:2px solid color-mix(in srgb,var(--ac) 20%,transparent)}
+#m form.profile-panel .profile-field-help{display:block;margin-top:3px;color:var(--mu);font-size:9px;line-height:1.35}
+#m form.profile-panel .profile-display-section{margin:0 -18px;padding:8px 18px 10px;border-top:1px solid rgba(107,139,181,.16)}
+#m form.profile-panel #profile-error{margin:0}
+#m form.profile-panel .profile-actions{display:flex;justify-content:flex-end;gap:7px;margin:0 -18px;padding:9px 18px 0;border-top:1px solid rgba(107,139,181,.16)}
+#m form.profile-panel .profile-actions button{min-height:36px;padding:7px 12px;border:1px solid var(--bd);border-radius:8px;color:var(--tx);background:var(--bg);font-size:11px}
+#m form.profile-panel .profile-actions button.p{border-color:transparent;background:#f2f2f2;color:#292929}
+#m form.profile-panel .profile-close:disabled,#m form.profile-panel .profile-actions button:disabled{opacity:.6}
+:root[data-theme="dark"] #m form.profile-panel .profile-actions button.p{color:#172f50;background:#e8f1ff}
+@media(max-width:420px){#m form.profile-panel{padding-right:14px;padding-left:14px}#m form.profile-panel .profile-head,#m form.profile-panel .profile-display-section,#m form.profile-panel .profile-actions{margin-right:-14px;margin-left:-14px;padding-right:14px;padding-left:14px}}
 :root[data-theme="dark"] #login.auth-card,:root[data-theme="dark"] #m form{border-color:rgba(168,196,234,.18);background:rgba(12,29,51,.95);color:#e8f1ff}
 :root[data-theme="dark"] #m form .form-header h2,:root[data-theme="dark"] #m form .settings-head h2,:root[data-theme="dark"] #m form .category-head h2,:root[data-theme="dark"] #m form .help-head h2,:root[data-theme="dark"] #m form .settings-account strong,:root[data-theme="dark"] #m form .settings-option-copy strong{color:#edf5ff}
 :root[data-theme="dark"] #m form label{color:#c5d5e9}

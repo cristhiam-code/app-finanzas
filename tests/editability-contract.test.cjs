@@ -108,3 +108,58 @@ test("debt forms reject impossible first due dates before writing", async () => 
   }), /fecha del primer vencimiento no es válida/i);
   assert.equal(writes.length, 0);
 });
+
+test("profile metadata defaults preserve old full names and prefer a saved display name", () => {
+  const context = loadActions({});
+  const defaults = context.profileValuesFromMetadata({
+    full_name: "Ana María Pérez",
+    display_name: "Anita",
+    phone: "+57 300 123 4567",
+  }, "");
+  assert.equal(defaults.firstName, "Ana");
+  assert.equal(defaults.lastName, "María Pérez");
+  assert.equal(defaults.displayName, "Anita");
+  assert.equal(defaults.phone, "+57 300 123 4567");
+});
+
+test("profile updates validate fields and preserve unrelated auth metadata", async () => {
+  const context = loadActions({});
+  let updatedMetadata;
+  const saved = await context.saveProfileDetails({
+    auth: { updateUser: async ({ data }) => { updatedMetadata = data; return { error: null }; } },
+  }, { age_confirmed: true, existing_setting: "keep" }, {
+    firstName: "  Ana  ",
+    lastName: "Pérez",
+    phone: "+57 300 123 4567",
+    displayName: "Anita",
+  });
+  assert.equal(saved.fullName, "Ana Pérez");
+  assert.equal(updatedMetadata.first_name, "Ana");
+  assert.equal(updatedMetadata.last_name, "Pérez");
+  assert.equal(updatedMetadata.phone, "+57 300 123 4567");
+  assert.equal(updatedMetadata.full_name, "Ana Pérez");
+  assert.equal(updatedMetadata.display_name, "Anita");
+  assert.equal(updatedMetadata.age_confirmed, true);
+  assert.equal(updatedMetadata.existing_setting, "keep");
+});
+
+test("profile updates reject invalid names and phone numbers before saving", async () => {
+  const context = loadActions({});
+  let updateCalled = false;
+  const client = {
+    auth: { updateUser: async () => { updateCalled = true; return { error: null }; } },
+  };
+  await assert.rejects(context.saveProfileDetails(client, {}, {
+    firstName: "Ana",
+    lastName: "Pérez",
+    phone: "12abc",
+    displayName: "Anita",
+  }), /teléfono debe tener entre 7 y 15 dígitos/i);
+  await assert.rejects(context.saveProfileDetails(client, {}, {
+    firstName: "",
+    lastName: "Pérez",
+    phone: "",
+    displayName: "Anita",
+  }), /nombre es obligatorio/i);
+  assert.equal(updateCalled, false);
+});
