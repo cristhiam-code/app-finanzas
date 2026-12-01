@@ -45,7 +45,7 @@ function render() {
       </div>
       <div class="mobile-period">
         <div class="month-picker"><button data-a="mprev" aria-label="Mes anterior">‹</button><strong>${esc(mLabel(key))}</strong><button data-a="mnext" aria-label="Mes siguiente" ${key >= nextMonthKey() ? 'disabled' : ''}>›</button></div>
-        <div class="period-status">${closed ? '<span>Mes cerrado</span><button class="s" data-a="open">Reabrir</button>' : key < mk() ? '<button class="s" data-a="close">Cerrar mes</button>' : key > mk() ? '<span>Mes futuro · planificación</span>' : '<span class="live-status">Mes en curso</span>'}</div>
+        <div class="period-status">${closed ? '<span>Mes cerrado</span><button class="s" data-a="open">Reabrir</button>' : key < mk() ? '' : key > mk() ? '<span>Mes futuro · planificación</span>' : '<span class="live-status">Mes en curso</span>'}</div>
       </div>
       <div class="header-actions">
         <button class="quick-action quick-income" data-a="addInc"><span aria-hidden="true">＋</span> Ingreso</button>
