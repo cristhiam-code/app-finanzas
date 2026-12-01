@@ -66,17 +66,20 @@ globalThis.Finance = (() => {
     const ownIncome = ownLegacyIncome;
     // En pagos de deudas solo intereses y cargos son gasto; el capital reduce el pasivo.
     const legacyExpenseTotal = sum(expenses.filter(e => e.source !== 'creditTransactions'));
+    const legacyFinanceExpense = sum(expenses.filter(e => e.source === 'payments'));
+    const ordinaryExpense = legacyExpenseTotal - legacyFinanceExpense;
+    const interestAndFees = legacyFinanceExpense + financeExpense;
     // Solo cuenta como deuda pagada el dinero que salió de caja para pagar un crédito por pagar.
     // Los pagos recibidos de créditos por cobrar son recuperaciones, no deuda pagada.
     const creditPayments = sum(creditRows.filter(row => row.transactionType === 'payment' && row.direction === 'expense'));
     return {
       rows, expenses, incomes, incoming, outgoing,
-      result: ownLegacyIncome - legacyExpenseTotal + financeIncome - financeExpense,
+      result: ownIncome + financeIncome - ordinaryExpense - interestAndFees,
       cashFlow: incoming - outgoing,
       ownIncome,
       netIncome: ownIncome,
       debtPaid: sum(legacyRows.filter(e => e.source === 'payments')) + creditPayments,
-      financeIncome, financeExpense,
+      financeIncome, financeExpense, ordinaryExpense, interestAndFees,
     };
   }
   function validatePayment(p) {

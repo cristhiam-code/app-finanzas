@@ -322,21 +322,125 @@ A.out = async () => {
   const { error } = await client.auth.signOut();
   if (error) throw error;
 };
+function normalizeProfileText(value) {
+  return String(value || "").trim().replace(/\s+/g, " ");
+}
+function profileValuesFromMetadata(metadata, profileName) {
+  const fullName = normalizeProfileText(metadata.full_name || metadata.name || "");
+  const nameParts = fullName ? fullName.split(" ") : [];
+  const firstName = normalizeProfileText(metadata.first_name || nameParts.shift() || "");
+  const lastName = normalizeProfileText(metadata.last_name || nameParts.join(" "));
+  return {
+    firstName,
+    lastName,
+    phone: normalizeProfileText(metadata.phone || metadata.phone_number || ""),
+    displayName: normalizeProfileText(metadata.display_name || profileName || fullName || `${firstName} ${lastName}`),
+  };
+}
+function validatedProfileValues(values) {
+  const firstName = normalizeProfileText(values.firstName);
+  const lastName = normalizeProfileText(values.lastName);
+  const phone = normalizeProfileText(values.phone);
+  const displayName = normalizeProfileText(values.displayName);
+  const phoneDigits = (phone.match(/\d/g) || []).length;
+  if (!firstName || firstName.length > 80) throw Error("El nombre es obligatorio y no puede superar 80 caracteres.");
+  if (!lastName || lastName.length > 80) throw Error("El apellido es obligatorio y no puede superar 80 caracteres.");
+  if (displayName.length < 2 || displayName.length > 80)
+    throw Error("El nombre para mostrar debe tener entre 2 y 80 caracteres.");
+  if (phone && (!/^\+?[\d\s().-]+$/.test(phone) || phoneDigits < 7 || phoneDigits > 15))
+    throw Error("El teléfono debe tener entre 7 y 15 dígitos.");
+  return { firstName, lastName, phone, displayName };
+}
+async function saveProfileDetails(client, metadata, values) {
+  const profile = validatedProfileValues(values);
+  const fullName = `${profile.firstName} ${profile.lastName}`;
+  const { error } = await client.auth.updateUser({
+    data: {
+      ...metadata,
+      first_name: profile.firstName,
+      last_name: profile.lastName,
+      phone: profile.phone,
+      full_name: fullName,
+      display_name: profile.displayName,
+    },
+  });
+  if (error) throw error;
+  return { ...profile, fullName };
+}
 // Panel de ajustes: opciones agrupadas, visuales y adaptables.
 A.profileEdit = async () => {
   const client = await supaClient();
-  return form(
-    "Información personal",
-    [{ k: "name", l: "Nombre para mostrar", t: "text", v: S.profileName || "", help: "Este nombre aparece en el perfil de NÚCLEO." }],
-    async values => {
-      const name = String(values.name || "").trim().replace(/\\s+/g, " ");
-      if (name.length < 2) throw Error("Escribe un nombre de al menos 2 caracteres.");
-      if (name.length > 80) throw Error("El nombre no puede superar 80 caracteres.");
-      const { error } = await client.auth.updateUser({ data: { full_name: name } });
-      if (error) throw error;
-      S.profileName = name;
+  const { data, error } = await client.auth.getUser();
+  if (error) throw error;
+  const user = data.user;
+  if (!user) throw Error("Tu sesión ya no está activa. Inicia sesión nuevamente.");
+  const metadata = user.user_metadata || {};
+  const profile = profileValuesFromMetadata(metadata, S.profileName);
+  const initials = `${profile.firstName[0] || ""}${profile.lastName[0] || ""}`.toUpperCase() || "NU";
+  const f = $("f");
+  f.classList.remove("settings-panel", "help-panel", "category-panel", "report-panel");
+  f.classList.add("profile-panel");
+  f.dataset.dirty = "0";
+  f.onclick = null;
+  f.oninput = null;
+  f.onsubmit = e => e.preventDefault();
+  returnFocus = document.activeElement;
+  f.innerHTML = `
+    <header class="profile-head">
+      <div><h2 id="profile-title">Información personal</h2><p>Así aparece tu cuenta en NÚCLEO.</p></div>
+      <button type="button" id="profile-close" class="profile-close" aria-label="Cerrar">×</button>
+    </header>
+    <div class="profile-account">
+      <span class="profile-avatar" aria-hidden="true">${esc(initials)}</span>
+      <span class="profile-account-copy"><strong>${esc(profile.displayName || `${profile.firstName} ${profile.lastName}`)}</strong><small>${esc(user.email || S.email || "")}</small></span>
+      <span class="profile-status">Cuenta activa</span>
+    </div>
+    <section class="profile-section" aria-labelledby="profile-personal-heading">
+      <h3 id="profile-personal-heading">Datos personales</h3>
+      <div class="profile-fields-grid">
+        <div class="profile-field"><label for="profile-first-name">Nombre</label><input id="profile-first-name" name="firstName" type="text" autocomplete="given-name" maxlength="80" value="${esc(profile.firstName)}" required></div>
+        <div class="profile-field"><label for="profile-last-name">Apellido</label><input id="profile-last-name" name="lastName" type="text" autocomplete="family-name" maxlength="80" value="${esc(profile.lastName)}" required></div>
+      </div>
+      <div class="profile-field"><label for="profile-phone">Teléfono</label><input id="profile-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="24" placeholder="300 123 4567" value="${esc(profile.phone)}"></div>
+      <div class="profile-field">
+        <label for="profile-email"><span aria-hidden="true">🔒</span> Correo</label>
+        <input id="profile-email" type="email" value="${esc(user.email || S.email || "")}" autocomplete="username" readonly aria-describedby="profile-email-help">
+        <small id="profile-email-help" class="profile-field-help">Es tu acceso a NÚCLEO y no se cambia desde aquí.</small>
+      </div>
+    </section>
+    <section class="profile-section profile-display-section" aria-labelledby="profile-display-heading">
+      <h3 id="profile-display-heading">Cómo te mostramos</h3>
+      <div class="profile-field"><label for="profile-display-name">Nombre para mostrar</label><input id="profile-display-name" name="displayName" type="text" autocomplete="nickname" maxlength="80" value="${esc(profile.displayName)}" required><small class="profile-field-help">Aparece en tu perfil de NÚCLEO.</small></div>
+    </section>
+    <p id="profile-error" class="bad" role="alert"></p>
+    <div class="profile-actions"><button type="button" id="profile-cancel">Cancelar</button><button type="submit" class="p" id="save">Guardar cambios</button></div>`;
+  openModal();
+  $("profile-close").onclick = closeForm;
+  $("profile-cancel").onclick = closeForm;
+  f.onsubmit = async e => {
+    e.preventDefault();
+    if ($("save").disabled) return;
+    const values = Object.fromEntries(new FormData(f));
+    $("save").disabled = true;
+    $("save").textContent = "Guardando…";
+    $("profile-cancel").disabled = true;
+    $("profile-close").disabled = true;
+    $("profile-error").textContent = "";
+    try {
+      const saved = await saveProfileDetails(client, metadata, values);
+      S.profileName = saved.displayName;
       render();
-    },
-    "Información personal actualizada"
-  );
+      closeForm(true);
+      toast("Información personal actualizada");
+    } catch (saveError) {
+      $("profile-error").textContent = saveError.message || "No se pudo guardar. Intenta de nuevo.";
+    } finally {
+      if ($("save")) {
+        $("save").disabled = false;
+        $("save").textContent = "Guardar cambios";
+        $("profile-cancel").disabled = false;
+        $("profile-close").disabled = false;
+      }
+    }
+  };
 };

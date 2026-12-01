@@ -3083,3 +3083,12 @@ body.modal-open {
   #app .recent-movements-chevron, #app .recent-movements-content { transition:none; animation:none; }
 }
 
+
+/* Resumen: tarjetas alineadas a la izquierda, mismo criterio en escritorio y celular. */
+#app .credit-kpis .flow-card { justify-content:flex-start; }
+@media (min-width:721px) {
+  #app .credit-kpis .flow-card { align-items:center; }
+}
+
+/* Resultado: línea que explica los intereses y cargos recibidos. */
+.result-card .result-note { margin-top: 6px; font-weight: 600; }
