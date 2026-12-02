@@ -27,6 +27,8 @@ Documentar la arquitectura actual de NÚCLEO Finanzas y sus contratos de persist
 | `icons/` | Iconos utilizados por la aplicación y la PWA. |
 | `docs/` | Documentación técnica. |
 
+El módulo `js/features/help-center.js` organiza las guías del Centro de ayuda por pantallas y funciones reales. `js/ui/panels.js` delega `A.help` a este módulo sin modificar cálculos financieros ni persistencia.
+
 ## Entrada y orden real de carga
 
 La aplicación no utiliza un bundler para estos scripts. `index.html` los carga secuencialmente en el siguiente orden; este orden forma parte de sus dependencias actuales:
