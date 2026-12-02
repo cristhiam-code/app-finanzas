@@ -288,3 +288,20 @@ test("automatic installment allocation covers fees and interest before principal
   }]);
   assert.equal(result.unallocated, 0);
 });
+
+test("latest reversible payment is tracked independently for each credit", () => {
+  const context = { A: {} };
+  context.globalThis = context;
+  vm.runInNewContext(
+    fs.readFileSync(path.join(__dirname, "../js/features/credits.js"), "utf8"),
+    context,
+  );
+  const latest = context.CreditModule.latestReversiblePaymentByCredit([
+    { id: "a1", creditId: "credit-a", transactionType: "payment", createdAt: "2026-11-30T10:00:00Z", isVoided: false },
+    { id: "b1", creditId: "credit-b", transactionType: "payment", createdAt: "2026-11-30T11:00:00Z", isVoided: false },
+    { id: "a2", creditId: "credit-a", transactionType: "payment", createdAt: "2026-11-30T12:00:00Z", isVoided: false },
+    { id: "b2", creditId: "credit-b", transactionType: "payment", createdAt: "2026-11-30T13:00:00Z", isVoided: true },
+  ]);
+  assert.equal(latest.get("credit-a"), "a2");
+  assert.equal(latest.get("credit-b"), "b1");
+});

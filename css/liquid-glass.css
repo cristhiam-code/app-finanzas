@@ -505,6 +505,121 @@ body {
     -webkit-backdrop-filter:none;
   }
 }
+
+/* Resumen: indicadores premium con semántica cromática y buen contraste. */
+#app .credit-kpis .flow-card {
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  min-height:126px;
+  gap:16px;
+  padding:18px 20px;
+  border:1px solid rgba(126,148,177,.2);
+  border-radius:20px;
+  background:linear-gradient(145deg,rgba(255,255,255,.92),rgba(245,248,252,.78));
+  box-shadow:0 10px 26px rgba(30,53,82,.07),inset 0 1px 0 rgba(255,255,255,.92);
+  transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;
+}
+#app .credit-kpis .flow-card:hover {
+  transform:translateY(-2px);
+  border-color:rgba(126,148,177,.34);
+  box-shadow:0 14px 30px rgba(30,53,82,.1),inset 0 1px 0 rgba(255,255,255,.94);
+}
+#app .credit-kpis .flow-card strong { font-variant-numeric:tabular-nums lining-nums; }
+#app .credit-kpis .flow-marker {
+  width:54px;
+  height:54px;
+  flex-basis:54px;
+  border:1px solid rgba(255,255,255,.72);
+  box-shadow:0 0 0 5px var(--marker-halo),0 8px 20px var(--marker-glow),inset 0 1px 0 rgba(255,255,255,.78);
+}
+#app .credit-kpis .flow-marker .lucide-icon { width:25px;height:25px;stroke-width:1.65; }
+#app .credit-kpis .flow-marker--income {
+  --marker-halo:rgba(16,185,129,.08);
+  --marker-glow:rgba(16,185,129,.2);
+  color:#087b55;
+  background:linear-gradient(145deg,#e4fff3,#b9f1d8);
+}
+#app .credit-kpis .flow-marker--ordinary {
+  --marker-halo:rgba(100,116,139,.08);
+  --marker-glow:rgba(100,116,139,.18);
+  color:#52657d;
+  background:linear-gradient(145deg,#f1f5f9,#dce5ef);
+}
+#app .credit-kpis .flow-marker--finance {
+  --marker-halo:rgba(245,158,11,.09);
+  --marker-glow:rgba(217,119,6,.2);
+  color:#ad5a0a;
+  background:linear-gradient(145deg,#fff5e3,#ffdfb1);
+}
+#app .credit-kpis .flow-marker--cash {
+  --marker-halo:rgba(249,115,98,.1);
+  --marker-glow:rgba(239,93,76,.22);
+  color:#bd5147;
+  background:linear-gradient(145deg,#fff0ec,#ffc6bc);
+}
+:root[data-theme="dark"] #app .credit-kpis .flow-card {
+  border-color:rgba(164,194,235,.16);
+  background:linear-gradient(145deg,rgba(20,42,69,.96),rgba(13,31,53,.9));
+  box-shadow:0 10px 26px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.06);
+}
+:root[data-theme="dark"] #app .credit-kpis .flow-marker--income { color:#78e1b4;background:linear-gradient(145deg,#164b3c,#1b614b); }
+:root[data-theme="dark"] #app .credit-kpis .flow-marker--ordinary { color:#d3deeb;background:linear-gradient(145deg,#33465d,#26384d); }
+:root[data-theme="dark"] #app .credit-kpis .flow-marker--finance { color:#ffd08c;background:linear-gradient(145deg,#61431f,#493318); }
+:root[data-theme="dark"] #app .credit-kpis .flow-marker--cash { color:#ffb0a5;background:linear-gradient(145deg,#603632,#482a29); }
+
+/* Donut: agrupa categorías financieras y evita cortes en pantallas estrechas. */
+#app .dashboard-charts .chart-card { border-radius:22px; }
+#app .category-chart { gap:clamp(16px,2.4vw,28px); }
+#app .donut-chart {
+  position:relative;
+  isolation:isolate;
+  border:1px solid rgba(112,145,190,.18);
+  box-shadow:0 10px 24px rgba(27,65,112,.12),0 0 0 6px rgba(83,140,207,.035);
+}
+#app .donut-chart > div {
+  width:calc(100% - 48px);
+  height:calc(100% - 48px);
+  padding:8px;
+  border:1px solid rgba(112,145,190,.16);
+  text-align:center;
+}
+#app .donut-chart strong {
+  max-width:100%;
+  font-size:clamp(12px,1.1vw,15px);
+  font-variant-numeric:tabular-nums;
+}
+#app .donut-chart small { line-height:1.25;text-align:center; }
+#app .category-legend { gap:10px; }
+#app .category-legend .legend-row {
+  display:grid;
+  grid-template-columns:9px minmax(0,1fr) auto;
+  align-items:center;
+  gap:9px;
+  min-height:18px;
+}
+#app .category-legend .legend-row > span:nth-child(2) { white-space:normal;line-height:1.25; }
+#app .category-legend .legend-row strong { font-variant-numeric:tabular-nums; }
+@media(max-width:720px) {
+  #app .credit-kpis .flow-card { gap:12px;padding:14px; }
+  #app .credit-kpis .flow-marker { width:46px;height:46px;flex-basis:46px; }
+  #app .credit-kpis .flow-marker .lucide-icon { width:22px;height:22px; }
+}
+@media(max-width:560px) {
+  #app .category-chart { flex-direction:column;gap:14px;padding:4px 0; }
+  #app .donut-chart { width:132px;height:132px;flex-basis:132px; }
+  #app .category-legend { width:100%;gap:8px; }
+  #app .credit-kpis .flow-card { min-height:130px;padding:12px; }
+  #app .credit-kpis .flow-marker { width:40px;height:40px;flex-basis:40px; }
+}
+@media(max-width:360px) {
+  #app .credit-kpis .flow-card { padding:10px 9px; }
+  #app .credit-kpis .flow-card strong { font-size:15px; }
+  #app .donut-chart { width:120px;height:120px;flex-basis:120px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  #app .credit-kpis .flow-card { transition:none; }
+}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
   :root {
     --glass-panel:rgba(255,255,255,.97);
