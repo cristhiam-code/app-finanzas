@@ -1947,6 +1947,13 @@ body.modal-open {
 #m > form#f.settings-panel {
   padding: 18px;
 }
+#m > form#f.help-panel {
+  width: min(920px, calc(100vw - 48px));
+  max-width: 920px;
+  min-height: min(560px, calc(100dvh - 48px));
+  max-height: min(88dvh, 760px);
+  border-radius: 24px;
+}
 #m > form#f .help-head,
 #m > form#f .category-head,
 #m > form#f .report-head,
@@ -1972,6 +1979,109 @@ body.modal-open {
 #m > form#f .settings-head p { margin: 0; }
 #m > form#f .help-content h3 { margin: 15px 0 4px; font-size: 14px; }
 #m > form#f .help-content p { margin: 0; font-size: 13px; line-height: 1.5; }
+#m > form#f .help-layout {
+  display: grid;
+  grid-template-columns: minmax(145px, 180px) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+#m > form#f .help-index {
+  display: grid;
+  position: sticky;
+  top: 76px;
+  gap: 5px;
+  max-height: calc(88dvh - 130px);
+  overflow-y: auto;
+  padding: 2px 6px 2px 0;
+  border-right: 1px solid var(--bd);
+}
+#m > form#f .help-index button {
+  min-height: 40px;
+  padding: 9px 12px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  color: var(--tx);
+  background: transparent;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  transition: background .16s ease, color .16s ease, border-color .16s ease;
+}
+#m > form#f .help-index button.active,
+#m > form#f .help-index button:hover {
+  border-color: var(--bd);
+  background: var(--bg);
+  color: var(--ac);
+  box-shadow: 0 4px 12px rgb(25 78 140 / 7%);
+}
+#m > form#f .help-content {
+  min-width: 0;
+  padding: 8px 12px 12px 4px;
+}
+#m > form#f .help-article-kicker {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--mu);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .12em;
+}
+#m > form#f .help-article h3 {
+  margin: 0 0 16px;
+  color: var(--tx);
+  font-size: clamp(20px, 2.4vw, 25px);
+  line-height: 1.25;
+  letter-spacing: -.025em;
+}
+#m > form#f .help-content h3 { margin: 18px 0 7px; }
+#m > form#f .help-content p {
+  margin: 0 0 13px;
+  color: var(--mu);
+  font-size: 14px;
+  line-height: 1.7;
+}
+#m > form#f .help-content ul {
+  display: grid;
+  gap: 9px;
+  margin: 8px 0 14px;
+  padding-left: 21px;
+  color: var(--mu);
+  font-size: 14px;
+  line-height: 1.65;
+}
+@media (max-width: 900px) {
+  #m > form#f.help-panel {
+    width: min(760px, calc(100vw - 32px));
+    min-height: min(520px, calc(100dvh - 40px));
+  }
+  #m > form#f .help-layout {
+    display: block;
+  }
+  #m > form#f .help-index {
+    position: sticky;
+    top: 70px;
+    z-index: 10;
+    display: flex;
+    gap: 7px;
+    max-height: none;
+    margin: -2px -2px 14px;
+    padding: 4px 2px 9px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    border-right: 0;
+    border-bottom: 1px solid var(--bd);
+    background: var(--card);
+    scrollbar-width: thin;
+  }
+  #m > form#f .help-index button {
+    flex: 0 0 auto;
+    min-height: 38px;
+    white-space: nowrap;
+  }
+  #m > form#f .help-content {
+    padding: 6px 2px 12px;
+  }
+}
 #m > form#f .category-actions {
   margin: 14px -18px -18px;
   padding: 11px 18px calc(11px + env(safe-area-inset-bottom, 0px));
