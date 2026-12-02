@@ -23,7 +23,7 @@ function closeModal(immediate = false) {
   const done = () => {
     closeTimer = null;
     modal.classList.remove("o", "closing");
-    sheet.classList.remove("closing", "dragging", "settings-panel", "help-panel", "category-panel", "report-panel");
+    sheet.classList.remove("closing", "dragging", "settings-panel", "help-panel", "category-panel", "report-panel", "profile-panel");
     sheet.style.transform = "";
     if (!modalBodyLocked) return;
     document.body.style.position = ""; document.body.style.top = "";

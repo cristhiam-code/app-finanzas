@@ -75,7 +75,7 @@ async function supaDb() {
     ownerId = user.id;
     S.email = user.email || "";
     const metadata = user.user_metadata || {};
-    S.profileName = decodeProfileEntities(metadata.full_name || metadata.name || metadata.display_name || "");
+    S.profileName = decodeProfileEntities(metadata.display_name || metadata.full_name || metadata.name || "");
     if (!S.profileName && S.email) S.profileName = S.email.split("@")[0];
     return user;
   }
