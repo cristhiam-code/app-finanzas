@@ -80,22 +80,34 @@ async function supaDb() {
     return user;
   }
   function emit() { listeners.slice().forEach(listener => listener.fire()); }
-  async function persistLocal() {
+  async function persistLocal(user, lockHeld = false) {
     if (!offlineStoreAvailable || !ownerId) return;
-    try { await NucleoOffline.saveSnapshot(ownerId, snapshot); }
-    catch (error) { console.warn("No se pudo actualizar la copia local de NÚCLEO:", error); }
+    const persist = async () => {
+      const currentUser = await sessionUser();
+      if (currentUser.id !== user.id) throw Error("La cuenta cambió. Recarga NÚCLEO antes de continuar.");
+      try { await NucleoOffline.saveSnapshot(currentUser.id, snapshot); }
+      catch (error) { console.warn("No se pudo actualizar la copia local de NÚCLEO:", error); }
+    };
+    if (lockHeld) return persist();
+    return NucleoWriteLock.run(user, persist);
   }
   function applyOperation(operation) {
     if (operation.action === "set") snapshot[operation.collection][operation.id] = operation.value;
     if (operation.action === "delete") delete snapshot[operation.collection][operation.id];
   }
-  async function applyQueuedLocally(user) {
+  async function applyQueuedLocally(user, lockHeld = false) {
     if (!offlineStoreAvailable) { S.offlinePending = 0; return []; }
-    const items = await NucleoOffline.listQueue(user.id);
-    for (const item of items) applyOperation(item.operation);
-    S.offlinePending = items.length;
-    await persistLocal();
-    return items;
+    const apply = async () => {
+      const currentUser = await sessionUser();
+      if (currentUser.id !== user.id) throw Error("La cuenta cambió. Recarga NÚCLEO antes de continuar.");
+      const items = await NucleoOffline.listQueue(user.id);
+      for (const item of items) applyOperation(item.operation);
+      S.offlinePending = items.length;
+      await persistLocal(user, true);
+      return items;
+    };
+    if (lockHeld) return apply();
+    return NucleoWriteLock.run(user, apply);
   }
   async function readSnapshot(user) {
     const { data, error } = await client.from("app_data").select("collection,id,data").eq("owner_id", user.id);
@@ -103,7 +115,7 @@ async function supaDb() {
     const next = Object.fromEntries(SUPA_COLLECTIONS.map(name => [name, {}]));
     for (const row of data || []) if (SUPA_COLLECTIONS.includes(row.collection)) next[row.collection][row.id] = row.data;
     snapshot = next;
-    await applyQueuedLocally(user);
+    await applyQueuedLocally(user, true);
     S.err = "";
     emit();
     return snapshot;
@@ -274,7 +286,7 @@ async function supaDb() {
       ]));
       S.offlinePending = 0;
       S.warn = "La restauración se confirmó en el servidor, pero no se pudieron actualizar todos los datos en esta pantalla. Recarga NÚCLEO con conexión.";
-      await persistLocal();
+      await persistLocal(user, true);
       emit();
       refreshWarning = S.warn;
       console.warn("La restauración terminó, pero falló la actualización local:", refreshError);
@@ -386,6 +398,23 @@ async function supaDb() {
     await sessionUser();
     return (await readRestoreHistory()).slice().reverse();
   }
+  async function signOutSafely(signOut) {
+    if (typeof signOut !== "function") throw Error("No se pudo preparar el cierre de sesión.");
+    const user = await sessionUser();
+    const next = queue.then(async () => {
+      if (pending) throw Error("Espera a que termine el guardado anterior antes de cerrar sesión.");
+      const result = await globalThis.NucleoSessionCleanup.signOut({
+        user,
+        offlineStore: offlineStoreAvailable ? NucleoOffline : null,
+        signOut,
+      });
+      snapshot = Object.fromEntries(SUPA_COLLECTIONS.map(name => [name, {}]));
+      S.offlinePending = 0;
+      return result;
+    });
+    queue = next.catch(() => {});
+    return next;
+  }
   async function writeOperation(operation, user) {
     if (!operation) return;
     if (operation.action === "set") {
@@ -437,7 +466,7 @@ async function supaDb() {
     S.offlinePending = remaining;
     if (!remaining) S.warn = "";
     else if (!navigator.onLine) S.warn = `Sin conexión: ${remaining} movimiento(s) pendiente(s) de sincronizar.`;
-    await persistLocal();
+    await persistLocal(user, true);
     emit();
   }
   // Coordina escrituras, sincronización y restauración entre pestañas del mismo
@@ -460,12 +489,12 @@ async function supaDb() {
         applyOperation(operation);
         S.offlinePending = await NucleoOffline.countQueue(user.id);
         S.warn = `Sin conexión: movimiento guardado en este dispositivo. Pendientes de sincronizar: ${S.offlinePending}.`;
-        await persistLocal();
+        await persistLocal(user, true);
         emit();
         return snapshot;
       }
       applyOperation(operation);
-      await persistLocal();
+      await persistLocal(user, true);
       emit();
       return snapshot;
     }, operation?.action === "restore", !!operation && operation.action !== "restore");
@@ -553,6 +582,7 @@ async function supaDb() {
     beginRestoreHistory,
     finishRestoreHistory,
     listRestoreHistory,
+    signOutSafely,
     async pendingCount() {
       const user = await sessionUser();
       if (!offlineStoreAvailable) return 0;
