@@ -3434,3 +3434,23 @@ body.modal-open {
 
 /* Resultado: línea que explica los intereses y cargos recibidos. */
 .result-card .result-note { margin-top: 6px; font-weight: 600; }
+
+/* Keep due reminders separate from the generic transaction-row mobile grid. */
+#app .due-row {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  min-width:0;
+}
+#app .due-row .due-info { flex:1 1 auto; min-width:0; }
+#app .due-row .due-amount {
+  flex:0 0 auto;
+  margin:0;
+  white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+}
+#app .due-row .due-pay {
+  flex:0 0 auto;
+  min-width:64px;
+  white-space:nowrap;
+}
