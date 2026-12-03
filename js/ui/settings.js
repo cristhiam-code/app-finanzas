@@ -1,7 +1,7 @@
 // PANEL DE AJUSTES: interfaz y delegación de acciones existentes.
 A.settings = () => {
   const f = $("f");
-  f.classList.remove("help-panel", "category-panel", "report-panel");
+  f.classList.remove("help-panel", "category-panel", "report-panel", "restore-preview-panel", "restore-history-panel");
   const groups = [
     { title: "ORGANIZACIÓN FINANCIERA", rows: [
       ["reporte", "▤", "Resumen de intereses y categorías", "Consulta el comportamiento de tus movimientos"],
@@ -11,6 +11,7 @@ A.settings = () => {
     { title: "DATOS Y RESPALDO", rows: [
       ["bk", "↓", "Guardar copia de seguridad", "Descarga una copia de tus registros"],
       ["rs", "↑", "Restaurar copia", "Recupera datos desde un archivo de respaldo"],
+      ["restoreHistory", "◷", "Historial de restauraciones", "Consulta los resultados guardados en este dispositivo"],
       ["refresh", "↻", "Actualizar datos", "Sincroniza la información de tu cuenta"],
     ]},
     { title: "AYUDA Y CUENTA", rows: [
@@ -51,7 +52,7 @@ A.settings = () => {
     const b = e.target.closest("[data-set]");
     if (!b) return;
     const action = b.dataset.set;
-    const keepsModalOpen = ["reporte", "cats", "budget", "help", "admin", "profileEdit"].includes(action);
+    const keepsModalOpen = ["reporte", "cats", "budget", "help", "admin", "profileEdit", "restoreHistory"].includes(action);
     if (!keepsModalOpen) closeModal();
     try {
       await A[action]();

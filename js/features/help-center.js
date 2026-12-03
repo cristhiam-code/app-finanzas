@@ -116,8 +116,10 @@ globalThis.HelpCenter = (() => {
       label: "Copias y ajustes",
       title: "Respaldo, restauración y configuración",
       content: `
-        <p>En <strong>Ajustes &gt; Datos y respaldo</strong>, <strong>Guardar copia de seguridad</strong> descarga un archivo JSON. <strong>Restaurar copia</strong> reemplaza los datos incluidos en el archivo.</p>
-        <p>No uses restauración como prueba de conexión. Antes de restaurar, espera a que se sincronicen los movimientos pendientes. Mantén una copia descargada y revisa el contenido del archivo antes de reemplazar datos.</p>
+        <p>En <strong>Ajustes &gt; Datos y respaldo</strong>, <strong>Guardar copia de seguridad</strong> descarga un archivo JSON. Para restaurar, elige un archivo JSON válido; NÚCLEO verifica sus secciones y registros antes de continuar.</p>
+        <p>La restauración se detiene si hay movimientos offline pendientes. Con Web Locks disponible, NÚCLEO bloquea escrituras en otras pestañas, descarga una copia actual y muestra cantidades agregadas de los datos actuales y del archivo. Revisa esa comparación y confirma para reemplazar las secciones incluidas.</p>
+        <p>Las copias antiguas sin la sección de créditos conservan los créditos actuales. El resultado se muestra al terminar y queda en <strong>Historial de restauraciones</strong>, disponible en Ajustes. Ese historial se guarda en este navegador para esta cuenta y contiene solo fecha, resultado, motivo, tipo, secciones, cantidad agregada e identificador técnico; no se sincroniza entre dispositivos.</p>
+        <p>Si el navegador no ofrece Web Locks, actualízalo para restaurar con seguridad. No uses la restauración como prueba de conexión.</p>
         <p>En Ajustes puedes editar el perfil, personalizar categorías, establecer presupuestos, cambiar tema y actualizar datos. <strong>Actualizar datos</strong> solicita una sincronización con Supabase.</p>
       `,
     },
@@ -137,7 +139,7 @@ globalThis.HelpCenter = (() => {
     const f = $("f");
     const selected = ARTICLES.find(article => article.id === articleId) || ARTICLES[0];
 
-    f.classList.remove("settings-panel", "category-panel", "report-panel", "profile-panel");
+    f.classList.remove("settings-panel", "category-panel", "report-panel", "profile-panel", "restore-preview-panel", "restore-history-panel");
     f.classList.add("help-panel");
     f.dataset.dirty = "0";
     f.onsubmit = event => event.preventDefault();

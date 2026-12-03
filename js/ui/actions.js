@@ -378,7 +378,7 @@ A.profileEdit = async () => {
   const profile = profileValuesFromMetadata(metadata, S.profileName);
   const initials = `${profile.firstName[0] || ""}${profile.lastName[0] || ""}`.toUpperCase() || "NU";
   const f = $("f");
-  f.classList.remove("settings-panel", "help-panel", "category-panel", "report-panel");
+  f.classList.remove("settings-panel", "help-panel", "category-panel", "report-panel", "restore-preview-panel", "restore-history-panel");
   f.classList.add("profile-panel");
   f.dataset.dirty = "0";
   f.onclick = null;
