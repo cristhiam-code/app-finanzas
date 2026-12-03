@@ -34,7 +34,7 @@ Mapa levantado sobre la rama `chore/fase2-consolidacion-inicial` y actualizado d
 | `admin` | Abrir administración | `S.isAdmin`, `renderAdminUsers`, `loadAdminUsers` |
 | `help` | Abrir ayuda | Modal y contenido de ayuda |
 | `refresh` | Actualizar snapshot remoto | `S.db.refresh`, `render`, notificación |
-| `out` | Cerrar sesión | `supaClient().auth.signOut()` |
+| `out` | Cerrar sesión | Espera operaciones, bloquea escrituras entre pestañas, verifica y limpia el snapshot local solo si la cola está vacía; luego cierra sesión en Supabase |
 | `bk` | Exportar copia JSON de usuario | `S.db.export`, Blob, descarga y marca local |
 | `rs` | Restaurar copia JSON | Validación estructural, Web Lock, cola offline, descarga del respaldo actual, comparación agregada, confirmación, RPC actual e historial local de resultados |
 | `quickAdd` | Menú rápido de ingreso/gasto | DOM, foco, listeners y `A.addInc/A.addExp` |

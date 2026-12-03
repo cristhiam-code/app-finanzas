@@ -4,7 +4,7 @@ globalThis.NucleoWriteLock = Object.freeze({
     const locks = navigator.locks;
     if (!locks?.request) {
       if (required) {
-        const error = Error("Este navegador no permite garantizar una restauración segura entre pestañas. Abre NÚCLEO en un navegador actualizado e inténtalo de nuevo.");
+        const error = Error("Este navegador no permite proteger los datos entre pestañas. Abre NÚCLEO en un navegador actualizado e inténtalo de nuevo.");
         error.code = "LOCK_UNAVAILABLE";
         throw error;
       }

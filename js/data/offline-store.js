@@ -31,12 +31,49 @@
       tx.onabort = () => reject(tx.error || Error("Se canceló el almacenamiento offline."));
     }));
   }
+  function clearUserDataIfQueueEmpty(userId) {
+    if (typeof userId !== "string" || !userId) {
+      return Promise.reject(Error("No se pudo identificar la cuenta para limpiar sus datos offline."));
+    }
+    return openDb().then(db => new Promise((resolve, reject) => {
+      const tx = db.transaction(["snapshots", "queue"], "readwrite");
+      const snapshots = tx.objectStore("snapshots");
+      const queue = tx.objectStore("queue");
+      const countRequest = queue.index("ownerId").count(userId);
+      const snapshotRequest = snapshots.get(userId);
+      let pendingCount, cachedSnapshot, countReady = false, snapshotReady = false;
+
+      function clearIfSafe() {
+        if (!countReady || !snapshotReady || pendingCount > 0) return;
+        snapshots.delete(userId);
+      }
+
+      countRequest.onsuccess = () => {
+        pendingCount = countRequest.result;
+        countReady = true;
+        clearIfSafe();
+      };
+      snapshotRequest.onsuccess = () => {
+        cachedSnapshot = snapshotRequest.result;
+        snapshotReady = true;
+        clearIfSafe();
+      };
+      tx.oncomplete = () => resolve({
+        cleared: pendingCount === 0,
+        pending: pendingCount,
+        snapshot: cachedSnapshot?.snapshot,
+      });
+      tx.onerror = () => reject(tx.error || Error("No se pudo comprobar el almacenamiento offline."));
+      tx.onabort = () => reject(tx.error || Error("No se pudo completar la comprobación offline."));
+    }));
+  }
   window.NucleoOffline = {
     getSnapshot: userId => transact("snapshots", "readonly", store => store.get(userId)),
     saveSnapshot: (userId, snapshot) => transact("snapshots", "readwrite", store => store.put({ userId, snapshot, savedAt: Date.now() })),
     enqueue: (ownerId, operation) => transact("queue", "readwrite", store => store.add({ ownerId, operation, createdAt: Date.now() })),
     listQueue: ownerId => transact("queue", "readonly", store => store.index("ownerId").getAll(ownerId)),
     removeQueue: id => transact("queue", "readwrite", store => store.delete(id)),
-    countQueue: ownerId => transact("queue", "readonly", store => store.index("ownerId").count(ownerId))
+    countQueue: ownerId => transact("queue", "readonly", store => store.index("ownerId").count(ownerId)),
+    clearUserDataIfQueueEmpty,
   };
 })();

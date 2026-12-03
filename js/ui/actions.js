@@ -154,12 +154,6 @@ const A = {
         await S.db.doc("settings/goal").set({ value: num(v.g) });
       },
     ),
-  out: async () => {
-    const client = await supaClient();
-    const { error } = await client.auth.signOut();
-    if (error) throw error;
-    location.reload();
-  },
 };
 async function mv(i, dir) {
   const o = [...S.debts].sort((a, b) => a.priority - b.priority),
@@ -318,9 +312,14 @@ A.refresh = async () => {
   alert("Datos actualizados");
 };
 A.out = async () => {
+  if (!S.db?.signOutSafely) {
+    throw Error("No pudimos comprobar el almacenamiento offline. No se cerró la sesión y tus datos locales se conservaron.");
+  }
   const client = await supaClient();
-  const { error } = await client.auth.signOut();
-  if (error) throw error;
+  await S.db.signOutSafely(async () => {
+    const { error } = await client.auth.signOut();
+    if (error) throw error;
+  });
 };
 function normalizeProfileText(value) {
   return String(value || "").trim().replace(/\s+/g, " ");

@@ -51,12 +51,15 @@ function lockContext(locks) {
   return sandbox;
 }
 
-function makeDatabase({ initial = snapshot(), restoreError = null } = {}) {
+function makeDatabase({ initial = snapshot(), restoreError = null, online = true } = {}) {
   let remote = structuredClone(initial);
   let queueCount = 0;
   let lockHeld = false;
+  let writeGate = null;
   const rpcCalls = [];
   const storage = new Map();
+  const cacheWriteLockStates = [];
+  const offlineSnapshots = new Map([["test-user", { snapshot: structuredClone(initial) }]]);
   const locks = {
     async request(name, options, callback) {
       if (lockHeld && options.ifAvailable) return callback(null);
@@ -69,9 +72,18 @@ function makeDatabase({ initial = snapshot(), restoreError = null } = {}) {
   const offline = {
     async countQueue() { return queueCount; },
     async listQueue() { return []; },
-    async saveSnapshot() {},
-    async getSnapshot() { return null; },
+    async saveSnapshot(userId, value) {
+      cacheWriteLockStates.push(lockHeld);
+      offlineSnapshots.set(userId, { snapshot: structuredClone(value) });
+    },
+    async getSnapshot(userId) { return offlineSnapshots.get(userId) || null; },
     async removeQueue() {},
+    async clearUserDataIfQueueEmpty(userId) {
+      if (queueCount > 0) return { cleared: false, pending: queueCount };
+      const cached = offlineSnapshots.get(userId);
+      offlineSnapshots.delete(userId);
+      return { cleared: true, pending: 0, snapshot: cached?.snapshot };
+    },
   };
   const client = {
     auth: {
@@ -82,6 +94,12 @@ function makeDatabase({ initial = snapshot(), restoreError = null } = {}) {
     from(table) {
       if (table === "app_data") {
         return {
+          async upsert(record) {
+            if (writeGate) await writeGate();
+            remote[record.collection] ||= {};
+            remote[record.collection][record.id] = structuredClone(record.data);
+            return { error: null };
+          },
           select() {
             return {
               async eq() {
@@ -127,7 +145,7 @@ function makeDatabase({ initial = snapshot(), restoreError = null } = {}) {
     console,
     crypto: webcrypto,
     TextEncoder,
-    navigator: { onLine: true, locks },
+    navigator: { onLine: online, locks },
     window: { supabase: { createClient: () => client }, NucleoOffline: offline, indexedDB: {} },
     NucleoOffline: offline,
     localStorage: {
@@ -142,6 +160,7 @@ function makeDatabase({ initial = snapshot(), restoreError = null } = {}) {
   };
   vm.createContext(context);
   vm.runInContext(fs.readFileSync(path.join(root, "js/data/write-lock.js"), "utf8"), context);
+  vm.runInContext(fs.readFileSync(path.join(root, "js/data/session-cleanup.js"), "utf8"), context);
   vm.runInContext(fs.readFileSync(path.join(root, "js/features/restore-support.js"), "utf8"), context);
   vm.runInContext(fs.readFileSync(path.join(root, "js/data/supabase.js"), "utf8"), context);
 
@@ -152,13 +171,22 @@ function makeDatabase({ initial = snapshot(), restoreError = null } = {}) {
       rpcCalls,
       getRemote: () => structuredClone(remote),
       setQueueCount: count => { queueCount = count; },
+      setWriteGate: gate => { writeGate = gate; },
       setLocks: value => { context.navigator.locks = value; },
       lockState: () => lockHeld,
+      getCacheWriteLockStates: () => cacheWriteLockStates.slice(),
+      hasCachedSnapshot: userId => offlineSnapshots.has(userId),
       getStorageKeys: () => [...storage.keys()],
       context,
     };
   })();
 }
+
+test("offline startup protects local snapshot persistence with the account Web Lock", async () => {
+  const database = await makeDatabase({ online: false });
+
+  assert.deepEqual(database.getCacheWriteLockStates(), [true]);
+});
 
 test("validates complete backups with and without credits", () => {
   const { BackupRestore } = loadSupport();
@@ -249,6 +277,47 @@ test("required Web Locks reject unsupported browsers and concurrent restores", a
   release();
   await first;
   assert.equal(locked, false);
+});
+
+test("safe sign-out waits for an in-flight write and holds the shared lock through auth sign-out", async () => {
+  const database = await makeDatabase();
+  let releaseWrite;
+  let notifyWriteStarted;
+  const writeStarted = new Promise(resolve => { notifyWriteStarted = resolve; });
+  const writeGate = new Promise(resolve => { releaseWrite = resolve; });
+  database.setWriteGate(async () => {
+    notifyWriteStarted();
+    await writeGate;
+  });
+
+  const write = database.db.doc("incomes/new").set({ gross: 250 });
+  await writeStarted;
+  let signedOut = false;
+  const signOut = database.db.signOutSafely(async () => {
+    assert.equal(database.lockState(), true);
+    signedOut = true;
+  });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(signedOut, false);
+  releaseWrite();
+  await write;
+  await signOut;
+
+  assert.equal(signedOut, true);
+  assert.equal(database.lockState(), false);
+  assert.equal(database.hasCachedSnapshot("test-user"), false);
+});
+
+test("safe sign-out preserves cache and refuses when offline movements are pending", async () => {
+  const database = await makeDatabase();
+  database.setQueueCount(1);
+  let signedOut = false;
+  await assert.rejects(
+    database.db.signOutSafely(async () => { signedOut = true; }),
+    error => error.code === "OFFLINE_PENDING" && error.pending === 1,
+  );
+  assert.equal(signedOut, false);
+  assert.equal(database.hasCachedSnapshot("test-user"), true);
 });
 
 test("safe restore refuses pending offline movements before exporting or calling the RPC", async () => {
