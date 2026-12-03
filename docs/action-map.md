@@ -36,7 +36,7 @@ Mapa levantado sobre la rama `chore/fase2-consolidacion-inicial` y actualizado d
 | `refresh` | Actualizar snapshot remoto | `S.db.refresh`, `render`, notificación |
 | `out` | Cerrar sesión | `supaClient().auth.signOut()` |
 | `bk` | Exportar copia JSON de usuario | `S.db.export`, Blob, descarga y marca local |
-| `rs` | Restaurar copia JSON | Archivo, conexión, cola offline, refresco, backup previo, confirmaciones y `S.db.import`; operación destructiva |
+| `rs` | Restaurar copia JSON | Validación estructural, Web Lock, cola offline, descarga del respaldo actual, comparación agregada, confirmación, RPC actual e historial local de resultados |
 | `quickAdd` | Menú rápido de ingreso/gasto | DOM, foco, listeners y `A.addInc/A.addExp` |
 | `profileEdit` | Editar nombre de perfil | Supabase Auth `updateUser`, estado y render |
 | `settings` | Panel de ajustes | Modal, tema, `data-set`, delegación dinámica a `A[action]` |

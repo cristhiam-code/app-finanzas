@@ -94,6 +94,8 @@ La migración `supabase/migrations/20261124160000_credit_module.sql` crea esas t
 
 Los créditos requieren conexión; no se agregaron a la cola offline. La funcionalidad tradicional offline de ingresos y gastos permanece separada. No se ejecutan migraciones remotas desde el frontend ni desde esta rama.
 
+La restauración JSON valida estructura y registros antes de mostrar una comparación agregada. `js/data/write-lock.js` conserva el mismo Web Lock por usuario para escrituras, sincronización y restauración; la restauración sostiene el lock desde la comprobación de la cola offline hasta la respuesta de la RPC actual `restore_user_snapshot`. Antes de confirmar se inicia la descarga del snapshot actual. Un archivo antiguo sin `credits` conserva los créditos existentes conforme al contrato actual de la RPC. Los resultados se guardan localmente por cuenta con solo metadatos agregados y una clave local de alcance derivada por SHA-256; no se incluyen en el snapshot, no se sincronizan y no contienen movimientos ni datos personales.
+
 `Finance.month` conserva intactas las reglas históricas de movimientos existentes. Para los movimientos nuevos de crédito, el capital solo afecta entradas/salidas y flujo de caja; intereses y cargos afectan el resultado financiero y la clasificación de ingresos/gastos. Cada transacción de crédito se presenta una sola vez en el historial.
 
 El simulador de deudas trabaja sobre copias de los saldos y no persiste cuotas ni movimientos. El simulador de acuerdos guarda propuestas únicamente en `credit_agreement_simulations`; no crea contratos ni afecta los indicadores financieros.

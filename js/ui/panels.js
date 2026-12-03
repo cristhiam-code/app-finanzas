@@ -2,7 +2,7 @@
 A.cats = () => {
   const list = [...(S.cats || CATS)];
   const f = $("f");
-  f.classList.remove("settings-panel", "help-panel", "report-panel");
+  f.classList.remove("settings-panel", "help-panel", "report-panel", "restore-preview-panel", "restore-history-panel");
   f.classList.add("category-panel");
   f.onclick = null;
   f.oninput = null;

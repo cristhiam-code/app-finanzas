@@ -1954,6 +1954,74 @@ body.modal-open {
   max-height: min(88dvh, 760px);
   border-radius: 24px;
 }
+#m > form#f.restore-preview-panel,
+#m > form#f.restore-history-panel {
+  width: min(920px, calc(100vw - 48px));
+  max-width: 920px;
+  max-height: min(88dvh, 760px);
+  border-radius: 24px;
+}
+#m > form#f.restore-preview-panel .settings-head,
+#m > form#f.restore-history-panel .settings-head { margin-bottom: 16px; }
+.restore-preview-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.restore-preview-card {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--bd);
+  border-radius: 16px;
+  background: var(--bg);
+}
+.restore-preview-card h3 {
+  margin: 0 0 10px;
+  color: var(--tx);
+  font-size: 15px;
+}
+.restore-preview-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--bd);
+  color: var(--mu);
+  font-size: 13px;
+}
+.restore-preview-row:last-child { border-bottom: 0; }
+.restore-preview-row strong { color: var(--tx); text-align: right; }
+.restore-preview-note {
+  margin: 12px 0 0;
+  color: var(--mu);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.restore-preview-actions { justify-content: flex-end; }
+.restore-history-list { display: grid; gap: 10px; }
+.restore-history-item {
+  padding: 13px 15px;
+  border: 1px solid var(--bd);
+  border-radius: 14px;
+  background: var(--bg);
+}
+.restore-history-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--tx);
+  font-size: 13px;
+}
+.restore-history-item p { margin: 7px 0; color: var(--tx); font-size: 13px; }
+.restore-history-item small {
+  display: block;
+  margin-top: 5px;
+  color: var(--mu);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.restore-history-item .restore-history-id { font-size: 10px; }
 #m > form#f .help-head,
 #m > form#f .category-head,
 #m > form#f .report-head,
@@ -2080,6 +2148,14 @@ body.modal-open {
   }
   #m > form#f .help-content {
     padding: 6px 2px 12px;
+  }
+  #m > form#f.restore-preview-panel,
+  #m > form#f.restore-history-panel {
+    width: min(760px, calc(100vw - 32px));
+    min-height: 0;
+  }
+  #m > form#f.restore-preview-panel .restore-preview-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 #m > form#f .category-actions {

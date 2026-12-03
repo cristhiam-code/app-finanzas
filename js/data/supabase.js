@@ -235,6 +235,9 @@ async function supaDb() {
   }
   async function exportSnapshot() {
     await refresh();
+    return exportSnapshotLocked();
+  }
+  async function exportSnapshotLocked() {
     const { data, error } = await client.rpc("export_user_snapshot");
     if (!error) return JSON.stringify(data);
     if (error.code !== "PGRST202") throwSupabaseError(error, "No se pudo exportar la copia.");
@@ -245,6 +248,143 @@ async function supaDb() {
       throw creditError;
     }
     throw Error("El esquema de créditos está habilitado, pero falta la función de exportación segura. No se generó una copia incompleta.");
+  }
+  async function pendingQueueCount(user) {
+    if (!offlineStoreAvailable) return 0;
+    return NucleoOffline.countQueue(user.id);
+  }
+  async function restoreSnapshot(incoming, user) {
+    const rpcName = "restore_user_snapshot";
+    const { error } = await client.rpc(rpcName, { p_snapshot: incoming });
+    if (error?.code === "PGRST202" && !Object.prototype.hasOwnProperty.call(incoming, "credits")) {
+      const legacyResult = await client.rpc("restore_app_data", { p_snapshot: incoming });
+      if (legacyResult.error) throwSupabaseError(legacyResult.error, "No se pudo restaurar el respaldo.");
+    } else if (error) {
+      throwSupabaseError(error, "No se pudo restaurar el respaldo.");
+    }
+
+    let refreshWarning = "";
+    try {
+      await readSnapshot(user);
+      if (incoming.credits) await readCredits();
+    } catch (refreshError) {
+      snapshot = Object.fromEntries(SUPA_COLLECTIONS.map(name => [
+        name,
+        incoming[name] || {},
+      ]));
+      S.offlinePending = 0;
+      S.warn = "La restauración se confirmó en el servidor, pero no se pudieron actualizar todos los datos en esta pantalla. Recarga NÚCLEO con conexión.";
+      await persistLocal();
+      emit();
+      refreshWarning = S.warn;
+      console.warn("La restauración terminó, pero falló la actualización local:", refreshError);
+    }
+    return { refreshWarning };
+  }
+  async function safeRestore(incoming, beforeCommit) {
+    const validated = globalThis.BackupRestore.validate(incoming);
+    const user = await sessionUser();
+    return NucleoWriteLock.run(user, async () => {
+      if (!navigator.onLine) {
+        const error = Error("Para restaurar una copia necesitas conexión a internet.");
+        error.restoreReason = "offline";
+        throw error;
+      }
+      if (await pendingQueueCount(user) > 0) {
+        const error = Error("Hay movimientos offline pendientes de sincronizar. No se restauró nada; sincronízalos y vuelve a intentarlo.");
+        error.restoreReason = "pending_movements";
+        throw error;
+      }
+
+      await readSnapshot(user);
+      if (await pendingQueueCount(user) > 0) {
+        const error = Error("Hay movimientos offline pendientes de sincronizar. No se restauró nada; sincronízalos y vuelve a intentarlo.");
+        error.restoreReason = "pending_movements";
+        throw error;
+      }
+
+      let currentText, currentSnapshot;
+      try {
+        currentText = await exportSnapshotLocked();
+        currentSnapshot = globalThis.BackupRestore.parse(currentText);
+      } catch (error) {
+        error.restoreReason = "current_backup_export_failed";
+        throw error;
+      }
+      const confirmed = await beforeCommit({ currentSnapshot, currentText });
+      if (!confirmed) return { cancelled: true };
+
+      if (await pendingQueueCount(user) > 0) {
+        const error = Error("Hay movimientos offline pendientes de sincronizar. No se restauró nada; sincronízalos y vuelve a intentarlo.");
+        error.restoreReason = "pending_movements";
+        throw error;
+      }
+      const result = await restoreSnapshot(validated, user);
+      return { cancelled: false, restored: true, ...result };
+    }, true, true);
+  }
+  async function restoreHistoryKey() {
+    if (!ownerId) throw Error("No se pudo identificar la sesión para guardar el historial.");
+    if (!globalThis.crypto?.subtle?.digest) throw Error("Este navegador no permite proteger el historial local por cuenta.");
+    const digest = await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(ownerId));
+    const scope = [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+    return `nucleo_restore_history_v1:${scope}`;
+  }
+  async function readRestoreHistory() {
+    const raw = localStorage.getItem(await restoreHistoryKey());
+    if (raw === null) return [];
+    let entries;
+    try { entries = JSON.parse(raw); }
+    catch { throw Error("El historial local de restauraciones está dañado y no se pudo leer."); }
+    if (!Array.isArray(entries) || entries.some(entry => !globalThis.BackupRestore.validateHistoryEntry(entry))) {
+      throw Error("El historial local de restauraciones tiene un formato inválido.");
+    }
+    return entries;
+  }
+  async function writeRestoreHistory(entries) {
+    localStorage.setItem(await restoreHistoryKey(), JSON.stringify(entries));
+  }
+  async function appendRestoreHistory(entry) {
+    await sessionUser();
+    if (!globalThis.BackupRestore.validateHistoryEntry(entry) ||
+        entry.result === "in_progress") {
+      throw Error("El registro de restauración no tiene un formato válido.");
+    }
+    const entries = await readRestoreHistory();
+    if (entries.some(item => item.id === entry.id)) throw Error("El identificador del historial ya existe.");
+    entries.push(entry);
+    await writeRestoreHistory(entries);
+  }
+  async function beginRestoreHistory(entry) {
+    await sessionUser();
+    if (!globalThis.BackupRestore.validateHistoryEntry(entry) ||
+        entry.result !== "in_progress") {
+      throw Error("No se pudo preparar el registro del historial.");
+    }
+    const entries = await readRestoreHistory();
+    if (entries.some(item => item.id === entry.id)) throw Error("El identificador del historial ya existe.");
+    entries.push(entry);
+    await writeRestoreHistory(entries);
+  }
+  async function finishRestoreHistory(id, result, reason) {
+    await sessionUser();
+    if (!["success", "failed"].includes(result) || typeof reason !== "string") {
+      throw Error("El resultado del historial no tiene un formato válido.");
+    }
+    const entries = await readRestoreHistory();
+    const index = entries.findIndex(entry => entry.id === id);
+    if (index < 0 || entries[index].result !== "in_progress") {
+      throw Error("No se encontró una restauración pendiente en el historial.");
+    }
+    entries[index] = { ...entries[index], result, reason };
+    if (!globalThis.BackupRestore.validateHistoryEntry(entries[index])) {
+      throw Error("El resultado de restauración no tiene un formato válido.");
+    }
+    await writeRestoreHistory(entries);
+  }
+  async function listRestoreHistory() {
+    await sessionUser();
+    return (await readRestoreHistory()).slice().reverse();
   }
   async function writeOperation(operation, user) {
     if (!operation) return;
@@ -267,45 +407,14 @@ async function supaDb() {
     if (operation.action === "restore") {
       const incoming = operation.value;
       if (!incoming || typeof incoming !== "object" || Array.isArray(incoming)) throw Error("El archivo de respaldo no tiene un formato válido.");
-      const allowed = [...SUPA_COLLECTIONS, "credits"];
-      const unexpected = Object.keys(incoming).filter(key => !allowed.includes(key));
-      if (unexpected.length) throw Error("El respaldo contiene secciones no reconocidas: " + unexpected.join(", "));
-      const missing = SUPA_COLLECTIONS.filter(collection => !Object.prototype.hasOwnProperty.call(incoming, collection));
-      if (missing.length) throw Error("El respaldo está incompleto. Faltan: " + missing.join(", "));
-      for (const collection of SUPA_COLLECTIONS) {
-        const records = incoming[collection];
-        if (!records || typeof records !== "object" || Array.isArray(records)) throw Error("El respaldo contiene una colección inválida.");
-        for (const [id, value] of Object.entries(records)) {
-          if (!id || typeof id !== "string" || !value || typeof value !== "object" || Array.isArray(value))
-            throw Error("El respaldo contiene un registro inválido en " + collection + ".");
-        }
-      }
-      if (Object.prototype.hasOwnProperty.call(incoming, "credits")) {
-        const credits = incoming.credits;
-        if (!credits || typeof credits !== "object" || Array.isArray(credits) ||
-            !["contracts", "installments", "transactions", "allocations"].every(key => Array.isArray(credits[key]))) {
-          throw Error("La sección de créditos del respaldo está incompleta o no es válida.");
-        }
-      }
+      globalThis.BackupRestore.validate(incoming);
       // No restaurar mientras existan operaciones offline: se volverían a aplicar
       // después del reemplazo y podrían alterar el contenido del respaldo.
-      const queued = offlineStoreAvailable ? await NucleoOffline.countQueue(user.id) : 0;
+      const queued = await pendingQueueCount(user);
       if (queued > 0) {
         throw Error("No se puede restaurar mientras haya movimientos pendientes de sincronizar. Conéctate a internet y sincronízalos primero.");
       }
-      const rpcName = "restore_user_snapshot";
-      const { error } = await client.rpc(rpcName, { p_snapshot: incoming });
-      if (error?.code === "PGRST202" && !Object.prototype.hasOwnProperty.call(incoming, "credits")) {
-        const legacyResult = await client.rpc("restore_app_data", { p_snapshot: incoming });
-        if (legacyResult.error) throwSupabaseError(legacyResult.error, "No se pudo restaurar el respaldo.");
-      } else if (error) {
-        throwSupabaseError(error, "No se pudo restaurar el respaldo.");
-      }
-
-      // La restauración reemplaza todas las colecciones. Volver a leer el servidor
-      // antes de emitir el resultado evita conservar el snapshot anterior en memoria.
-      await readSnapshot(user);
-      if (!error && incoming.credits) await readCredits();
+      await restoreSnapshot(incoming, user);
       return;
     }
     throw Error("Operación de base de datos no reconocida.");
@@ -334,24 +443,9 @@ async function supaDb() {
   // Coordina escrituras, sincronización y restauración entre pestañas del mismo
   // navegador. En navegadores sin Web Locks se bloquea la restauración para no
   // prometer una exclusión mutua que no podemos garantizar.
-  async function withUserWriteLock(user, action, required = false, failIfBusy = false) {
-    const locks = navigator.locks;
-    if (!locks?.request) {
-      if (required) throw Error("Este navegador no permite garantizar una restauración segura entre pestañas. Abre NÚCLEO en un navegador actualizado e inténtalo de nuevo.");
-      return action();
-    }
-    return locks.request(
-      `nucleo-app-data:${user.id}`,
-      { mode: "exclusive", ...(failIfBusy ? { ifAvailable: true } : {}) },
-      lock => {
-        if (!lock) throw Error("Otra pestaña está guardando o restaurando datos. Espera unos segundos y vuelve a intentarlo.");
-        return action();
-      }
-    );
-  }
   async function request(operation) {
     const user = await sessionUser();
-    return withUserWriteLock(user, async () => {
+    return NucleoWriteLock.run(user, async () => {
       if (!operation) {
         await readSnapshot(user);
         await syncQueue(user);
@@ -385,7 +479,7 @@ async function supaDb() {
   const user = await sessionUser();
   if (navigator.onLine) {
     try {
-      await withUserWriteLock(user, async () => {
+      await NucleoWriteLock.run(user, async () => {
         await readSnapshot(user);
         await syncQueue(user);
       });
@@ -454,6 +548,11 @@ async function supaDb() {
       };
     },
     refresh,
+    restoreSafely: safeRestore,
+    appendRestoreHistory,
+    beginRestoreHistory,
+    finishRestoreHistory,
+    listRestoreHistory,
     async pendingCount() {
       const user = await sessionUser();
       if (!offlineStoreAvailable) return 0;
