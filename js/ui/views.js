@@ -18,13 +18,14 @@ function nucleoIcon(name) {
     chart:'<path d="M3 3v18h18M7 14l4-4 4 3 6-7"/>',
     wallet:'<rect x="3" y="6" width="18" height="15" rx="2"/><path d="M3 10h18m-5 5h2M6 6V4a1 1 0 0 1 1-1h11"/>',
     shield:'<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/>',
+    landmark:'<path d="M3 21h18M5 21V10m14 11V10M3 10h18L12 3 3 10Zm4 0v11m5-11v11m5-11v11"/>',
     chevron:'<path d="m9 18 6-6-6-6"/>',
     close:'<path d="m18 6-12 12M6 6l12 12"/>'
   };
   return '<svg class="lucide-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + (paths[name] || paths.chart) + '</svg>';
 }
 
-// La visibilidad solo afecta los importes de la tarjeta de deudas del resumen.
+// La visibilidad protege todos los importes de la tarjeta de deudas del resumen.
 let debtCardValuesVisible = true;
 
 // Todas las vistas consumen el mismo flujo de ingresos y salidas.
@@ -34,7 +35,9 @@ function render() {
     $('app').innerHTML = `<section class="panel-card"><span class="eyebrow">FINANZAS</span><h1>No pudimos cargar tus datos</h1><p role="alert">Revisa tu conexión e intenta de nuevo. No registres movimientos hasta recuperar el acceso.</p><button class="p" onclick="location.reload()">Reintentar</button> <button data-a="out">Volver a iniciar sesión</button></section>`;
     return;
   }
-  const key = S.viewM || mk(), movements = Finance.movements(S), month = Finance.month(S, key, movements), debts = calc();
+  const currentMonthKey = mk();
+  const key = S.viewM || currentMonthKey, movements = Finance.movements(S), month = Finance.month(S, key, movements), debts = calc();
+  const debtMonth = key === currentMonthKey ? month : Finance.month(S, currentMonthKey, movements);
   const debtSummary = S.creditReady && !S.creditError && globalThis.CreditModule?.debtSummary
     ? CreditModule.debtSummary(debts)
     : { balance: debts.reduce((sum, d) => sum + d.bal, 0), pending: debts.reduce((sum, d) => sum + d.intDue + d.cuDue, 0) };
@@ -79,7 +82,7 @@ function render() {
       <div class="flow-cards credit-kpis"><article class="flow-card flow-card--income"><span class="flow-marker flow-marker--income">${nucleoIcon("banknote")}</span><div><span>Ingresos propios</span><strong>${cop(month.ownIncome)}</strong><small>Sin préstamos ni intereses recibidos.</small></div></article><article class="flow-card flow-card--ordinary"><span class="flow-marker flow-marker--ordinary">${nucleoIcon("shoppingBag")}</span><div><span>Gastos ordinarios</span><strong>${cop(month.ordinaryExpense || 0)}</strong><small>Costo de vida, sin deudas.</small></div></article><article class="flow-card flow-card--finance"><span class="flow-marker flow-marker--finance">${nucleoIcon("badgePercent")}</span><div><span>Intereses y cargos</span><strong>${cop(month.interestAndFees || 0)}</strong><small>Costo de la deuda, sin capital.</small></div></article><article class="flow-card flow-card--cash"><span class="flow-marker flow-marker--cash">${nucleoIcon("scale")}</span><div><span>Flujo de caja</span><strong>${cop(month.cashFlow)}</strong><small>${cop(month.incoming)} recibidos menos ${cop(month.outgoing)} pagados.</small></div></article></div>
     </section>
     ${!month.rows.length ? `<section class="welcome-card"><div><h2>Empieza con un movimiento</h2><p>Registra lo que recibes y lo que pagas. Si pagas una deuda, elige esa opción dentro de Gasto.</p></div><button class="p" data-a="addInc">Registrar ingreso</button><button data-a="addExp">Registrar gasto</button></section>` : ''}
-    <section class="commitment-strip" aria-label="Resumen de deudas"><div><span>Deuda total actual</span><strong>${debtCardValuesVisible ? cop(balance) : "••••••••"}</strong></div><div><span>Pagos pendientes del mes actual</span><strong>${debtCardValuesVisible ? cop(pending) : "••••••"}</strong></div><button class="debt-visibility-toggle" type="button" data-a="toggleDebtCardValues" aria-label="${debtCardValuesVisible ? "Ocultar" : "Mostrar"} importes de deudas" title="${debtCardValuesVisible ? "Ocultar importes" : "Mostrar importes"}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${debtCardValuesVisible ? '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>' : '<path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1.2 0 2.3-.2 3.3-.6"/>'}</svg></button></section>
+    ${debtSummaryCard(balance, pending, debtMonth, mLabel(currentMonthKey))}
     ${dueHTML(debts)}
     <section class="panel-card recent-movements-panel"><button type="button" class="recent-movements-toggle" data-a="toggleRecentMovements" aria-expanded="${S.recentMovementsExpanded ? "true" : "false"}" aria-controls="recent-movements-content"><span class="recent-movements-heading"><strong>Últimos movimientos</strong><small>${month.rows.length} movimientos este mes</small></span><span class="recent-movements-chevron ${S.recentMovementsExpanded ? "is-open" : ""}" aria-hidden="true">›</span></button><div id="recent-movements-content" class="recent-movements-content" ${S.recentMovementsExpanded ? "" : "hidden"}>${transactionsHTML(month.rows.slice(0, 6))}${month.rows.length > 6 ? '<button type="button" class="s recent-movements-all" data-a="tab" data-i="movements">Ver todos los movimientos</button>' : ""}</div></section>
     <section class="dashboard-grid dashboard-charts">${expenseTrendHTML(movements)}${expenseCategoriesHTML(month.expenses)}</section>
@@ -92,6 +95,54 @@ function render() {
     ${tab === 'admin' && S.isAdmin ? adminPanelHTML() : ''}
     ${nucleoReleaseBanner()}<footer class="app-footer">Resultado financiero y flujo de caja se muestran por separado <span>Valores en pesos colombianos (COP)</span><span class="app-version">${nucleoVersionLabel()}</span></footer>
   </div>`;
+}
+
+function debtSummaryMetrics(month, pending) {
+  const paidPrincipal = month.rows
+    .filter(row => row.source === "payments" ||
+      (row.source === "creditTransactions" && row.transactionType === "payment" && row.direction === "expense"))
+    .reduce((total, row) => total + Number(row.parts?.capital || 0), 0);
+  const paid = Number(month.debtPaid || 0);
+  const dueTotal = paid + Number(pending || 0);
+  return {
+    paid,
+    paidPrincipal,
+    paidPercentage: dueTotal > 0 ? Math.min(100, Math.round(paid / dueTotal * 100)) : 0,
+  };
+}
+
+function signedCop(value) {
+  return `${value < 0 ? "−" : "+"}${cop(Math.abs(value))}`;
+}
+
+function debtSummaryCard(balance, pending, month, monthLabel) {
+  const metrics = debtSummaryMetrics(month, pending);
+  const amount = value => debtCardValuesVisible ? cop(value) : "••••••";
+  const percent = debtCardValuesVisible ? `${metrics.paidPercentage} %` : "•• %";
+  const progressWidth = debtCardValuesVisible ? metrics.paidPercentage : 0;
+  const cashFlow = debtCardValuesVisible ? signedCop(month.cashFlow) : "••••••";
+  const result = debtCardValuesVisible ? signedCop(month.result) : "••••••";
+  const eye = debtCardValuesVisible
+    ? '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>'
+    : '<path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1.2 0 2.3-.2 3.3-.6"/>';
+  return `<section class="commitment-strip debt-summary-card" aria-label="Resumen de deudas">
+    <header class="debt-summary-header">
+      <div class="debt-summary-title"><span class="debt-summary-icon" aria-hidden="true">${nucleoIcon("landmark")}</span><h2>Tus deudas</h2></div>
+      <button class="debt-visibility-toggle" type="button" data-a="toggleDebtCardValues" aria-label="${debtCardValuesVisible ? "Ocultar" : "Mostrar"} importes de deudas" aria-pressed="${!debtCardValuesVisible}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${eye}</svg><span>${debtCardValuesVisible ? "Ocultar" : "Mostrar"}</span></button>
+    </header>
+    <div class="debt-summary-metrics">
+      <article class="debt-summary-metric"><span>Deuda total actual</span><strong>${amount(balance)}</strong><small>Lo que aún debes</small></article>
+      <article class="debt-summary-metric"><span>Pendiente este mes</span><strong>${amount(pending)}</strong><small>Por pagar en ${esc(monthLabel)}</small></article>
+    </div>
+    <div class="debt-summary-paid">
+      <div class="debt-summary-paid-heading"><span>Pagado este mes</span><strong>${amount(metrics.paid)}</strong></div>
+      <div class="debt-summary-progress" role="progressbar" aria-label="Pagos realizados de lo programado en ${esc(monthLabel)}" aria-valuemin="0" aria-valuemax="100" ${debtCardValuesVisible ? `aria-valuenow="${metrics.paidPercentage}"` : 'aria-hidden="true"'}><span style="width:${progressWidth}%"></span></div>
+      <small>${debtCardValuesVisible ? `${percent} de lo que tocaba pagar en ${esc(monthLabel)}` : "Porcentaje oculto"}</small>
+    </div>
+    <div class="debt-summary-capital"><div><span class="debt-summary-capital-icon" aria-hidden="true">${nucleoIcon("scale")}</span><span>Capital abonado</span></div><strong>${amount(metrics.paidPrincipal)}</strong></div>
+    <p class="debt-summary-explanation">El capital reduce tu deuda, pero no es un gasto. Por eso el flujo de caja es <strong>${cashFlow}</strong> y el resultado, <strong>${result}</strong>.</p>
+    <button class="debt-summary-link" type="button" data-a="tab" data-i="debts">Ver deudas</button>
+  </section>`;
 }
 
 function transactionsHTML(rows) {

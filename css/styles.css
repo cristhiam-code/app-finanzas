@@ -2323,6 +2323,162 @@ body.modal-open {
   #app .commitment-strip > div:first-child strong { font-size:clamp(14px,4.2vw,18px); }
 }
 
+/* Tarjeta de deudas del resumen: jerarquía, progreso y datos sensibles agrupados. */
+#app .commitment-strip.debt-summary-card {
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  gap:0;
+  padding:16px;
+  border:1px solid var(--bd);
+  border-radius:16px;
+}
+#app .debt-summary-header,
+#app .debt-summary-title,
+#app .debt-summary-paid-heading,
+#app .debt-summary-capital,
+#app .debt-summary-capital > div {
+  display:flex;
+  align-items:center;
+}
+#app .debt-summary-header,
+#app .debt-summary-paid-heading,
+#app .debt-summary-capital { justify-content:space-between; gap:12px; }
+#app .debt-summary-header { margin-bottom:14px; }
+#app .debt-summary-title { gap:10px; min-width:0; }
+#app .debt-summary-title h2 { margin:0; color:var(--tx); font-size:15px; font-weight:650; }
+#app .debt-summary-icon {
+  display:grid;
+  width:32px;
+  height:32px;
+  flex:0 0 32px;
+  place-items:center;
+  border-radius:50%;
+  color:var(--rd);
+  background:color-mix(in srgb,var(--rd) 14%,var(--card));
+}
+#app .debt-summary-icon .lucide-icon { width:17px; height:17px; }
+#app .commitment-strip.debt-summary-card .debt-visibility-toggle {
+  display:flex;
+  width:auto;
+  min-width:0;
+  height:34px;
+  min-height:34px;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  padding:0 10px;
+  border-radius:9px;
+  color:var(--tx);
+  font-size:12px;
+  white-space:nowrap;
+}
+#app .commitment-strip.debt-summary-card .debt-visibility-toggle svg { width:16px; height:16px; }
+#app .commitment-strip.debt-summary-card .debt-visibility-toggle span { display:inline; }
+#app .debt-summary-metrics {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px;
+}
+#app .debt-summary-metric {
+  min-width:0;
+  padding:12px;
+  border-radius:11px;
+  background:var(--bg);
+}
+#app .debt-summary-metric span,
+#app .debt-summary-metric strong,
+#app .debt-summary-metric small { display:block; }
+#app .debt-summary-metric span,
+#app .debt-summary-paid-heading > span,
+#app .debt-summary-capital > div > span:last-child {
+  color:var(--mu);
+  font-size:12px;
+}
+#app .debt-summary-metric strong {
+  margin-top:4px;
+  overflow:hidden;
+  color:var(--tx);
+  font-size:clamp(14px,3.8vw,20px);
+  line-height:1.2;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+  letter-spacing:-.035em;
+}
+#app .debt-summary-metric small {
+  margin-top:3px;
+  overflow:hidden;
+  color:var(--mu);
+  font-size:11px;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+#app .debt-summary-paid { margin-top:14px; }
+#app .debt-summary-paid-heading { margin-bottom:7px; }
+#app .debt-summary-paid-heading strong,
+#app .debt-summary-capital > strong {
+  color:var(--tx);
+  font-size:14px;
+  font-variant-numeric:tabular-nums;
+}
+#app .debt-summary-progress {
+  height:8px;
+  overflow:hidden;
+  border-radius:999px;
+  background:color-mix(in srgb,var(--mu) 18%,var(--card));
+}
+#app .debt-summary-progress > span {
+  display:block;
+  height:100%;
+  border-radius:inherit;
+  background:#4fbd5b;
+  transition:width .25s ease;
+}
+#app .debt-summary-paid > small {
+  display:block;
+  margin-top:6px;
+  color:var(--mu);
+  font-size:11px;
+}
+#app .debt-summary-capital {
+  margin-top:14px;
+  padding-top:12px;
+  border-top:1px solid var(--bd);
+}
+#app .debt-summary-capital > div { gap:8px; }
+#app .debt-summary-capital-icon { color:var(--mu); }
+#app .debt-summary-capital-icon .lucide-icon { width:16px; height:16px; }
+#app .debt-summary-explanation {
+  margin:8px 0 12px;
+  color:var(--mu);
+  font-size:12px;
+  line-height:1.5;
+}
+#app .commitment-strip.debt-summary-card .debt-summary-explanation strong {
+  display:inline;
+  color:var(--tx);
+  font-size:inherit;
+  line-height:inherit;
+  font-weight:600;
+}
+#app .debt-summary-link {
+  width:100%;
+  min-height:38px;
+  border:1px solid var(--bd);
+  border-radius:9px;
+  color:var(--tx);
+  background:transparent;
+  font-size:13px;
+}
+#app .debt-summary-link:hover { border-color:var(--ac); color:var(--ac); }
+@media (max-width:360px) {
+  #app .commitment-strip.debt-summary-card { padding:12px; }
+  #app .debt-summary-metrics { gap:7px; }
+  #app .debt-summary-metric { padding:10px 8px; }
+  #app .debt-summary-metric strong { font-size:13px; }
+}
+
 
 /* Resumen de deudas: dos importes y control de visibilidad compacto, sin CTA ancho. */
 #app .commitment-strip {
