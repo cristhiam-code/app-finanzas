@@ -27,13 +27,14 @@ async function start() {
   document.body.classList.remove("auth-open");
   $("landing").hidden = true;
   $("login").hidden = true;
-  $("app").hidden = false;
-  // Son tareas independientes: ejecutarlas en paralelo evita sumar dos esperas de red.
+  // Mantén la pantalla de carga visible y el dashboard oculto hasta que
+  // los datos base, créditos y permisos hayan terminado de inicializarse.
   await Promise.all([
     measureStartupStage("validación de permisos", initAdminAccess),
     measureStartupStage("carga inicial de datos", init),
   ]);
   $("loading").hidden = true;
+  $("app").hidden = false;
   if (!S.cloud) render();
   else scheduleRender();
 }
