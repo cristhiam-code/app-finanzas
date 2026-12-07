@@ -11,11 +11,27 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="NÚCLEO">
   <meta name="theme-color" content="#0b1220">
+  <!-- Pinta el tema y el splash antes de descargar los estilos y scripts principales. -->
+  <script>try{var p=localStorage.getItem("nucleo-theme")||"auto";document.documentElement.dataset.theme=p==="auto"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):p}catch(e){}</script>
+  <style>
+    html,body{min-height:100%;background:#eaf1fc}
+    :root[data-theme="dark"],:root[data-theme="dark"] body{background:#0b1220}
+    .pre-splash{position:fixed;inset:0;z-index:200;display:grid;place-content:center;justify-items:center;gap:14px;background:linear-gradient(160deg,#dbe7ff,#f4f8ff 55%,#e5f0fb);color:#17315f;font:600 14px/1.3 system-ui,-apple-system,sans-serif}
+    :root[data-theme="dark"] .pre-splash{background:linear-gradient(160deg,#0b1730,#0b1220);color:#c9d6ee}
+    .pre-splash[hidden]{display:none}
+    .pre-splash img{width:72px;height:72px;border-radius:18px;object-fit:cover}
+    .pre-splash p{margin:0}
+    .splash-spin{width:22px;height:22px;border:3px solid rgba(42,79,214,.2);border-top-color:#2a4fd6;border-radius:50%;animation:splash-turn .8s linear infinite}
+    @keyframes splash-turn{to{transform:rotate(360deg)}}
+    @media(prefers-reduced-motion:reduce){.splash-spin{animation:none}}
+  </style>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Las fuentes no bloquean el primer pintado; mientras tanto se usa la fuente del sistema. -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/liquid-glass.css">
   <link rel="stylesheet" href="css/agreement-simulator.css">
@@ -78,7 +94,7 @@
     <button id="forgot" type="button" class="auth-link">Olvidé mi contraseña</button>
     <button id="back-to-landing" type="button" class="back-to-landing">← Volver a NÚCLEO</button>
   </section>
-  <p id="loading" role="status" class="loading-state">Cargando tus finanzas…</p>
+  <div id="loading" role="status" class="pre-splash"><img src="icons/apple-touch-icon.png" alt="" width="72" height="72"><span class="splash-spin" aria-hidden="true"></span><p>Cargando tus finanzas…</p></div>
   <main id="app" hidden></main>
   <div id="m" role="dialog" aria-modal="true" aria-label="Formulario"><form id="f"></form></div>
 
