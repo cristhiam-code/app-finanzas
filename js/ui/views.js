@@ -105,7 +105,7 @@ function render() {
     ${creditDataStatus() === "ready" && !month.rows.length ? `<section class="welcome-card"><div><h2>Empieza con un movimiento</h2><p>Registra lo que recibes y lo que pagas. Si pagas una deuda, elige esa opción dentro de Gasto.</p></div><button class="p" data-a="addInc">Registrar ingreso</button><button data-a="addExp">Registrar gasto</button></section>` : ''}
     ${debtSummaryCard(balance, pending, debtMonth, mLabel(currentMonthKey))}
     ${dueHTML(debts)}
-    <section class="panel-card recent-movements-panel"><button type="button" class="recent-movements-toggle" data-a="toggleRecentMovements" aria-expanded="${S.recentMovementsExpanded ? "true" : "false"}" aria-controls="recent-movements-content"><span class="recent-movements-heading"><strong>Últimos movimientos</strong><small>${month.rows.length} movimientos este mes</small></span><span class="recent-movements-chevron ${S.recentMovementsExpanded ? "is-open" : ""}" aria-hidden="true">›</span></button><div id="recent-movements-content" class="recent-movements-content" ${S.recentMovementsExpanded ? "" : "hidden"}>${creditDataStatus() === "ready" ? transactionsHTML(month.rows.slice(0, 6)) : `<p class="empty-state">${creditDataStatus() === "pending" ? "Cargando todos los movimientos…" : "No se pudieron cargar todos los movimientos. Reintenta la carga."}</p>`}${creditDataStatus() === "ready" && month.rows.length > 6 ? '<button type="button" class="s recent-movements-all" data-a="tab" data-i="movements">Ver todos los movimientos</button>' : ""}</div></section>
+    <section class="panel-card recent-movements-panel"><button type="button" class="recent-movements-toggle" data-a="toggleRecentMovements" aria-expanded="${S.recentMovementsExpanded ? "true" : "false"}" aria-controls="recent-movements-content"><span class="recent-movements-heading"><strong>Últimos movimientos</strong><small>${creditAwareText(month.rows.length + ' movimientos este mes')}</small></span><span class="recent-movements-chevron ${S.recentMovementsExpanded ? "is-open" : ""}" aria-hidden="true">›</span></button><div id="recent-movements-content" class="recent-movements-content" ${S.recentMovementsExpanded ? "" : "hidden"}>${creditDataStatus() === "ready" ? transactionsHTML(month.rows.slice(0, 6)) : `<p class="empty-state">${creditDataStatus() === "pending" ? "Cargando todos los movimientos…" : "No se pudieron cargar todos los movimientos. Reintenta la carga."}</p>`}${creditDataStatus() === "ready" && month.rows.length > 6 ? '<button type="button" class="s recent-movements-all" data-a="tab" data-i="movements">Ver todos los movimientos</button>' : ""}</div></section>
     <section class="dashboard-grid dashboard-charts">${creditDataStatus() === "ready" ? expenseTrendHTML(movements) + expenseCategoriesHTML(month.expenses) : '<article class="panel-card"><p class="empty-state">Los gráficos estarán disponibles cuando los créditos terminen de cargarse.</p></article>'}</section>
     <details class="panel-card"><summary>Meta de ingresos y plan del mes</summary>${goalHTML(month)}${key === mk() ? planHTML(debts, month.ownIncome, month.outgoing, { month: key, asOfDate: today(), ready: S.creditReady && !S.creditError, contracts: S.creditContracts || [], installments: S.creditInstallments || [], allocations: S.creditAllocations || [], transactions: S.creditTransactions || [] }) : '<p>El plan de pagos está disponible para el mes actual.</p>'}</details>` : ''}
     ${tab === 'movements' ? movementsViewHTML(month, key) : ''}
@@ -157,7 +157,7 @@ function debtSummaryCard(balance, pending, month, monthLabel) {
     </div>
     <div class="debt-summary-paid">
       <div class="debt-summary-paid-heading"><span>Pagado este mes</span><strong>${amount(metrics.paid)}</strong></div>
-      <div class="debt-summary-progress" role="progressbar" aria-label="Pagos realizados de lo programado en ${esc(monthLabel)}" aria-valuemin="0" aria-valuemax="100" ${debtCardValuesVisible ? `aria-valuenow="${metrics.paidPercentage}"` : 'aria-hidden="true"'}><span style="width:${progressWidth}%"></span></div>
+      <div class="debt-summary-progress" role="progressbar" aria-label="Pagos realizados de lo programado en ${esc(monthLabel)}" aria-valuemin="0" aria-valuemax="100" ${debtCardValuesVisible && creditDataStatus() === "ready" ? `aria-valuenow="${metrics.paidPercentage}"` : 'aria-hidden="true"'}><span style="width:${progressWidth}%"></span></div>
       <small>${debtCardValuesVisible ? `${percent} de lo que tocaba pagar en ${esc(monthLabel)}` : "Porcentaje oculto"}</small>
     </div>
     <div class="debt-summary-capital"><div><span class="debt-summary-capital-icon" aria-hidden="true">${nucleoIcon("scale")}</span><span>Capital abonado</span></div><strong>${amount(metrics.paidPrincipal)}</strong></div>
@@ -213,15 +213,23 @@ function movementRowHTML(r) {
 }
 function movementsViewHTML(month, key) {
   const filter = MOVEMENT_FILTERS.some(([id]) => id === MOVEMENT_UI.filter) ? MOVEMENT_UI.filter : 'all';
-  const rows = month.rows.filter(row => movementMatchesFilter(row, filter));
+  const creditStatus = creditDataStatus();
+  const rows = creditStatus === "ready" ? month.rows.filter(row => movementMatchesFilter(row, filter)) : [];
   const monthName = String(mLabel(key) || '');
-  const count = filter === 'all' ? `${month.rows.length} movimientos` : `${rows.length} de ${month.rows.length} movimientos`;
+  const count = creditStatus === "ready"
+    ? (filter === 'all' ? `${month.rows.length} movimientos` : `${rows.length} de ${month.rows.length} movimientos`)
+    : creditStatus === "pending" ? "Calculando movimientos…" : "Movimientos no disponibles";
   const groups = [];
   for (const row of rows) {
     const last = groups[groups.length - 1];
     if (last && last.date === row.date) last.rows.push(row); else groups.push({ date: row.date, rows: [row] });
   }
-  const list = !month.rows.length
+  const pendingList = '<div class="empty-state"><h3>' +
+    (creditStatus === "pending" ? "Cargando movimientos…" : "No se pudieron cargar todos los movimientos") +
+    '</h3><p>' +
+    (creditStatus === "pending" ? "Estamos preparando los movimientos y sus totales." : "Reintenta la carga para consultar información completa.") +
+    '</p></div>';
+  const list = creditStatus !== "ready" ? pendingList : !month.rows.length
     ? '<div class="empty-state"><h3>Aún no hay movimientos este mes</h3><p>Agrega un ingreso o gasto con el botón +.</p></div>'
     : !rows.length
       ? '<div class="empty-state"><h3>No hay movimientos en este filtro</h3><p>Prueba con otro filtro o con “Todo”.</p></div>'
