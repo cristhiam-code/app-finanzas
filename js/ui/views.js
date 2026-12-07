@@ -87,7 +87,7 @@ function render() {
     <section class="panel-card recent-movements-panel"><button type="button" class="recent-movements-toggle" data-a="toggleRecentMovements" aria-expanded="${S.recentMovementsExpanded ? "true" : "false"}" aria-controls="recent-movements-content"><span class="recent-movements-heading"><strong>Últimos movimientos</strong><small>${month.rows.length} movimientos este mes</small></span><span class="recent-movements-chevron ${S.recentMovementsExpanded ? "is-open" : ""}" aria-hidden="true">›</span></button><div id="recent-movements-content" class="recent-movements-content" ${S.recentMovementsExpanded ? "" : "hidden"}>${transactionsHTML(month.rows.slice(0, 6))}${month.rows.length > 6 ? '<button type="button" class="s recent-movements-all" data-a="tab" data-i="movements">Ver todos los movimientos</button>' : ""}</div></section>
     <section class="dashboard-grid dashboard-charts">${expenseTrendHTML(movements)}${expenseCategoriesHTML(month.expenses)}</section>
     <details class="panel-card"><summary>Meta de ingresos y plan del mes</summary>${goalHTML(month)}${key === mk() ? planHTML(debts, month.ownIncome, month.outgoing, { month: key, asOfDate: today(), ready: S.creditReady && !S.creditError, contracts: S.creditContracts || [], installments: S.creditInstallments || [], allocations: S.creditAllocations || [], transactions: S.creditTransactions || [] }) : '<p>El plan de pagos está disponible para el mes actual.</p>'}</details>` : ''}
-    ${tab === 'movements' ? `<section class="panel-card"><div class="panel-heading"><div><span class="eyebrow">ENTRADAS Y SALIDAS</span><h2>Todos tus movimientos</h2><p>${month.rows.length} movimientos · ${esc(mLabel(key))}</p></div><div class="movement-heading-actions"><button class="s" data-a="reporte">Ver reporte</button><button class="s" data-a="exportPdf">Descargar extracto PDF</button></div></div>${transactionsHTML(month.rows)}</section>` : ''}
+    ${tab === 'movements' ? movementsViewHTML(month, key) : ''}
     ${tab === 'debts' ? debtsHTML(debts, balance, pending) : ''}
     ${tab === 'credits' ? CreditModule.html() : ''}
     ${tab === 'agreement-simulator' ? AgreementSimulator.html() : ''}
@@ -150,13 +150,73 @@ function transactionsHTML(rows) {
   return `<div class="transaction-list">${rows.map(r => {
     const split = r.parts ? `Capital ${cop(r.parts.capital)} · intereses ${cop(r.parts.interest)}${r.parts.fees ? ` · cargos ${cop(r.parts.fees)}` : ''}` : '';
     const locked = !!S.closed?.[r.date.slice(0, 7)];
-    const actions = `<div class="movement-actions">${r.source === 'creditTransactions' && r.transactionType === 'payment'
+    const actions = movementActionsHTML(r);
+    return `<div class="transaction-row"><span class="transaction-icon ${r.direction === 'income' ? 'income' : 'expense'}" aria-hidden="true">${nucleoIcon(r.direction === "income" ? "income" : "expense")}</span><div class="transaction-info"><strong>${esc(r.title)}</strong><small>${esc(r.cat)} · ${esc(shortDate(r.date))}</small>${split ? `<small class="transaction-detail">${split}</small>` : ''}${r.source === 'payments' && r.note ? `<small class="transaction-detail">${esc(r.note)}</small>` : ''}</div><strong class="transaction-amount ${r.direction === 'income' ? 'ok' : ''}">${r.direction === 'income' ? '+' : '−'}${cop(r.amount)}</strong>${actions}</div>`;
+  }).join('')}</div>`;
+}
+function movementActionsHTML(r) {
+  const locked = !!S.closed?.[r.date.slice(0, 7)];
+  return `<div class="movement-actions">${r.source === 'creditTransactions' && r.transactionType === 'payment'
       ? locked ? '<span class="tag">Cerrado</span>' : r.hasExtraPrincipal ? '<span class="tag">Abono extra · revisión manual</span>' : r.canReverse ? `<button class="s" data-a="creditReversePayment" data-i="${esc(r.id)}">Anular pago</button>` : '<span class="tag">Anula primero los pagos posteriores</span>'
       : r.source === 'creditTransactions' && r.transactionType === 'disbursement' && r.canDeleteCreditContract
         ? locked ? '<span class="tag">Cerrado</span>' : `<button class="s" data-a="creditDeleteContract" data-i="${esc(r.id)}">Eliminar crédito</button>`
         : r.nonEditable ? '<span class="movement-protected" role="img" aria-label="Crédito protegido" title="Este movimiento se administra desde el módulo Créditos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>Protegido</span></span>' : locked ? '<span class="movement-protected" role="img" aria-label="Mes cerrado" title="Reabre el mes para modificar este movimiento"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>Cerrado</span></span>' : `<button class="icon-action" data-a="${r.action}" data-i="${esc(r.id)}" aria-label="Editar ${esc(r.title)}" title="Editar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button>${r.deleteAction ? `<button class="icon-action delete-action" data-a="${r.deleteAction}" data-i="${esc(r.id)}" aria-label="Eliminar ${esc(r.title)}" title="Eliminar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/></svg></button>` : ''}`}</div>`;
-    return `<div class="transaction-row"><span class="transaction-icon ${r.direction === 'income' ? 'income' : 'expense'}" aria-hidden="true">${nucleoIcon(r.direction === "income" ? "income" : "expense")}</span><div class="transaction-info"><strong>${esc(r.title)}</strong><small>${esc(r.cat)} · ${esc(shortDate(r.date))}</small>${split ? `<small class="transaction-detail">${split}</small>` : ''}${r.source === 'payments' && r.note ? `<small class="transaction-detail">${esc(r.note)}</small>` : ''}</div><strong class="transaction-amount ${r.direction === 'income' ? 'ok' : ''}">${r.direction === 'income' ? '+' : '−'}${cop(r.amount)}</strong>${actions}</div>`;
-  }).join('')}</div>`;
+}
+
+// MOVIMIENTOS (vista móvil): solo presentación. Usa los totales y filas que ya calcula Finance.
+let MOVEMENT_UI = { filter: 'all', openId: null, menuOpen: false };
+const MOVEMENT_FILTERS = [['all', 'Todo'], ['income', 'Ingresos'], ['expense', 'Gastos'], ['debts', 'Deudas']];
+function movementMatchesFilter(row, filter) {
+  if (filter === 'income') return row.source === 'incomes';
+  if (filter === 'expense') return row.source === 'expenses';
+  if (filter === 'debts') return row.source === 'payments' || row.source === 'creditTransactions';
+  return true;
+}
+function movementDayLabel(date) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ''))) return String(date || '');
+  const [year, month, day] = date.split('-').map(Number);
+  const parts = new Intl.DateTimeFormat('es-CO', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' })
+    .formatToParts(new Date(Date.UTC(year, month - 1, day)));
+  const pick = type => (parts.find(part => part.type === type)?.value || '').replace('.', '');
+  return `${pick('weekday')} ${pick('day')} ${pick('month')}`;
+}
+function movementSignedTotal(rows) {
+  return rows.reduce((total, row) => total + (row.direction === 'income' ? 1 : -1) * Number(row.amount || 0), 0);
+}
+function movementRowHTML(r) {
+  const open = MOVEMENT_UI.openId === r.uid, income = r.direction === 'income';
+  const split = r.parts ? `Capital ${cop(r.parts.capital)} · intereses ${cop(r.parts.interest)}${r.parts.fees ? ` · cargos ${cop(r.parts.fees)}` : ''}` : '';
+  const note = r.source === 'payments' && r.note ? `<p>${esc(r.note)}</p>` : '';
+  const detail = open ? `<div class="mv-detail">${split ? `<p>${split}</p>` : ''}${note}<p>Fecha: ${esc(shortDate(r.date))}</p>${movementActionsHTML(r)}</div>` : '';
+  return `<div class="mv-item${open ? ' open' : ''}"><button type="button" class="mv-row" data-a="mvToggle" data-i="${esc(r.uid)}" aria-expanded="${open}"><span class="mv-main"><strong>${esc(r.title)}</strong><small>${esc(r.cat)}</small></span><strong class="mv-amount${income ? ' in' : ''}">${income ? '+' : '−'}${cop(r.amount)}</strong></button>${detail}</div>`;
+}
+function movementsViewHTML(month, key) {
+  const filter = MOVEMENT_FILTERS.some(([id]) => id === MOVEMENT_UI.filter) ? MOVEMENT_UI.filter : 'all';
+  const rows = month.rows.filter(row => movementMatchesFilter(row, filter));
+  const monthName = String(mLabel(key) || '');
+  const count = filter === 'all' ? `${month.rows.length} movimientos` : `${rows.length} de ${month.rows.length} movimientos`;
+  const groups = [];
+  for (const row of rows) {
+    const last = groups[groups.length - 1];
+    if (last && last.date === row.date) last.rows.push(row); else groups.push({ date: row.date, rows: [row] });
+  }
+  const list = !month.rows.length
+    ? '<div class="empty-state"><h3>Aún no hay movimientos este mes</h3><p>Agrega un ingreso o gasto con el botón +.</p></div>'
+    : !rows.length
+      ? '<div class="empty-state"><h3>No hay movimientos en este filtro</h3><p>Prueba con otro filtro o con “Todo”.</p></div>'
+      : groups.map(group => {
+        const total = movementSignedTotal(group.rows);
+        return `<section class="mv-day"><header class="mv-day-head"><span>${esc(movementDayLabel(group.date))}</span><span>${total < 0 ? '−' : '+'}${cop(Math.abs(total))}</span></header>${group.rows.map(movementRowHTML).join('')}</section>`;
+      }).join('');
+  const menu = MOVEMENT_UI.menuOpen
+    ? '<div class="mv-menu" role="menu"><button type="button" role="menuitem" data-a="mvReport">Ver reporte</button><button type="button" role="menuitem" data-a="mvPdf">Descargar extracto PDF</button></div>'
+    : '';
+  return `<section class="mv-view panel-card" aria-label="Movimientos">
+    <header class="mv-head"><div><h2 class="mv-title">Movimientos</h2><p class="mv-sub">${esc(monthName.charAt(0).toUpperCase() + monthName.slice(1))} · ${count}</p></div><div class="mv-menu-wrap"><button type="button" class="mv-more" data-a="mvMenu" aria-label="Más opciones" aria-haspopup="menu" aria-expanded="${MOVEMENT_UI.menuOpen}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>${menu}</div></header>
+    <div class="mv-totals"><div><span>Entradas</span><strong class="in">+${cop(month.incoming)}</strong></div><div><span>Salidas</span><strong>−${cop(month.outgoing)}</strong></div></div>
+    <div class="mv-filters" role="group" aria-label="Filtrar movimientos">${MOVEMENT_FILTERS.map(([id, label]) => `<button type="button" data-a="mvFilter" data-i="${id}" aria-pressed="${filter === id}" class="${filter === id ? 'active' : ''}">${label}</button>`).join('')}</div>
+    <div class="mv-list">${list}</div>
+  </section>`;
 }
 function debtsHTML(debts, balance, pending) {
   return `<section class="panel-card"><div class="panel-heading"><div><span class="eyebrow">COMPROMISOS</span><h2>Mis deudas</h2><p>Saldos actuales al día de hoy · independientes del mes consultado</p></div><div class="debt-heading-actions"><button class="s" data-a="exportDebtPdf">Descargar informe PDF</button><button class="p" data-a="addDebt">+ Agregar deuda</button></div></div><p class="explanation">Agregar una deuda registra lo que debes. El gasto se genera cuando pagas. Indica el capital pendiente al comenzar a usar la app; no vuelvas a registrar pagos anteriores a ese saldo.</p><div class="debt-totals"><div><small>Saldo actual</small><strong>${cop(balance)}</strong></div><div><small>Pendiente del mes actual</small><strong>${cop(pending)}</strong></div></div><div class="debt-list">${debts.length ? debts.map(d => `<div class="debt-row"><div class="debt-main"><span class="debt-number" aria-hidden="true">${d.act ? '↘' : '✓'}</span><div class="debt-name"><strong>${esc(d.name)}</strong><small>${d.act ? "Intereses " + cop(d.monthlyInterest || 0) + "/mes" + (d.dueDate ? " · próximo vencimiento: " + shortDate(d.dueDate) : d.firstDueDate ? " · primer vencimiento: " + shortDate(d.firstDueDate) : d.dueDay ? " · día de pago mensual: " + d.dueDay : "") : 'Deuda pagada'}</small>${d.totalInstallments ? `<small class="debt-installments">Cuotas: ${d.done} de ${d.totalInstallments} pagadas · faltan ${d.remainingInstallments}</small>` : ''}</div></div><div class="debt-balance"><strong>${cop(d.bal)}</strong><small>Capital pendiente</small></div><div class="debt-actions">${d.act ? `<button class="p s" data-a="addPay" data-i="${esc(d.id)}">Pagar</button>` : '<span class="tag g">Pagada</span>'}<button class="s" data-a="editDebt" data-i="${esc(d.id)}">Editar</button><button class="s" data-a="delDebt" data-i="${esc(d.id)}">Eliminar</button></div></div>`).join('') : '<div class="empty-state"><h3>Agrega tu primera deuda</h3><p>Después puedes registrar cada pago como un gasto y ver cómo baja el capital pendiente.</p></div>'}</div></section>${dueHTML(debts)}<details class="panel-card"><summary>Explorar cuándo terminaría de pagar</summary>${simHTML(debts)}</details>`;

@@ -77,3 +77,20 @@ document.addEventListener("keydown", e => {
   const menu = $("quick-actions");
   if (menu) { menu.remove(); returnFocus?.focus(); }
 });
+
+// MOVIMIENTOS: filtros, detalle de fila y menú ⋯ (solo estado de pantalla, no se guarda).
+A.mvFilter = filter => { MOVEMENT_UI.filter = filter; MOVEMENT_UI.openId = null; MOVEMENT_UI.menuOpen = false; render(); };
+A.mvToggle = uid => { MOVEMENT_UI.openId = MOVEMENT_UI.openId === uid ? null : uid; MOVEMENT_UI.menuOpen = false; render(); };
+A.mvMenu = () => { MOVEMENT_UI.menuOpen = !MOVEMENT_UI.menuOpen; render(); };
+A.mvReport = () => { MOVEMENT_UI.menuOpen = false; render(); return A.reporte(); };
+A.mvPdf = () => { MOVEMENT_UI.menuOpen = false; render(); return A.exportPdf(); };
+document.addEventListener("click", event => {
+  if (!MOVEMENT_UI.menuOpen || event.target.closest(".mv-menu-wrap")) return;
+  MOVEMENT_UI.menuOpen = false;
+  render();
+});
+document.addEventListener("keydown", event => {
+  if (event.key !== "Escape" || !MOVEMENT_UI.menuOpen) return;
+  MOVEMENT_UI.menuOpen = false;
+  render();
+});
