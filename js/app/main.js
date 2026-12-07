@@ -127,7 +127,10 @@ $("app").onclick = async event => {
 };
 
 async function refreshData() {
-  if (!S.db) return;
+  // Durante el arranque init() es la única autoridad de la primera lectura.
+  // Evita que visibilitychange/online o el temporizador inicien otra lectura
+  // mientras las suscripciones y los créditos aún están consolidándose.
+  if (!S.db || !S.ready) return;
   try {
     await S.db.refresh();
     if (globalThis.CreditModule) await CreditModule.load({ quiet: true });
