@@ -12,6 +12,39 @@ async function measureStartupStage(name, task) {
 }
 let renderFrame = 0;
 
+// Los créditos no bloquean la primera vista. El límite solo informa de una demora:
+// nunca convierte una carga pendiente en una carga exitosa.
+const CREDIT_LOAD_LIMIT_MS = 15000;
+function loadCreditData() {
+  if (!globalThis.CreditModule) {
+    S.creditReady = true;
+    S.creditError = "No se pudo iniciar el módulo de créditos.";
+    scheduleRender();
+    return;
+  }
+  S.creditReady = false;
+  S.creditError = "";
+  const timeoutId = setTimeout(() => {
+    if (!S.creditReady && !S.creditError) {
+      S.creditError = "Los créditos están tardando más de lo habitual. Reintenta para actualizar la información.";
+      scheduleRender();
+    }
+  }, CREDIT_LOAD_LIMIT_MS);
+  Promise.resolve()
+    .then(() => CreditModule.load({ quiet: true }))
+    .then(() => {
+      clearTimeout(timeoutId);
+      scheduleRender();
+    })
+    .catch(error => {
+      clearTimeout(timeoutId);
+      S.creditReady = true;
+      S.creditError = error.message || "No se pudieron cargar los créditos.";
+      console.error("Error inesperado al cargar los créditos:", error);
+      scheduleRender();
+    });
+}
+
 // Agrupa cambios simultáneos de Supabase en un solo render por frame.
 function scheduleRender() {
   if (renderFrame) return;
@@ -27,12 +60,22 @@ async function start() {
   document.body.classList.remove("auth-open");
   $("landing").hidden = true;
   $("login").hidden = true;
-  // Mantén la pantalla de carga visible y el dashboard oculto hasta que
-  // los datos base, créditos y permisos hayan terminado de inicializarse.
-  await Promise.all([
-    measureStartupStage("validación de permisos", initAdminAccess),
-    measureStartupStage("carga inicial de datos", init),
-  ]);
+  // El splash permanece hasta que Supabase haya recuperado los datos base.
+  // La lectura de créditos continúa en segundo plano y no bloquea el dashboard.
+  try {
+    await Promise.all([
+      measureStartupStage("validación de permisos", initAdminAccess),
+      measureStartupStage("carga inicial de datos", init),
+    ]);
+  } catch (error) {
+    console.error("No se pudo completar el arranque de NÚCLEO:", error);
+    S.db = null;
+    S.cloud = false;
+    S.ready = true;
+    S.err = navigator.onLine
+      ? "No pudimos preparar tus datos. Comprueba tu conexión e inténtalo de nuevo."
+      : "No hay conexión para recuperar tus datos. Conéctate e inténtalo de nuevo.";
+  }
   $("loading").hidden = true;
   $("app").hidden = false;
   if (!S.cloud) render();
@@ -107,11 +150,11 @@ async function init() {
     S.closed = snapshot.exists ? snapshot.data() : {};
     scheduleRender();
   });
-  if (globalThis.CreditModule) await CreditModule.load({ quiet: true });
-  // CreditModule.load marca creditReady incluso si el módulo no está disponible
-  // o informa un error recuperable; en ambos casos ya puede mostrarse el estado real.
+  // Los snapshots base ya están disponibles: podemos mostrar el dashboard.
+  // Los créditos se cargan en segundo plano y sus importes permanecen protegidos.
   S.ready = true;
   scheduleRender();
+  loadCreditData();
 }
 
 A.toggleDebtCardValues = () => { debtCardValuesVisible = !debtCardValuesVisible; render(); };
