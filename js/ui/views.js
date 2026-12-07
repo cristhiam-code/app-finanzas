@@ -30,7 +30,7 @@ let debtCardValuesVisible = true;
 
 // Todas las vistas consumen el mismo flujo de ingresos y salidas.
 function render() {
-  if ($('app').hidden) return;
+  if ($('app').hidden || !S.ready) return;
   if (S.ready && !S.cloud) {
     $('app').innerHTML = `<section class="panel-card"><span class="eyebrow">FINANZAS</span><h1>No pudimos cargar tus datos</h1><p role="alert">Revisa tu conexión e intenta de nuevo. No registres movimientos hasta recuperar el acceso.</p><button class="p" onclick="location.reload()">Reintentar</button> <button data-a="out">Volver a iniciar sesión</button></section>`;
     return;
