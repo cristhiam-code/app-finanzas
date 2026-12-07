@@ -80,7 +80,8 @@ async function init() {
     return;
   }
 
-  S.ready = true;
+  // Mantiene el Resumen oculto hasta que lleguen los datos base y los créditos.
+  // Las suscripciones notifican de inmediato, pero render() no presenta datos parciales.
   const sub = (name, key) => S.db.collection(name).onSnapshot(snapshot => {
     S[key] = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
     scheduleRender();
@@ -106,6 +107,10 @@ async function init() {
     scheduleRender();
   });
   if (globalThis.CreditModule) await CreditModule.load({ quiet: true });
+  // CreditModule.load marca creditReady incluso si el módulo no está disponible
+  // o informa un error recuperable; en ambos casos ya puede mostrarse el estado real.
+  S.ready = true;
+  scheduleRender();
 }
 
 A.toggleDebtCardValues = () => { debtCardValuesVisible = !debtCardValuesVisible; render(); };
