@@ -27,6 +27,26 @@ function nucleoIcon(name) {
 
 // La visibilidad protege todos los importes de la tarjeta de deudas del resumen.
 let debtCardValuesVisible = true;
+// Los importes que combinan movimientos normales y créditos solo son fiables
+// cuando la lectura de créditos terminó correctamente.
+function creditDataStatus() {
+  if (!S.cloud || !globalThis.CreditModule || S.creditError) return "error";
+  return S.creditReady ? "ready" : "pending";
+}
+function creditAwareValue(html) {
+  const status = creditDataStatus();
+  if (status === "pending") return '<span class="calc-pending" role="status">Calculando…</span>';
+  if (status === "error") return '<span class="calc-unavailable">No disponible</span>';
+  return html;
+}
+function creditAwareText(readyText) {
+  const status = creditDataStatus();
+  return status === "ready" ? readyText : status === "pending" ? "Calculando…" : "No disponible";
+}
+function creditStatusNoticeHTML() {
+  if (creditDataStatus() !== "error" || !S.creditError) return "";
+  return '<p class="notice bad" role="alert">' + esc(S.creditError) + ' <button class="s" type="button" onclick="location.reload()">Reintentar</button></p>';
+}
 
 // Todas las vistas consumen el mismo flujo de ingresos y salidas.
 function render() {
@@ -78,8 +98,8 @@ function render() {
     ${S.err ? `<p class="notice bad" role="alert">${esc(S.err)} <button class="s" onclick="location.reload()">Reintentar</button></p>` : ''}
     ${closed ? '<p class="notice">Los movimientos de este mes están protegidos. Reabre el mes para hacer cambios.</p>' : ''}
     ${tab === 'summary' ? `<section class="cash-overview credit-cash-overview" aria-label="Indicadores financieros del mes">
-      <article class="result-card"><span class="eyebrow">RESULTADO FINANCIERO DEL MES</span><strong class="result-value">${cop(month.result)}</strong><p>Suma tus ingresos propios y los intereses/cargos recibidos; resta gastos cotidianos e intereses/cargos pagados. No resta la parte de los pagos que reduce la deuda, así que no es el efectivo disponible.</p>${month.financeIncome ? '<p class="result-note">Incluye ' + cop(month.financeIncome) + ' de intereses y cargos recibidos.</p>' : ''}</article>
-      <div class="flow-cards credit-kpis"><article class="flow-card flow-card--income"><span class="flow-marker flow-marker--income">${nucleoIcon("banknote")}</span><div><span>Ingresos propios</span><strong>${cop(month.ownIncome)}</strong><small>Sin préstamos ni intereses recibidos.</small></div></article><article class="flow-card flow-card--ordinary"><span class="flow-marker flow-marker--ordinary">${nucleoIcon("shoppingBag")}</span><div><span>Gastos ordinarios</span><strong>${cop(month.ordinaryExpense || 0)}</strong><small>Costo de vida, sin deudas.</small></div></article><article class="flow-card flow-card--finance"><span class="flow-marker flow-marker--finance">${nucleoIcon("badgePercent")}</span><div><span>Intereses y cargos</span><strong>${cop(month.interestAndFees || 0)}</strong><small>Costo de la deuda, sin capital.</small></div></article><article class="flow-card flow-card--cash"><span class="flow-marker flow-marker--cash">${nucleoIcon("scale")}</span><div><span>Flujo de caja</span><strong>${cop(month.cashFlow)}</strong><small>${cop(month.incoming)} recibidos menos ${cop(month.outgoing)} pagados.</small></div></article></div>
+      <article class="result-card"><span class="eyebrow">RESULTADO FINANCIERO DEL MES</span><strong class="result-value">${creditAwareValue(cop(month.result))}</strong><p>Suma tus ingresos propios y los intereses/cargos recibidos; resta gastos cotidianos e intereses/cargos pagados. No resta la parte de los pagos que reduce la deuda, así que no es el efectivo disponible.</p>${creditDataStatus() === 'ready' && month.financeIncome ? '<p class="result-note">Incluye ' + cop(month.financeIncome) + ' de intereses y cargos recibidos.</p>' : ''}</article>
+      <div class="flow-cards credit-kpis"><article class="flow-card flow-card--income"><span class="flow-marker flow-marker--income">${nucleoIcon("banknote")}</span><div><span>Ingresos propios</span><strong>${cop(month.ownIncome)}</strong><small>Sin préstamos ni intereses recibidos.</small></div></article><article class="flow-card flow-card--ordinary"><span class="flow-marker flow-marker--ordinary">${nucleoIcon("shoppingBag")}</span><div><span>Gastos ordinarios</span><strong>${cop(month.ordinaryExpense || 0)}</strong><small>Costo de vida, sin deudas.</small></div></article><article class="flow-card flow-card--finance"><span class="flow-marker flow-marker--finance">${nucleoIcon("badgePercent")}</span><div><span>Intereses y cargos</span><strong>${creditAwareValue(cop(month.interestAndFees || 0))}</strong><small>Costo de la deuda, sin capital.</small></div></article><article class="flow-card flow-card--cash"><span class="flow-marker flow-marker--cash">${nucleoIcon("scale")}</span><div><span>Flujo de caja</span><strong>${creditAwareValue(cop(month.cashFlow))}</strong><small>${creditAwareText(cop(month.incoming) + ' recibidos menos ' + cop(month.outgoing) + ' pagados.')}</small></div></article></div>
     </section>
     ${!month.rows.length ? `<section class="welcome-card"><div><h2>Empieza con un movimiento</h2><p>Registra lo que recibes y lo que pagas. Si pagas una deuda, elige esa opción dentro de Gasto.</p></div><button class="p" data-a="addInc">Registrar ingreso</button><button data-a="addExp">Registrar gasto</button></section>` : ''}
     ${debtSummaryCard(balance, pending, debtMonth, mLabel(currentMonthKey))}
@@ -117,11 +137,11 @@ function signedCop(value) {
 
 function debtSummaryCard(balance, pending, month, monthLabel) {
   const metrics = debtSummaryMetrics(month, pending);
-  const amount = value => debtCardValuesVisible ? cop(value) : "••••••";
-  const percent = debtCardValuesVisible ? `${metrics.paidPercentage} %` : "•• %";
-  const progressWidth = debtCardValuesVisible ? metrics.paidPercentage : 0;
-  const cashFlow = debtCardValuesVisible ? signedCop(month.cashFlow) : "••••••";
-  const result = debtCardValuesVisible ? signedCop(month.result) : "••••••";
+  const amount = value => debtCardValuesVisible ? creditAwareValue(cop(value)) : "••••••";
+  const percent = debtCardValuesVisible ? creditAwareText(`${metrics.paidPercentage} %`) : "•• %";
+  const progressWidth = debtCardValuesVisible && creditDataStatus() === "ready" ? metrics.paidPercentage : 0;
+  const cashFlow = debtCardValuesVisible ? creditAwareValue(signedCop(month.cashFlow)) : "••••••";
+  const result = debtCardValuesVisible ? creditAwareValue(signedCop(month.result)) : "••••••";
   const eye = debtCardValuesVisible
     ? '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>'
     : '<path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1.2 0 2.3-.2 3.3-.6"/>';
@@ -213,13 +233,13 @@ function movementsViewHTML(month, key) {
     : '';
   return `<section class="mv-view panel-card" aria-label="Movimientos">
     <header class="mv-head"><div><h2 class="mv-title">Movimientos</h2><p class="mv-sub">${esc(monthName.charAt(0).toUpperCase() + monthName.slice(1))} · ${count}</p></div><div class="mv-menu-wrap"><button type="button" class="mv-more" data-a="mvMenu" aria-label="Más opciones" aria-haspopup="menu" aria-expanded="${MOVEMENT_UI.menuOpen}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>${menu}</div></header>
-    <div class="mv-totals"><div><span>Entradas</span><strong class="in">+${cop(month.incoming)}</strong></div><div><span>Salidas</span><strong>−${cop(month.outgoing)}</strong></div></div>
+    <div class="mv-totals"><div><span>Entradas</span><strong class="in">${creditAwareValue('+' + cop(month.incoming))}</strong></div><div><span>Salidas</span><strong>${creditAwareValue('−' + cop(month.outgoing))}</strong></div></div>
     <div class="mv-filters" role="group" aria-label="Filtrar movimientos">${MOVEMENT_FILTERS.map(([id, label]) => `<button type="button" data-a="mvFilter" data-i="${id}" aria-pressed="${filter === id}" class="${filter === id ? 'active' : ''}">${label}</button>`).join('')}</div>
     <div class="mv-list">${list}</div>
   </section>`;
 }
 function debtsHTML(debts, balance, pending) {
-  return `<section class="panel-card"><div class="panel-heading"><div><span class="eyebrow">COMPROMISOS</span><h2>Mis deudas</h2><p>Saldos actuales al día de hoy · independientes del mes consultado</p></div><div class="debt-heading-actions"><button class="s" data-a="exportDebtPdf">Descargar informe PDF</button><button class="p" data-a="addDebt">+ Agregar deuda</button></div></div><p class="explanation">Agregar una deuda registra lo que debes. El gasto se genera cuando pagas. Indica el capital pendiente al comenzar a usar la app; no vuelvas a registrar pagos anteriores a ese saldo.</p><div class="debt-totals"><div><small>Saldo actual</small><strong>${cop(balance)}</strong></div><div><small>Pendiente del mes actual</small><strong>${cop(pending)}</strong></div></div><div class="debt-list">${debts.length ? debts.map(d => `<div class="debt-row"><div class="debt-main"><span class="debt-number" aria-hidden="true">${d.act ? '↘' : '✓'}</span><div class="debt-name"><strong>${esc(d.name)}</strong><small>${d.act ? "Intereses " + cop(d.monthlyInterest || 0) + "/mes" + (d.dueDate ? " · próximo vencimiento: " + shortDate(d.dueDate) : d.firstDueDate ? " · primer vencimiento: " + shortDate(d.firstDueDate) : d.dueDay ? " · día de pago mensual: " + d.dueDay : "") : 'Deuda pagada'}</small>${d.totalInstallments ? `<small class="debt-installments">Cuotas: ${d.done} de ${d.totalInstallments} pagadas · faltan ${d.remainingInstallments}</small>` : ''}</div></div><div class="debt-balance"><strong>${cop(d.bal)}</strong><small>Capital pendiente</small></div><div class="debt-actions">${d.act ? `<button class="p s" data-a="addPay" data-i="${esc(d.id)}">Pagar</button>` : '<span class="tag g">Pagada</span>'}<button class="s" data-a="editDebt" data-i="${esc(d.id)}">Editar</button><button class="s" data-a="delDebt" data-i="${esc(d.id)}">Eliminar</button></div></div>`).join('') : '<div class="empty-state"><h3>Agrega tu primera deuda</h3><p>Después puedes registrar cada pago como un gasto y ver cómo baja el capital pendiente.</p></div>'}</div></section>${dueHTML(debts)}<details class="panel-card"><summary>Explorar cuándo terminaría de pagar</summary>${simHTML(debts)}</details>`;
+  return `<section class="panel-card"><div class="panel-heading"><div><span class="eyebrow">COMPROMISOS</span><h2>Mis deudas</h2><p>Saldos actuales al día de hoy · independientes del mes consultado</p></div><div class="debt-heading-actions"><button class="s" data-a="exportDebtPdf">Descargar informe PDF</button><button class="p" data-a="addDebt">+ Agregar deuda</button></div></div><p class="explanation">Agregar una deuda registra lo que debes. El gasto se genera cuando pagas. Indica el capital pendiente al comenzar a usar la app; no vuelvas a registrar pagos anteriores a ese saldo.</p><div class="debt-totals"><div><small>Saldo actual</small><strong>${creditAwareValue(cop(balance))}</strong></div><div><small>Pendiente del mes actual</small><strong>${creditAwareValue(cop(pending))}</strong></div></div><div class="debt-list">${debts.length ? debts.map(d => `<div class="debt-row"><div class="debt-main"><span class="debt-number" aria-hidden="true">${d.act ? '↘' : '✓'}</span><div class="debt-name"><strong>${esc(d.name)}</strong><small>${d.act ? "Intereses " + cop(d.monthlyInterest || 0) + "/mes" + (d.dueDate ? " · próximo vencimiento: " + shortDate(d.dueDate) : d.firstDueDate ? " · primer vencimiento: " + shortDate(d.firstDueDate) : d.dueDay ? " · día de pago mensual: " + d.dueDay : "") : 'Deuda pagada'}</small>${d.totalInstallments ? `<small class="debt-installments">Cuotas: ${d.done} de ${d.totalInstallments} pagadas · faltan ${d.remainingInstallments}</small>` : ''}</div></div><div class="debt-balance"><strong>${cop(d.bal)}</strong><small>Capital pendiente</small></div><div class="debt-actions">${d.act ? `<button class="p s" data-a="addPay" data-i="${esc(d.id)}">Pagar</button>` : '<span class="tag g">Pagada</span>'}<button class="s" data-a="editDebt" data-i="${esc(d.id)}">Editar</button><button class="s" data-a="delDebt" data-i="${esc(d.id)}">Eliminar</button></div></div>`).join('') : '<div class="empty-state"><h3>Agrega tu primera deuda</h3><p>Después puedes registrar cada pago como un gasto y ver cómo baja el capital pendiente.</p></div>'}</div></section>${dueHTML(debts)}<details class="panel-card"><summary>Explorar cuándo terminaría de pagar</summary>${simHTML(debts)}</details>`;
 }
 function expenseTrendHTML(movements) {
   const key = S.viewM || mk(), [year, month] = key.split('-').map(Number);
