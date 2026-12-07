@@ -3501,3 +3501,20 @@ body.modal-open {
   .mv-totals strong { font-size:15px; }
   .mv-amount { font-size:15px; }
 }
+
+
+/* Estado de importes dependientes de créditos durante la carga inicial. */
+.calc-pending {
+  display:inline-block;
+  min-width:9ch;
+  color:var(--mu);
+  font-weight:650;
+  border-radius:8px;
+  background:linear-gradient(90deg,transparent,rgba(120,140,180,.14),transparent);
+  background-size:200% 100%;
+  animation:calc-shimmer 1.2s linear infinite;
+  user-select:none;
+}
+.calc-unavailable { color:var(--mu); font-size:.9em; font-weight:600; }
+@keyframes calc-shimmer { to { background-position:-200% 0; } }
+@media (prefers-reduced-motion:reduce) { .calc-pending { animation:none; } }
