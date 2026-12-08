@@ -82,17 +82,17 @@ function form(title, fields, ok, successMessage = "Movimiento guardado", submitL
       <button type="button" class="calc-use" disabled data-calc-use="${k}">Usar este valor</button><div class="calc-keys">
       <button type="button" class="clr" data-k="C">C</button><button type="button" data-k="⌫" aria-label="Borrar último dígito">⌫</button><button type="button" class="op" data-k="÷" aria-label="Dividir">÷</button><button type="button" class="op" data-k="×" aria-label="Multiplicar">×</button>
       <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button><button type="button" class="op" data-k="−" aria-label="Restar">−</button>
-      <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" class="op" data-k="+ " aria-label="Sumar">+</button>
+      <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" class="op" data-k="+" aria-label="Sumar">+</button>
       <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" class="eq" data-k="=" aria-label="Igual">=</button>
       <button type="button" class="wide" data-k="0">0</button><button type="button" data-k=".">,</button><button type="button" data-k="000">000</button></div>`;
     calcFields.forEach(x=>{
       const pad=f.querySelector(`[data-calc-pad="${x.k}"]`),toggle=f.querySelector(`[data-calc-toggle="${x.k}"]`);engines[x.k]={tokens:[],cur:""};
-      toggle.addEventListener("click",()=>{const opening=pad.hidden;pad.hidden=!opening;toggle.setAttribute("aria-expanded",String(opening));if(opening){pad.innerHTML=padMarkup(x.k);const init=f.querySelector("#field-"+x.k).value.replace(/[.,\\s]/g,"");engines[x.k]={tokens:[],cur:/^\\d+$/.test(init)?init:""};renderCalc(x.k)}else pad.innerHTML=""});
+      toggle.addEventListener("click",()=>{const opening=pad.hidden;pad.hidden=!opening;toggle.setAttribute("aria-expanded",String(opening));if(opening){pad.innerHTML=padMarkup(x.k);const init=f.querySelector("#field-"+x.k).value.replace(/[.,\s]/g,"");engines[x.k]={tokens:[],cur:/^\d+$/.test(init)?init:""};renderCalc(x.k)}else pad.innerHTML=""});
     });
     f.onclick=e=>{
       const key=e.target.closest("[data-k]");
       if(key){const k=key.closest("[data-calc-pad]").dataset.calcPad,s=engines[k],v=key.dataset.k;
-        if(/^\\d$|^000$/.test(v))s.cur=(s.cur==="0"?"":s.cur)+v;
+        if(/^\d$|^000$/.test(v))s.cur=(s.cur==="0"?"":s.cur)+v;
         else if(v==="."){if(!s.cur.includes("."))s.cur=(s.cur||"0")+"."}
         else if(v==="C"){s.tokens=[];s.cur=""}
         else if(v==="⌫"){if(s.cur)s.cur=s.cur.slice(0,-1);else if(s.tokens.length){const last=s.tokens.pop();if(!/[+−×÷-]/.test(last))s.cur=last.slice(0,-1)}}
