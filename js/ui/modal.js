@@ -60,10 +60,50 @@ function form(title, fields, ok, successMessage = "Movimiento guardado", submitL
   f.innerHTML = `<div class="form-header"><h2 id="form-title">${esc(title)}</h2><button type="button" id="form-close" class="form-close" aria-label="Cerrar formulario" title="Cerrar">×</button></div>` + fields.map(x =>
     `<label for="field-${x.k}">${esc(x.l)}</label>` + (x.opts
       ? `<select id="field-${x.k}" name="${x.k}">${x.opts.map(o => `<option value="${esc(o[0])}" ${o[0] == x.v ? "selected" : ""}>${esc(o[1])}</option>`).join("")}</select>`
-      : `<input id="field-${x.k}" name="${x.k}" value="${esc(x.v ?? "")}" ${x.t ? `type="${x.t}"` : 'inputmode="numeric"'} ${x.t === "date" ? "required" : ""}>`) + (x.help ? `<small class="field-help">${esc(x.help)}</small>` : "")
+      : x.calc
+        ? `<div class="calc-field"><input id="field-${x.k}" name="${x.k}" value="${esc(x.v ?? "")}" inputmode="numeric"><button type="button" class="calc-toggle" data-calc-toggle="${x.k}" aria-label="Abrir calculadora" aria-expanded="false" aria-controls="calc-pad-${x.k}">${CALC_ICON}</button></div><div class="calc-pad" id="calc-pad-${x.k}" data-calc-pad="${x.k}" hidden></div>`
+        : `<input id="field-${x.k}" name="${x.k}" value="${esc(x.v ?? "")}" ${x.t ? `type="${x.t}"` : 'inputmode="numeric"'} ${x.t === "date" ? "required" : ""}>`) + (x.help ? `<small class="field-help">${esc(x.help)}</small>` : "")
   ).join("") + `<p id="form-preview" class="form-preview" hidden></p><p id="form-error" class="bad" role="alert"></p><div class="form-actions"><button type="button" id="x">Cancelar</button><button class="p" id="save">${esc(submitLabel)}</button></div>`;
   returnFocus = document.activeElement;
   openModal();
+  const calcFields = fields.filter(x => x.calc);
+  if (calcFields.length) {
+    const engines = {};
+    const copCalc = n => "$ " + Math.round(n).toLocaleString("es-CO");
+    const renderCalc = k => {
+      const pad=f.querySelector(`[data-calc-pad="${k}"]`), state=engines[k]; if(!pad||!state)return;
+      const t=state.cur?[...state.tokens,state.cur]:state.tokens.slice(), value=CalculatorEngine.evaluate(t);
+      const valid=value!==null&&Number.isFinite(value)&&Math.round(value)>0;
+      pad.querySelector(".calc-expr").textContent=CalculatorEngine.formatExpression(t.join(" "));
+      pad.querySelector(".calc-result").textContent=value===null?"$ 0":!Number.isFinite(value)?"No se puede dividir por 0":copCalc(value);
+      const use=pad.querySelector(".calc-use");use.disabled=!valid;use.textContent=valid?"Usar "+copCalc(value):"Usar este valor";
+    };
+    const padMarkup=k=>`<div class="calc-display"><span class="calc-expr"></span><span class="calc-result">$ 0</span></div>
+      <button type="button" class="calc-use" disabled data-calc-use="${k}">Usar este valor</button><div class="calc-keys">
+      <button type="button" class="clr" data-k="C">C</button><button type="button" data-k="⌫" aria-label="Borrar último dígito">⌫</button><button type="button" class="op" data-k="÷" aria-label="Dividir">÷</button><button type="button" class="op" data-k="×" aria-label="Multiplicar">×</button>
+      <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button><button type="button" class="op" data-k="−" aria-label="Restar">−</button>
+      <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" class="op" data-k="+ " aria-label="Sumar">+</button>
+      <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" class="eq" data-k="=" aria-label="Igual">=</button>
+      <button type="button" class="wide" data-k="0">0</button><button type="button" data-k=".">,</button><button type="button" data-k="000">000</button></div>`;
+    calcFields.forEach(x=>{
+      const pad=f.querySelector(`[data-calc-pad="${x.k}"]`),toggle=f.querySelector(`[data-calc-toggle="${x.k}"]`);engines[x.k]={tokens:[],cur:""};
+      toggle.addEventListener("click",()=>{const opening=pad.hidden;pad.hidden=!opening;toggle.setAttribute("aria-expanded",String(opening));if(opening){pad.innerHTML=padMarkup(x.k);const init=f.querySelector("#field-"+x.k).value.replace(/[.,\\s]/g,"");engines[x.k]={tokens:[],cur:/^\\d+$/.test(init)?init:""};renderCalc(x.k)}else pad.innerHTML=""});
+    });
+    f.onclick=e=>{
+      const key=e.target.closest("[data-k]");
+      if(key){const k=key.closest("[data-calc-pad]").dataset.calcPad,s=engines[k],v=key.dataset.k;
+        if(/^\\d$|^000$/.test(v))s.cur=(s.cur==="0"?"":s.cur)+v;
+        else if(v==="."){if(!s.cur.includes("."))s.cur=(s.cur||"0")+"."}
+        else if(v==="C"){s.tokens=[];s.cur=""}
+        else if(v==="⌫"){if(s.cur)s.cur=s.cur.slice(0,-1);else if(s.tokens.length){const last=s.tokens.pop();if(!/[+−×÷-]/.test(last))s.cur=last.slice(0,-1)}}
+        else if(v==="="){const n=CalculatorEngine.evaluate(s.cur?[...s.tokens,s.cur]:s.tokens);if(n!==null&&Number.isFinite(n)){s.tokens=[];s.cur=String(Math.round(n*100)/100)}}
+        else {if(!s.cur&&!s.tokens.length&&v==="−")s.tokens.push("-");else{if(s.cur){s.tokens.push(s.cur);s.cur=""}else if(/[+−×÷-]/.test(s.tokens.at(-1)||""))s.tokens.pop();s.tokens.push(v.trim())}}
+        renderCalc(k);return;
+      }
+      const use=e.target.closest("[data-calc-use]");
+      if(use){const k=use.dataset.calcUse,s=engines[k],n=CalculatorEngine.evaluate(s.cur?[...s.tokens,s.cur]:s.tokens),field=f.querySelector("#field-"+k);if(Number.isFinite(n)&&Math.round(n)>0){field.value=CalculatorEngine.toPesos(n);field.dispatchEvent(new Event("input",{bubbles:true}));f.querySelector(`[data-calc-toggle="${k}"]`).click()}}
+    };
+  }
   $("x").onclick = closeForm;
   $("form-close").onclick = closeForm;
   // No forzar focus al abrir: evita que iOS despliegue el teclado y desplace el bottom sheet.
