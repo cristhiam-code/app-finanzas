@@ -8,6 +8,7 @@ const APP_SHELL = [
   "./css/liquid-glass.css",
   "./js/shared/config.js",
   "./js/shared/utils.js",
+  "./js/shared/calculator.js",
   "./js/shared/version.js",
   "./js/core/state.js",
   "./js/core/finance.js",
