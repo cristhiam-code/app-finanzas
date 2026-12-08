@@ -311,6 +311,14 @@ A.refresh = async () => {
   render();
   alert("Datos actualizados");
 };
+A.creditRefresh = async () => {
+  if (!S.db || !globalThis.CreditModule) throw Error("No hay una conexión activa para actualizar los créditos.");
+  S.creditReady = false;
+  S.creditError = "";
+  render();
+  await CreditModule.load({ quiet: true });
+  render();
+};
 A.out = async () => {
   if (!S.db?.signOutSafely) {
     throw Error("No pudimos comprobar el almacenamiento offline. No se cerró la sesión y tus datos locales se conservaron.");
