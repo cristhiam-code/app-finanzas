@@ -8,7 +8,7 @@ const CalculatorEngine = (() => {
     let i=0, first=t[i++], sign=1;
     if(first==="-"||first==="−"){sign=-1;first=t[i++];}
     if(first===undefined||isOp(first)||!Number.isFinite(Number(first)))return null;
-    let total=sign*Number(first), term=total, pending="+";
+    let total=0, term=sign*Number(first);
     while(i<t.length){
       let op=t[i++];if(!isOp(op))return null;
       if(i>=t.length)break;
@@ -16,7 +16,7 @@ const CalculatorEngine = (() => {
       const n=Number(raw);
       if(op==="×")term*=n;
       else if(op==="÷"){if(n===0)return NaN;term/=n}
-      else {total+=term;pending=op;term=(op==="−"||op==="-")?-n:n}
+      else {total+=term;term=(op==="−"||op==="-")?-n:n}
     }
     return total+term;
   }
