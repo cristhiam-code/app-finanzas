@@ -1,7 +1,7 @@
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
 const context={console,Intl,Math,Number};context.globalThis=context;vm.runInNewContext(fs.readFileSync("js/shared/calculator.js","utf8"),context);const C=context.CalculatorEngine;
 test("aritmética básica",()=>{assert.equal(C.evaluate(["12","+","3"]),15);assert.equal(C.evaluate(["12","−","3"]),9);assert.equal(C.evaluate(["3","×","4"]),12);assert.equal(C.evaluate(["8","÷","2"]),4)});
-test("precedencia",()=>assert.equal(C.evaluate(["2","+","3","×","4"]),14));
+test("precedencia",()=>{assert.equal(C.evaluate(["2","+","3","×","4"]),14);assert.equal(C.evaluate(["12","+","8","−","2"]),18)});
 test("ignora operador final",()=>assert.equal(C.evaluate(["10","+","2","+"]),12));
 test("operador final colgante se ignora y reemplazo consecutivo está implementado",()=>{assert.equal(C.evaluate(["10","+","−"]),10);const s=fs.readFileSync("js/ui/modal.js","utf8");assert.ok(s.includes("s.tokens.pop()"));assert.ok(s.includes("tokens.at(-1)"))});
 test("negativo inicial",()=>assert.equal(C.evaluate(["-","5","+","2"]),-3));
