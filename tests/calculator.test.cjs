@@ -1,5 +1,5 @@
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
-const context={console,Intl,Math,Number};context.globalThis=context;vm.runInNewContext(fs.readFileSync("js/shared/calculator.js","utf8"),context);const C=context.CalculatorEngine;
+const context={console,Intl,Math,Number};context.globalThis=context;vm.runInNewContext(fs.readFileSync("js/shared/calculator.js","utf8"),context);const C=vm.runInNewContext("CalculatorEngine",context);
 test("aritmética básica",()=>{assert.equal(C.evaluate(["12","+","3"]),15);assert.equal(C.evaluate(["12","−","3"]),9);assert.equal(C.evaluate(["3","×","4"]),12);assert.equal(C.evaluate(["8","÷","2"]),4)});
 test("precedencia",()=>{assert.equal(C.evaluate(["2","+","3","×","4"]),14);assert.equal(C.evaluate(["12","+","8","−","2"]),18)});
 test("ignora operador final",()=>assert.equal(C.evaluate(["10","+","2","+"]),12));
