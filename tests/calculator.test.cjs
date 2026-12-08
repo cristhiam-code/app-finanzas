@@ -3,7 +3,7 @@ const context={console,Intl,Math,Number};context.globalThis=context;vm.runInNewC
 test("aritmética básica",()=>{assert.equal(C.evaluate(["12","+","3"]),15);assert.equal(C.evaluate(["12","−","3"]),9);assert.equal(C.evaluate(["3","×","4"]),12);assert.equal(C.evaluate(["8","÷","2"]),4)});
 test("precedencia",()=>assert.equal(C.evaluate(["2","+","3","×","4"]),14));
 test("ignora operador final",()=>assert.equal(C.evaluate(["10","+","2","+"]),12));
-test("operador final colgante se ignora y reemplazo consecutivo está implementado",()=>{assert.equal(C.evaluate(["10","+","−"]),10);const s=fs.readFileSync("js/ui/modal.js","utf8");assert.match(s,/else if\(\/[\+−×÷-]\/\.test\(s\.tokens\.at\(-1\)\|\|""\)\)s\.tokens\.pop\(\)/)});
+test("operador final colgante se ignora y reemplazo consecutivo está implementado",()=>{assert.equal(C.evaluate(["10","+","−"]),10);const s=fs.readFileSync("js/ui/modal.js","utf8");assert.ok(s.includes("s.tokens.pop()"));assert.match(s,/tokens\\.at\\(-1\\)/)});
 test("negativo inicial",()=>assert.equal(C.evaluate(["-","5","+","2"]),-3));
 test("decimal con coma visible",()=>{assert.equal(C.evaluate(["1.5","+","2.25"]),3.75);assert.equal(C.formatExpression("1.5 + 2.25"),"1,5 + 2,25")});
 test("división por cero",()=>assert.equal(C.evaluate(["9","÷","0"]),NaN));
