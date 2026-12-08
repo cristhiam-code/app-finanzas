@@ -3501,3 +3501,25 @@ body.modal-open {
   .mv-totals strong { font-size:15px; }
   .mv-amount { font-size:15px; }
 }
+
+/* NÚCLEO: estado inicial de carga, sin cifras ficticias ni saldos provisionales. */
+.loading-state {
+  min-height:100svh;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:12px;
+  padding:32px 24px;
+  color:var(--tx);
+  text-align:center;
+}
+.loading-state img { width:64px; height:64px; border-radius:18px; object-fit:cover; box-shadow:0 8px 28px rgba(0,0,0,.16); }
+.loading-brand { font-size:19px; font-weight:800; letter-spacing:.12em; }
+.loading-message { color:var(--mu); font-size:14px; }
+.loading-spinner {
+  width:24px; height:24px; margin-top:8px; border:2px solid var(--bd);
+  border-top-color:var(--ac); border-radius:50%; animation:nucleo-loading-spin .8s linear infinite;
+}
+@keyframes nucleo-loading-spin { to { transform:rotate(360deg); } }
+@media(prefers-reduced-motion:reduce) { .loading-spinner { animation:none; border-top-color:var(--bd); } }
