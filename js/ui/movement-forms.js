@@ -8,7 +8,7 @@ function incomeForm(existing) {
     { k: "date", l: "Fecha", t: "date", v: existing?.date || entryDate() },
     { k: "s", l: "¿De dónde viene el dinero?", t: "text", v: existing?.source, help: "Por ejemplo: salario, venta o préstamo del banco." },
     { k: "kind", l: "Tipo de ingreso", opts: [["own", "Ingreso propio"], ["loan", "Préstamo recibido"]], v: existing?.kind || "own" },
-{ k: "g", l: "Ingreso neto recibido (COP)", v: existing?.gross, help: "Registra aquí lo que realmente ganaste, después de los costos del producto o servicio. No vuelvas a registrar esos costos." },
+{ k: "g", l: "Ingreso neto recibido (COP)", calc: true, v: existing?.gross, help: "Registra aquí lo que realmente ganaste, después de los costos del producto o servicio. No vuelvas a registrar esos costos." },
   ], async v => {
     checkOpen(v.date);
     if (existing) checkOpen(existing.date);
@@ -29,7 +29,7 @@ function expenseForm(existing = null, selectedDebt = false) {
   const fields = [
     { k: "mode", l: "¿Qué salida quieres registrar?", opts: [["normal", "Gasto cotidiano"], ["debt", "Pago de deuda"]], v: isPayment ? "debt" : "normal" },
     { k: "date", l: "Fecha", t: "date", v: existing?.date || entryDate() },
-    { k: "a", l: "Total pagado (COP)", v: existing?.amount },
+    { k: "a", l: "Total pagado (COP)", calc: true, v: existing?.amount },
     { k: "cat", l: "Categoría", opts: (S.cats || CATS).map(c => [c, c]), v: existing?.cat || (S.cats || CATS)[0] },
     { k: "d", l: "¿Qué deuda pagaste?", opts: ds.length ? ds.map(d => [d.id, `${d.name} · saldo ${cop(d.bal)}`]) : [["", "Primero agrega una deuda en Deudas"]], v: currentDebt || ds[0]?.id },
     { k: "paymentKind", l: "Tipo de pago", opts: [["installment", "Cuota pactada"], ["extra_principal", "Abono extraordinario a capital"]], v: existing?.paymentKind || "installment", help: "Un abono extraordinario reduce el capital, pero no reemplaza la cuota pactada del mes." },
