@@ -688,6 +688,10 @@ A.creditSchedule = id => {
 A.creditCreate = () => CreditModule.openCreate();
 A.creditPayment = id => CreditModule.openPayment(id);
 A.creditRefresh = async () => {
-  await CreditModule.load();
+  if (!S.db || !globalThis.CreditModule) throw Error("No hay una conexión activa para actualizar los créditos.");
+  S.creditReady = false;
+  S.creditError = "";
+  render();
+  await CreditModule.load({ quiet: true });
   render();
 };
