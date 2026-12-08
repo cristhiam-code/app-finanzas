@@ -1,0 +1,13 @@
+const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
+const context={console,Intl,Math,Number};context.globalThis=context;vm.runInNewContext(fs.readFileSync("js/shared/calculator.js","utf8"),context);const C=vm.runInNewContext("CalculatorEngine",context);
+test("aritmética básica",()=>{assert.equal(C.evaluate(["12","+","3"]),15);assert.equal(C.evaluate(["12","−","3"]),9);assert.equal(C.evaluate(["3","×","4"]),12);assert.equal(C.evaluate(["8","÷","2"]),4)});
+test("precedencia",()=>{assert.equal(C.evaluate(["2","+","3","×","4"]),14);assert.equal(C.evaluate(["12","+","8","−","2"]),18)});
+test("ignora operador final",()=>assert.equal(C.evaluate(["10","+","2","+"]),12));
+test("operador final colgante se ignora y reemplazo consecutivo está implementado",()=>{assert.equal(C.evaluate(["10","+","−"]),10);const s=fs.readFileSync("js/ui/modal.js","utf8");assert.ok(s.includes("s.tokens.pop()"));assert.ok(s.includes("tokens.at(-1)"))});
+test("negativo inicial",()=>assert.equal(C.evaluate(["-","5","+","2"]),-3));
+test("decimal con coma visible",()=>{assert.equal(C.evaluate(["1.5","+","2.25"]),3.75);assert.equal(C.formatExpression("1.5 + 2.25"),"1,5 + 2,25")});
+test("división por cero",()=>assert.equal(C.evaluate(["9","÷","0"]),NaN));
+test("redondeo a pesos",()=>assert.equal(C.toPesos(18.6),"19"));
+test("formato es-CO",()=>assert.match(C.formatExpression("12500 + 8000 − 2000"),/12\.500/));
+test("usar entrega solo dígitos",()=>assert.match(C.toPesos(18500),/^\d+$/));
+test("modal asigna f.onclick y no delega calculadora con addEventListener",()=>{const s=fs.readFileSync("js/ui/modal.js","utf8");assert.match(s,/f\.onclick\s*=\s*e\s*=>/);assert.doesNotMatch(s,/f\.addEventListener\(["']click["']/);assert.match(s,/type="button"[^>]*data-k/);assert.doesNotMatch(s,/data-k="[^"]+"[^>]*name=/)});
