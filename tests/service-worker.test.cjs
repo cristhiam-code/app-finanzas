@@ -36,7 +36,7 @@ function harness({ cached = null, fetchImpl = () => Promise.resolve(new Response
   return { dispatch, entries, timers, indexUrl };
 }
 const cachedPage = () => new Response("<main>shell-cache</main>", { status: 200 });
-const request = () => new Request("https://nucleo.test/app/index.html", { mode: "navigate" });
+const request = () => ({ url: "https://nucleo.test/app/index.html", method: "GET", mode: "navigate" });
 
 test("shell cache: una navegación lenta devuelve la copia al vencer 1200 ms", async () => {
   let resolveNetwork;
@@ -109,7 +109,7 @@ test("waitUntil conserva la red viva y permite actualizar cache después del tim
 test("Auth, REST, Storage y Realtime no se interceptan", () => {
   const h = harness();
   for (const path of ["/auth/v1/token", "/rest/v1/app_data", "/storage/v1/object", "/realtime/v1/websocket"]) {
-    const d = h.dispatch(new Request("https://nucleo.test" + path));
+    const d = h.dispatch(({ url: "https://nucleo.test" + path, method: "GET", mode: "cors" }));
     assert.equal(d.intercepted, false, path);
   }
   const source = fs.readFileSync("sw.js", "utf8");
@@ -121,7 +121,7 @@ test("los recursos estáticos conservan estrategia cache-first", async () => {
   const h = harness({ fetchImpl: async () => { networkCalls++; return new Response("network-css"); } });
   const asset = "https://nucleo.test/app/css/styles.css";
   h.entries.set(asset, new Response("cached-css"));
-  const d = h.dispatch(new Request(asset));
+  const d = h.dispatch(({ url: asset, method: "GET", mode: "cors" }));
   assert.equal(d.intercepted, true);
   assert.equal(await (await d.responsePromise).text(), "cached-css");
   assert.equal(networkCalls, 0);
