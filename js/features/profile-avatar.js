@@ -14,7 +14,7 @@
     if(loadedUser===user.id) return signedUrl;
     loadedUser=user.id; signedUrl=null;
     const {data,error}=await client.storage.from(BUCKET).createSignedUrl(user.id+"/avatar.jpg",3600);
-    if(error && !/not found|Object not found/i.test(error.message||"")) throw error;
+    if(error && !/not found|Object not found|Bucket not found/i.test(error.message||"")) throw error;
     signedUrl=data?.signedUrl||null;
     return signedUrl;
   }
