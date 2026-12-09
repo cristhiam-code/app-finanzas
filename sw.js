@@ -106,20 +106,20 @@ self.addEventListener("fetch", event => {
   if (!isShellAsset) return;
 
   if (request.mode === "navigate") {
+    const cachePromise = caches.open(CACHE_NAME);
+    const indexUrl = new URL("./index.html", self.location.href).href;
+    const network = fetch(request).then(async response => {
+      if (response.ok) {
+        // La URL de caché es siempre index.html, sin parámetros de navegación.
+        try { await (await cachePromise).put(indexUrl, response.clone()); }
+        catch (error) { console.warn("No se pudo actualizar index.html en caché:", error); }
+      }
+      return response;
+    });
+    // Extiende la vida del evento desde su fase síncrona; la red sigue en segundo plano.
+    event.waitUntil(network.catch(() => {}));
     event.respondWith((async () => {
-      const cache = await caches.open(CACHE_NAME);
-      const indexUrl = new URL("./index.html", self.location.href).href;
-      const network = fetch(request).then(async response => {
-        if (response.ok) {
-          // La URL de caché es siempre index.html, sin parámetros de navegación.
-          try { await cache.put(indexUrl, response.clone()); }
-          catch (error) { console.warn("No se pudo actualizar index.html en caché:", error); }
-        }
-        return response;
-      });
-      // La petición continúa en segundo plano incluso si respondemos con la copia guardada.
-      event.waitUntil(network.catch(() => {}));
-
+      const cache = await cachePromise;
       const cached = await cache.match(indexUrl);
       if (!cached) {
         try { return await network; }
@@ -130,7 +130,6 @@ self.addEventListener("fetch", event => {
           );
         }
       }
-
       const timeout = new Promise(resolve => setTimeout(() => resolve(null), NAVIGATION_NETWORK_TIMEOUT_MS));
       try {
         const winner = await Promise.race([network, timeout]);
