@@ -49,6 +49,7 @@ function render() {
   $('app').innerHTML = `<div class="dashboard">
     <header class="dashboard-header">
       <div class="dashboard-brand">
+        ${ProfileAvatar?.cachedUrl ? `<img class="dashboard-profile-avatar" src="${esc(ProfileAvatar.cachedUrl)}" alt="Foto de perfil">` : ""}
         <h1 class="brand-wordmark">NÚCLEO</h1>
       </div>
       <div class="mobile-period">
