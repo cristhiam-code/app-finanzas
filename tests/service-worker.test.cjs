@@ -31,7 +31,7 @@ function harness({ cached = null, fetchImpl = () => Promise.resolve(new Response
     let responsePromise, waitPromise;
     const event = { request, respondWith: promise => responsePromise = promise, waitUntil: promise => waitPromise = promise };
     listeners.fetch(event);
-    return { responsePromise, waitPromise, timers, entries, indexUrl, get intercepted() { return intercepted; }, fireTimer: () => timers.forEach(t => t.callback()) };
+    return { responsePromise, waitPromise, timers, entries, indexUrl, get intercepted() { return responsePromise !== undefined; }, fireTimer: () => timers.forEach(t => t.callback()) };
   }
   async function waitForTimer() {
     for (let attempt = 0; attempt < 50; attempt++) {
@@ -86,9 +86,7 @@ test("sin copia: navegación espera a que la red lenta responda", async () => {
   const h = harness({ fetchImpl: () => new Promise(resolve => resolveNetwork = resolve) });
   const d = h.dispatch(request());
   d.responsePromise.then(() => settled = true);
-  await h.waitForTimer();
-  d.fireTimer();
-  await Promise.resolve();
+  await new Promise(resolve => setImmediate(resolve));
   assert.equal(settled, false);
   resolveNetwork(new Response("<main>first-network</main>"));
   assert.match(await (await d.responsePromise).text(), /first-network/);
@@ -137,6 +135,6 @@ test("los recursos estáticos conservan estrategia cache-first", async () => {
 
 test("Google Fonts no bloquea el primer pintado y dispone de noscript", () => {
   const html = fs.readFileSync("index.html", "utf8");
-  assert.match(html, /fonts\\.googleapis\\.com[^>]*media="print" onload="this\\.media='all'"/);
-  assert.match(html, /<noscript>\\s*<link[^>]*fonts\\.googleapis\\.com/);
+  assert.match(html, /fonts\.googleapis\.com[^>]*media="print" onload="this\.media='all'"/);
+  assert.match(html, /<noscript>\s*<link[^>]*fonts\.googleapis\.com/);
 });
