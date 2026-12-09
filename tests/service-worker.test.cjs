@@ -33,7 +33,14 @@ function harness({ cached = null, fetchImpl = () => Promise.resolve(new Response
     listeners.fetch(event);
     return { responsePromise, waitPromise, timers, entries, indexUrl, get intercepted() { return intercepted; }, fireTimer: () => timers.forEach(t => t.callback()) };
   }
-  return { dispatch, entries, timers, indexUrl };
+  async function waitForTimer() {
+    for (let attempt = 0; attempt < 50; attempt++) {
+      if (timers.length > 0) return;
+      await new Promise(resolve => setImmediate(resolve));
+    }
+    throw new Error("El Service Worker no registró el temporizador de navegación");
+  }
+  return { dispatch, entries, timers, indexUrl, waitForTimer };
 }
 const cachedPage = () => new Response("<main>shell-cache</main>", { status: 200 });
 const request = () => ({ url: "https://nucleo.test/app/index.html", method: "GET", mode: "navigate" });
@@ -42,7 +49,7 @@ test("shell cache: una navegación lenta devuelve la copia al vencer 1200 ms", a
   let resolveNetwork;
   const h = harness({ cached: cachedPage(), fetchImpl: () => new Promise(resolve => resolveNetwork = resolve) });
   const d = h.dispatch(request());
-  await Promise.resolve(); await Promise.resolve();
+  await h.waitForTimer();
   d.fireTimer();
   const response = await d.responsePromise;
   assert.match(await response.text(), /shell-cache/);
@@ -79,8 +86,9 @@ test("sin copia: navegación espera a que la red lenta responda", async () => {
   const h = harness({ fetchImpl: () => new Promise(resolve => resolveNetwork = resolve) });
   const d = h.dispatch(request());
   d.responsePromise.then(() => settled = true);
-  await Promise.resolve(); await Promise.resolve();
-  d.fireTimer(); await Promise.resolve();
+  await h.waitForTimer();
+  d.fireTimer();
+  await Promise.resolve();
   assert.equal(settled, false);
   resolveNetwork(new Response("<main>first-network</main>"));
   assert.match(await (await d.responsePromise).text(), /first-network/);
@@ -98,7 +106,7 @@ test("waitUntil conserva la red viva y permite actualizar cache después del tim
   let resolveNetwork;
   const h = harness({ cached: cachedPage(), fetchImpl: () => new Promise(resolve => resolveNetwork = resolve) });
   const d = h.dispatch(request());
-  await Promise.resolve(); await Promise.resolve();
+  await h.waitForTimer();
   d.fireTimer();
   await d.responsePromise;
   resolveNetwork(new Response("<main>updated-after-timeout</main>"));
@@ -129,6 +137,6 @@ test("los recursos estáticos conservan estrategia cache-first", async () => {
 
 test("Google Fonts no bloquea el primer pintado y dispone de noscript", () => {
   const html = fs.readFileSync("index.html", "utf8");
-  assert.match(html, /fonts\.googleapis\.com[^>]*media="print" onload="this\.media='all'"/);
-  assert.match(html, /<noscript>\s*<link[^>]*fonts\.googleapis\.com/);
+  assert.match(html, /fonts\\.googleapis\\.com[^>]*media="print" onload="this\\.media='all'"/);
+  assert.match(html, /<noscript>\\s*<link[^>]*fonts\\.googleapis\\.com/);
 });
