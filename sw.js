@@ -1,5 +1,5 @@
 // SERVICE WORKER: almacena solo la estructura estática de la app, nunca datos financieros.
-const CACHE_NAME = "nucleo-shell-v40";
+const CACHE_NAME = "nucleo-shell-v41";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -45,6 +45,7 @@ const APP_SHELL = [
   "./icons/icon-192.png",
   "./icons/icon-512.png"
 ];
+const NAVIGATION_NETWORK_TIMEOUT_MS = 1200;
 const SUPABASE_LIB_URL = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2";
 
 self.addEventListener("install", event => {
@@ -105,26 +106,36 @@ self.addEventListener("fetch", event => {
   if (!isShellAsset) return;
 
   if (request.mode === "navigate") {
+    const cachePromise = caches.open(CACHE_NAME);
+    const indexUrl = new URL("./index.html", self.location.href).href;
+    const network = fetch(request).then(async response => {
+      if (response.ok) {
+        // La URL de caché es siempre index.html, sin parámetros de navegación.
+        try { await (await cachePromise).put(indexUrl, response.clone()); }
+        catch (error) { console.warn("No se pudo actualizar index.html en caché:", error); }
+      }
+      return response;
+    });
+    // Extiende la vida del evento desde su fase síncrona; la red sigue en segundo plano.
+    event.waitUntil(network.catch(() => {}));
     event.respondWith((async () => {
-      const cache = await caches.open(CACHE_NAME);
-      try {
-        const response = await fetch(request);
-        if (response.ok) {
-          // La URL de caché es siempre index.html, sin parámetros de seguimiento ni de navegación.
-          try {
-            await cache.put(new URL("./index.html", self.location.href).href, response.clone());
-          } catch (error) {
-            console.warn("No se pudo actualizar index.html en caché:", error);
-          }
+      const cache = await cachePromise;
+      const cached = await cache.match(indexUrl);
+      if (!cached) {
+        try { return await network; }
+        catch (error) {
+          return new Response(
+            "<!doctype html><html lang=\"es\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>NÚCLEO sin conexión</title><body><h1>Sin conexión</h1><p>No fue posible cargar NÚCLEO. Comprueba tu conexión e inténtalo de nuevo.</p></body></html>",
+            { status: 503, statusText: "Service Unavailable", headers: { "Content-Type": "text/html; charset=utf-8" } }
+          );
         }
-        return response;
+      }
+      const timeout = new Promise(resolve => setTimeout(() => resolve(null), NAVIGATION_NETWORK_TIMEOUT_MS));
+      try {
+        const winner = await Promise.race([network, timeout]);
+        return winner && winner.ok ? winner : cached;
       } catch (error) {
-        const fallback = await cache.match(new URL("./index.html", self.location.href).href);
-        if (fallback) return fallback;
-        return new Response(
-          "<!doctype html><html lang=\"es\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>NÚCLEO sin conexión</title><body><h1>Sin conexión</h1><p>No fue posible cargar NÚCLEO. Comprueba tu conexión e inténtalo de nuevo.</p></body></html>",
-          { status: 503, statusText: "Service Unavailable", headers: { "Content-Type": "text/html; charset=utf-8" } }
-        );
+        return cached;
       }
     })());
     return;
