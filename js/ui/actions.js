@@ -376,6 +376,7 @@ A.profileEdit = async () => {
   const metadata = user.user_metadata || {};
   const profile = profileValuesFromMetadata(metadata, S.profileName);
   const initials = `${profile.firstName[0] || ""}${profile.lastName[0] || ""}`.toUpperCase() || "NU";
+  const avatarUrl = await ProfileAvatar.ensureLoaded(client);
   const f = $("f");
   f.classList.remove("settings-panel", "help-panel", "category-panel", "report-panel", "restore-preview-panel", "restore-history-panel");
   f.classList.add("profile-panel");
@@ -389,11 +390,17 @@ A.profileEdit = async () => {
       <div><h2 id="profile-title">Información personal</h2><p>Así aparece tu cuenta en NÚCLEO.</p></div>
       <button type="button" id="profile-close" class="profile-close" aria-label="Cerrar">×</button>
     </header>
-    <div class="profile-account">
-      <span class="profile-avatar" aria-hidden="true">${esc(initials)}</span>
-      <span class="profile-account-copy"><strong>${esc(profile.displayName || `${profile.firstName} ${profile.lastName}`)}</strong><small>${esc(user.email || S.email || "")}</small></span>
+    <div class="profile-account profile-account-avatar">
+      <div class="profile-avatar-frame">${avatarUrl ? `<img id="profile-avatar-image" src="${esc(avatarUrl)}" alt="Foto de perfil">` : `<span class="profile-avatar" aria-hidden="true">${esc(initials)}</span>`}</div>
+      <span class="profile-account-copy"><strong>${esc(profile.displayName || `${profile.firstName} ${profile.lastName}`)}</strong><small>${esc(user.email || S.email || "")}</small><small>Foto privada visible solo para tu cuenta.</small></span>
       <span class="profile-status">Cuenta activa</span>
     </div>
+    <section class="profile-section avatar-management" aria-labelledby="avatar-heading">
+      <h3 id="avatar-heading">Foto de perfil</h3><p class="profile-field-help">JPG, PNG o WebP. Se recorta al centro y se guarda como JPEG de 256 × 256 (máximo 200 KB).</p>
+      <input id="profile-avatar-file" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+      <div class="profile-actions avatar-actions"><button type="button" id="profile-avatar-upload">Elegir foto</button><button type="button" id="profile-avatar-remove" ${avatarUrl ? "" : "disabled"}>Eliminar foto</button></div>
+      <p id="profile-avatar-status" role="status" aria-live="polite"></p>
+    </section>
     <section class="profile-section" aria-labelledby="profile-personal-heading">
       <h3 id="profile-personal-heading">Datos personales</h3>
       <div class="profile-fields-grid">
@@ -415,6 +422,28 @@ A.profileEdit = async () => {
     <div class="profile-actions"><button type="button" id="profile-cancel">Cancelar</button><button type="submit" class="p" id="save">Guardar cambios</button></div>`;
   openModal();
   $("profile-close").onclick = closeForm;
+  const avatarFile=$("profile-avatar-file"), avatarStatus=$("profile-avatar-status");
+  $("profile-avatar-upload").onclick=()=>avatarFile.click();
+  avatarFile.onchange=async()=>{
+    const file=avatarFile.files?.[0]; if(!file)return;
+    $("profile-avatar-upload").disabled=true; $("profile-avatar-remove").disabled=true; avatarStatus.textContent="Procesando y subiendo foto…";
+    try{
+      const url=await ProfileAvatar.upload(client,file);
+      const frame=f.querySelector(".profile-avatar-frame");
+      frame.innerHTML=url?'<img id="profile-avatar-image" alt="Foto de perfil">':`<span class="profile-avatar" aria-hidden="true">${esc(initials)}</span>`;
+      const img=frame.querySelector("img"); if(img)img.src=url;
+      $("profile-avatar-remove").disabled=!url; avatarStatus.textContent="Foto actualizada.";
+      render();
+    }catch(err){avatarStatus.textContent=err.message||"No se pudo subir la foto.";}
+    finally{$("profile-avatar-upload").disabled=false;avatarFile.value="";}
+  };
+  $("profile-avatar-remove").onclick=async()=>{
+    if(!confirm("¿Eliminar tu foto de perfil?"))return;
+    $("profile-avatar-upload").disabled=true;$("profile-avatar-remove").disabled=true;avatarStatus.textContent="Eliminando foto…";
+    try{await ProfileAvatar.remove(client);f.querySelector(".profile-avatar-frame").innerHTML=`<span class="profile-avatar" aria-hidden="true">${esc(initials)}</span>`;avatarStatus.textContent="Foto eliminada.";render();}
+    catch(err){avatarStatus.textContent=err.message||"No se pudo eliminar la foto.";}
+    finally{$("profile-avatar-upload").disabled=false;}
+  };
   $("profile-cancel").onclick = closeForm;
   f.onsubmit = async e => {
     e.preventDefault();
