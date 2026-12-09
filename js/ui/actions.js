@@ -423,6 +423,13 @@ A.profileEdit = async () => {
   openModal();
   $("profile-close").onclick = closeForm;
   const avatarFile=$("profile-avatar-file"), avatarStatus=$("profile-avatar-status");
+  const syncDashboardAvatar=(url)=>{
+    const brand=document.querySelector(".dashboard-brand"); if(!brand)return;
+    let image=brand.querySelector(".dashboard-profile-avatar");
+    if(!url){image?.remove();return;}
+    if(!image){image=document.createElement("img");image.className="dashboard-profile-avatar";image.alt="Foto de perfil";brand.prepend(image);}
+    image.src=url;
+  };
   $("profile-avatar-upload").onclick=()=>avatarFile.click();
   avatarFile.onchange=async()=>{
     const file=avatarFile.files?.[0]; if(!file)return;
@@ -433,14 +440,14 @@ A.profileEdit = async () => {
       frame.innerHTML=url?'<img id="profile-avatar-image" alt="Foto de perfil">':`<span class="profile-avatar" aria-hidden="true">${esc(initials)}</span>`;
       const img=frame.querySelector("img"); if(img)img.src=url;
       $("profile-avatar-remove").disabled=!url; avatarStatus.textContent="Foto actualizada.";
-      render();
+      syncDashboardAvatar(url);
     }catch(err){avatarStatus.textContent=err.message||"No se pudo subir la foto.";}
     finally{$("profile-avatar-upload").disabled=false;avatarFile.value="";}
   };
   $("profile-avatar-remove").onclick=async()=>{
     if(!confirm("¿Eliminar tu foto de perfil?"))return;
     $("profile-avatar-upload").disabled=true;$("profile-avatar-remove").disabled=true;avatarStatus.textContent="Eliminando foto…";
-    try{await ProfileAvatar.remove(client);f.querySelector(".profile-avatar-frame").innerHTML=`<span class="profile-avatar" aria-hidden="true">${esc(initials)}</span>`;avatarStatus.textContent="Foto eliminada.";render();}
+    try{await ProfileAvatar.remove(client);f.querySelector(".profile-avatar-frame").innerHTML=`<span class="profile-avatar" aria-hidden="true">${esc(initials)}</span>`;avatarStatus.textContent="Foto eliminada.";syncDashboardAvatar(null);}
     catch(err){avatarStatus.textContent=err.message||"No se pudo eliminar la foto.";}
     finally{$("profile-avatar-upload").disabled=false;}
   };
