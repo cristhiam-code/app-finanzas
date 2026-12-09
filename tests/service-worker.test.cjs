@@ -31,7 +31,7 @@ function harness({ cached = null, fetchImpl = () => Promise.resolve(new Response
     let responsePromise, waitPromise;
     const event = { request, respondWith: promise => responsePromise = promise, waitUntil: promise => waitPromise = promise };
     listeners.fetch(event);
-    return { responsePromise, waitPromise, timers, entries, indexUrl, fireTimer: () => timers.forEach(t => t.callback()) };
+    return { responsePromise, waitPromise, timers, entries, indexUrl, get intercepted() { return intercepted; }, fireTimer: () => timers.forEach(t => t.callback()) };
   }
   return { dispatch, entries, timers, indexUrl };
 }
@@ -109,23 +109,21 @@ test("waitUntil conserva la red viva y permite actualizar cache después del tim
 test("Auth, REST, Storage y Realtime no se interceptan", () => {
   const h = harness();
   for (const path of ["/auth/v1/token", "/rest/v1/app_data", "/storage/v1/object", "/realtime/v1/websocket"]) {
-    let called = false;
-    h.dispatch(new Request("https://nucleo.test" + path));
-    // El worker retorna antes de respondWith para rutas de datos privadas.
-    assert.equal(called, false);
+    const d = h.dispatch(new Request("https://nucleo.test" + path));
+    assert.equal(d.intercepted, false, path);
   }
+  const source = fs.readFileSync("sw.js", "utf8");
+  assert.match(source, /auth\\|rest\\|storage\\|realtime/);
 });
 
 test("los recursos estáticos conservan estrategia cache-first", async () => {
-  const h = harness();
+  let networkCalls = 0;
+  const h = harness({ fetchImpl: async () => { networkCalls++; return new Response("network-css"); } });
   const asset = "https://nucleo.test/app/css/styles.css";
   h.entries.set(asset, new Response("cached-css"));
-  let networkCalls = 0;
-  const context = {};
-  // La verificación estructural del worker asegura la consulta de caché previa al fetch.
-  const source = fs.readFileSync("sw.js", "utf8");
-  assert.match(source, /cache\.match\(request, \{ ignoreSearch: true \}\)/);
-  assert.match(source, /if \(cached\) return cached;/);
+  const d = h.dispatch(new Request(asset));
+  assert.equal(d.intercepted, true);
+  assert.equal(await (await d.responsePromise).text(), "cached-css");
   assert.equal(networkCalls, 0);
 });
 
