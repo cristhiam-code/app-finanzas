@@ -3540,4 +3540,3 @@ body.modal-open {
 #profile-avatar-status{min-height:1.4em;color:var(--mu);font-size:12px}
 @media(prefers-reduced-motion:reduce){.profile-avatar-frame img{transition:none}}
 
-.dashboard-profile-avatar{width:34px;height:34px;flex:0 0 34px;border-radius:50%;object-fit:cover;border:1px solid var(--bd)}
