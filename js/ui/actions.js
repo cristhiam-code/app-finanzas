@@ -319,6 +319,7 @@ A.out = async () => {
   await S.db.signOutSafely(async () => {
     const { error } = await client.auth.signOut();
     if (error) throw error;
+    ProfileAvatar.reset();
   });
 };
 function normalizeProfileText(value) {
