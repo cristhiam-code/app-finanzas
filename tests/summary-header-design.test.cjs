@@ -38,3 +38,8 @@ test("secondary navigation uses distinct calculator and target icons", () => {
   assert.match(navigation, /nucleoIcon\("target"\)[\s\S]*?Presupuesto/);
   assert.match(navigation, /nucleoIcon\("settings"\)[\s\S]*?Ajustes/);
 });
+
+test("financial result card uses the approved blue gradient in both themes", () => {
+  assert.match(styles, /linear-gradient\(125deg,#2456a6 0%,#287fc1 58%,#45a9d5 100%\)/);
+  assert.match(styles, /data-theme="dark" #app \.result-card \{ background:linear-gradient\(125deg,#173b75/);
+});
