@@ -39,7 +39,7 @@ test("la cámara es accesible y el botón quitar se oculta sin foto", () => {
 test("los handlers usan propiedades y no acumulan listeners en el formulario", () => {
   assert.match(panel, /uploadButton\.onclick = openAvatarPicker/);
   assert.match(panel, /cameraButton\.onclick = openAvatarPicker/);
-  assert.match(panel, /\$\("profile-display-name"\)\.oninput = updateProfilePreview/);
+  assert.match(panel, /\$\(id\)\.oninput = updateProfilePreview/);
   assert.doesNotMatch(panel, /(?:f|document\.getElementById\(["']f["']\))\.addEventListener/);
 });
 
