@@ -12,7 +12,7 @@ function nucleoIcon(name) {
     admin:'<circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1m2-10a3 3 0 1 0 0-6m1 10a5 5 0 0 1 3 5"/>',
     more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
     calculator:'<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h2m4 0h2M8 15h2m4 0h2M8 19h2m4 0h2"/>',
-    target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>'
+    target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
     add:'<path d="M12 5v14M5 12h14"/>',
     income:'<path d="M7 17 17 7M7 7h10v10"/>',
     expense:'<path d="M7 7 17 17M7 17h10V7"/>',
@@ -61,7 +61,7 @@ function render() {
         <button class="quick-action quick-income" data-a="addInc"><span aria-hidden="true">＋</span> Ingreso</button>
         <button class="quick-action quick-expense" data-a="addExp"><span aria-hidden="true">－</span> Gasto</button>
       </div>
-      <button type="button" class="dashboard-avatar" id="dashboard-avatar" data-a="settings" aria-label="Abrir perfil y ajustes"><span>${esc((S.profileName || "NU").split(/\\s+/).map(part => part[0] || "").join("").slice(0, 2).toUpperCase())}</span></button>
+      <button type="button" class="dashboard-avatar" id="dashboard-avatar" data-a="settings" aria-label="Abrir perfil y ajustes"><span>${esc((S.profileName || "NU").split(/\s+/).map(part => part[0] || "").join("").slice(0, 2).toUpperCase())}</span></button>
     </header>
     <nav class="section-nav" aria-label="Secciones">
       <div class="desktop-sidebar-brand"><img src="icons/apple-touch-icon.png" alt="" width="42" height="42"><span>NÚCLEO</span><small>FINANZAS PERSONALES</small></div>
@@ -110,7 +110,7 @@ function render() {
         if (avatar) {
           avatar.innerHTML = url
             ? `<img src="${esc(url)}" alt="" aria-hidden="true">`
-            : `<span>${esc((S.profileName || "NU").split(/\\s+/).map(part => part[0] || "").join("").slice(0, 2).toUpperCase())}</span>`;
+            : `<span>${esc((S.profileName || "NU").split(/\s+/).map(part => part[0] || "").join("").slice(0, 2).toUpperCase())}</span>`;
         }
       } catch (error) {
         // El resumen sigue disponible aunque no pueda cargarse la foto privada.
