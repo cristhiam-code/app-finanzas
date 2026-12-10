@@ -49,3 +49,10 @@ test("la subida y eliminación siguen delegadas a ProfileAvatar", () => {
   assert.match(avatarModule, /async function upload|upload\s*=/);
   assert.match(avatarModule, /async function remove|remove\s*=/);
 });
+
+test("el CSS del perfil corrige la especificidad del diseño anterior y deja el pie fijo", () => {
+  const css = require("node:fs").readFileSync(require("node:path").join(__dirname, "../css/liquid-glass.css"), "utf8");
+  assert.match(css, /#m form\.profile-panel \.profile-section\.pf-card/);
+  assert.match(css, /#m form\.profile-panel \.profile-actions\{position:sticky;bottom:0/);
+  assert.match(css, /\.profile-display-section\.pf-card\{margin:0 0 12px/);
+});
