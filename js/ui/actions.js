@@ -446,7 +446,7 @@ A.profileEdit = async () => {
   const drawAvatar = (url) => {
     const markup = url
       ? '<img id="profile-avatar-image" alt="Foto de perfil">'
-      : \`<span class="profile-avatar" aria-hidden="true">\${esc(initials)}</span>\`;
+      : `<span class="profile-avatar" aria-hidden="true">${esc(initials)}</span>`;
     f.querySelector(".profile-avatar-frame").innerHTML = markup;
     f.querySelector("#profile-preview-avatar").innerHTML = markup.replace(
       'id="profile-avatar-image"', 'id="profile-avatar-preview-image"'
@@ -505,7 +505,7 @@ A.profileEdit = async () => {
     const first = normalizeProfileText($("profile-first-name").value);
     const last = normalizeProfileText($("profile-last-name").value);
     const display = normalizeProfileText($("profile-display-name").value);
-    const fallback = \`\${first} \${last}\`.trim() || "Tu nombre";
+    const fallback = `${first} ${last}`.trim() || "Tu nombre";
     $("profile-hero-name").textContent = display || fallback;
     $("profile-preview-name").textContent = display || fallback;
   };
