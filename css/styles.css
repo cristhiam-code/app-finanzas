@@ -3575,3 +3575,48 @@ body.modal-open {
 :root[data-theme=dark] .pf-hero{box-shadow:0 16px 36px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.14)}
 @media(max-width:420px){.pf-hero{padding:17px 14px 10px}.pf-card{padding:12px 12px 4px}.pf-grid{gap:0 9px}.pf-name{font-size:20px}}
 @media(prefers-reduced-motion:reduce){.profile-panel *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+/* RESUMEN VISUAL: cabecera compacta, resultado legible y tema coherente. */
+#app .dashboard-header { display:grid; grid-template-columns:auto minmax(150px,1fr) auto auto; align-items:center; gap:12px; padding:4px 0 12px; }
+#app .dashboard-header .dashboard-brand { min-width:0; }
+#app .dashboard-header .brand-wordmark { margin:0; font-size:clamp(21px,2.2vw,28px); font-weight:850; letter-spacing:-.055em; }
+#app .dashboard-header .mobile-period { display:grid !important; justify-items:center; gap:1px; min-width:0; }
+#app .dashboard-header .dashboard-period .month-picker { gap:8px; }
+#app .dashboard-header .dashboard-period .month-picker strong { font-size:14px; white-space:nowrap; }
+#app .dashboard-header .dashboard-period .period-status { min-height:16px; font-size:10px; color:var(--mu); }
+#app .dashboard-header .header-actions { justify-content:flex-end; flex-wrap:nowrap; gap:6px; }
+#app .dashboard-avatar { display:grid; width:42px; height:42px; flex:0 0 42px; place-items:center; padding:0; overflow:hidden; border:1px solid var(--bd); border-radius:50%; background:color-mix(in srgb,var(--ac) 14%,var(--card)); color:var(--tx); font-size:13px; font-weight:800; }
+#app .dashboard-avatar img { display:block; width:100%; height:100%; object-fit:cover; }
+#app .period-toolbar.desktop-period { display:none !important; }
+#app .cash-overview { grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:stretch; gap:14px; }
+#app .result-card { position:relative; min-height:100%; justify-content:center; padding:clamp(20px,3vw,30px); background:linear-gradient(145deg,#244c3d,#315e4b); }
+#app .result-card .result-value { margin:12px 0 0; font-size:clamp(34px,4.2vw,58px); font-weight:850; font-variant-numeric:tabular-nums; }
+#app .result-explanation { position:relative; align-self:flex-start; margin-top:12px; }
+#app .result-explanation summary { display:grid; width:28px; height:28px; place-items:center; border:1px solid rgba(255,255,255,.55); border-radius:50%; color:#fff; cursor:pointer; font-size:15px; font-weight:800; list-style:none; }
+#app .result-explanation summary::-webkit-details-marker { display:none; }
+#app .result-explanation > div { position:absolute; z-index:5; top:calc(100% + 8px); left:0; width:min(330px,78vw); padding:12px 14px; border:1px solid var(--bd); border-radius:13px; background:var(--card); color:var(--tx); box-shadow:0 12px 30px #0003; }
+#app .result-explanation p { margin:0 0 8px; color:var(--tx); font-size:12px; line-height:1.5; }
+#app .result-explanation .result-note { margin:0; color:var(--mu); }
+#app .credit-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:repeat(2,minmax(0,1fr)); gap:10px; }
+#app .credit-kpis .flow-card { min-height:0; padding:14px 16px; gap:12px; }
+#app .credit-kpis .flow-card strong { font-size:clamp(19px,2.2vw,27px); font-variant-numeric:tabular-nums; }
+#app .credit-kpis .flow-card small { font-size:11px; line-height:1.35; }
+:root[data-theme="dark"] #app .result-card { background:linear-gradient(145deg,#172f29,#203f35); color:#f1f5f2; border:1px solid #35584b; }
+:root[data-theme="dark"] #app .result-card .eyebrow { color:#b9d9c7; }
+@media(max-width:760px) {
+  #app .dashboard-header { grid-template-columns:auto minmax(0,1fr) auto; gap:8px; }
+  #app .dashboard-header .header-actions { grid-column:1 / -1; justify-content:flex-start; }
+  #app .dashboard-header .quick-action { min-height:38px; padding:7px 12px; }
+  #app .cash-overview { grid-template-columns:minmax(0,1fr); gap:10px; }
+  #app .credit-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:auto; gap:8px; }
+  #app .credit-kpis .flow-card { align-items:flex-start; flex-direction:column; padding:12px; gap:7px; }
+  #app .credit-kpis .flow-card strong { font-size:clamp(17px,4.5vw,22px); }
+  #app .credit-kpis .flow-card small { font-size:10px; }
+}
+@media(max-width:380px) {
+  #app .dashboard-header .brand-wordmark { font-size:19px; }
+  #app .dashboard-avatar { width:38px; height:38px; }
+  #app .dashboard-header .dashboard-period .month-picker { gap:3px; }
+  #app .dashboard-header .dashboard-period .month-picker strong { font-size:12px; }
+  #app .credit-kpis .flow-card { padding:10px; }
+}

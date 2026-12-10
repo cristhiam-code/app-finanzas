@@ -11,6 +11,8 @@ function nucleoIcon(name) {
     scale:'<path d="m16 16 3-8 3 8c-.87 1.15-2.13 2-3 2s-2.13-.85-3-2Z"/><path d="m2 16 3-8 3 8c-.87 1.15-2.13 2-3 2s-2.13-.85-3-2Z"/><path d="M7 21h10M12 3v18M3 7h2c2 0 4-1 7-4 3 3 5 4 7 4h2"/>',
     admin:'<circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1m2-10a3 3 0 1 0 0-6m1 10a5 5 0 0 1 3 5"/>',
     more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+    calculator:'<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h2m4 0h2M8 15h2m4 0h2M8 19h2m4 0h2"/>',
+    target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>'
     add:'<path d="M12 5v14M5 12h14"/>',
     income:'<path d="M7 17 17 7M7 7h10v10"/>',
     expense:'<path d="M7 7 17 17M7 17h10V7"/>',
@@ -51,7 +53,7 @@ function render() {
       <div class="dashboard-brand">
         <h1 class="brand-wordmark">NÚCLEO</h1>
       </div>
-      <div class="mobile-period">
+      <div class="mobile-period dashboard-period">
         <div class="month-picker"><button data-a="mprev" aria-label="Mes anterior">‹</button><strong>${esc(mLabel(key))}</strong><button data-a="mnext" aria-label="Mes siguiente" ${key >= nextMonthKey() ? 'disabled' : ''}>›</button></div>
         <div class="period-status">${closed ? '<span>Mes cerrado</span><button class="s" data-a="open">Reabrir</button>' : key < mk() ? '' : key > mk() ? '<span>Mes futuro · planificación</span>' : '<span class="live-status">Mes en curso</span>'}</div>
       </div>
@@ -59,6 +61,7 @@ function render() {
         <button class="quick-action quick-income" data-a="addInc"><span aria-hidden="true">＋</span> Ingreso</button>
         <button class="quick-action quick-expense" data-a="addExp"><span aria-hidden="true">－</span> Gasto</button>
       </div>
+      <button type="button" class="dashboard-avatar" id="dashboard-avatar" data-a="settings" aria-label="Abrir perfil y ajustes"><span>${esc((S.profileName || "NU").split(/\\s+/).map(part => part[0] || "").join("").slice(0, 2).toUpperCase())}</span></button>
     </header>
     <nav class="section-nav" aria-label="Secciones">
       <div class="desktop-sidebar-brand"><img src="icons/apple-touch-icon.png" alt="" width="42" height="42"><span>NÚCLEO</span><small>FINANZAS PERSONALES</small></div>
@@ -80,7 +83,7 @@ function render() {
     ${!creditDataAvailable ? (S.creditReady ? `<p class="notice bad" role="alert">No pudimos confirmar todos tus créditos. Los importes que dependen de esa información no se mostrarán como cero. <button class="s" data-a="creditRefresh">Reintentar carga</button></p>` : '<p class="notice">Actualizando créditos… Los importes relacionados permanecerán ocultos hasta confirmar la carga.</p>') : ''}
     ${closed ? '<p class="notice">Los movimientos de este mes están protegidos. Reabre el mes para hacer cambios.</p>' : ''}
     ${tab === 'summary' ? `<section class="cash-overview credit-cash-overview" aria-label="Indicadores financieros del mes">
-      <article class="result-card"><span class="eyebrow">RESULTADO FINANCIERO DEL MES</span><strong class="result-value">${creditDataAvailable ? cop(month.result) : "No disponible"}</strong><p>Suma tus ingresos propios y los intereses/cargos recibidos; resta gastos cotidianos e intereses/cargos pagados. No resta la parte de los pagos que reduce la deuda, así que no es el efectivo disponible.</p>${creditDataAvailable && month.financeIncome ? '<p class="result-note">Incluye ' + cop(month.financeIncome) + ' de intereses y cargos recibidos.</p>' : ''}</article>
+      <article class="result-card"><span class="eyebrow">RESULTADO FINANCIERO DEL MES</span><strong class="result-value">${creditDataAvailable ? cop(month.result) : "No disponible"}</strong><details class="result-explanation"><summary aria-label="Qué significa el resultado financiero" title="Qué significa este resultado">ⓘ</summary><div><p>Suma tus ingresos propios y los intereses/cargos recibidos; resta gastos cotidianos e intereses/cargos pagados. No resta la parte de los pagos que reduce la deuda, así que no es el efectivo disponible.</p>${creditDataAvailable && month.financeIncome ? '<p class="result-note">Incluye ' + cop(month.financeIncome) + ' de intereses y cargos recibidos.</p>' : ''}</div></details></article>
       <div class="flow-cards credit-kpis"><article class="flow-card flow-card--income"><span class="flow-marker flow-marker--income">${nucleoIcon("banknote")}</span><div><span>Ingresos propios</span><strong>${cop(month.ownIncome)}</strong><small>Sin préstamos ni intereses recibidos.</small></div></article><article class="flow-card flow-card--ordinary"><span class="flow-marker flow-marker--ordinary">${nucleoIcon("shoppingBag")}</span><div><span>Gastos ordinarios</span><strong>${cop(month.ordinaryExpense || 0)}</strong><small>Costo de vida, sin deudas.</small></div></article><article class="flow-card flow-card--finance"><span class="flow-marker flow-marker--finance">${nucleoIcon("badgePercent")}</span><div><span>Intereses y cargos</span><strong>${creditDataAvailable ? cop(month.interestAndFees || 0) : "No disponible"}</strong><small>Costo de la deuda, sin capital.</small></div></article><article class="flow-card flow-card--cash"><span class="flow-marker flow-marker--cash">${nucleoIcon("scale")}</span><div><span>Flujo de caja</span><strong>${creditDataAvailable ? cop(month.cashFlow) : "No disponible"}</strong><small>${creditDataAvailable ? `${cop(month.incoming)} recibidos menos ${cop(month.outgoing)} pagados.` : "Incluye pagos de capital e intereses."}</small></div></article></div>
     </section>
     ${creditDataAvailable && !month.rows.length ? `<section class="welcome-card"><div><h2>Empieza con un movimiento</h2><p>Registra lo que recibes y lo que pagas. Si pagas una deuda, elige esa opción dentro de Gasto.</p></div><button class="p" data-a="addInc">Registrar ingreso</button><button data-a="addExp">Registrar gasto</button></section>` : ''}
@@ -97,6 +100,25 @@ function render() {
     ${tab === 'admin' && S.isAdmin ? adminPanelHTML() : ''}
     ${nucleoReleaseBanner()}<footer class="app-footer">Resultado financiero y flujo de caja se muestran por separado <span>Valores en pesos colombianos (COP)</span><span class="app-version">${nucleoVersionLabel()}</span></footer>
   </div>`;
+  if (globalThis.ProfileAvatar && !render.dashboardAvatarLoading) {
+    render.dashboardAvatarLoading = true;
+    (async () => {
+      try {
+        const client = await supaClient();
+        const url = await ProfileAvatar.ensureLoaded(client);
+        const avatar = $("dashboard-avatar");
+        if (avatar) {
+          avatar.innerHTML = url
+            ? `<img src="${esc(url)}" alt="" aria-hidden="true">`
+            : `<span>${esc((S.profileName || "NU").split(/\\s+/).map(part => part[0] || "").join("").slice(0, 2).toUpperCase())}</span>`;
+        }
+      } catch (error) {
+        // El resumen sigue disponible aunque no pueda cargarse la foto privada.
+      } finally {
+        render.dashboardAvatarLoading = false;
+      }
+    })();
+  }
 }
 
 function debtSummaryMetrics(month, pending) {
