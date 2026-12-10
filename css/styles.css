@@ -3620,3 +3620,8 @@ body.modal-open {
   #app .dashboard-header .dashboard-period .month-picker strong { font-size:12px; }
   #app .credit-kpis .flow-card { padding:10px; }
 }
+
+@media(max-width:760px) {
+  #app .dashboard-header .dashboard-avatar { grid-column:3; grid-row:1; }
+  #app .dashboard-header .header-actions { grid-row:2; }
+}
