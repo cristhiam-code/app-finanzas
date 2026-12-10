@@ -634,3 +634,20 @@ body {
     --glass-field:rgba(5,18,34,.98);
   }
 }
+
+/* PERFIL v2: liquid-glass.css se carga después de styles.css y sus reglas del diseño anterior pisaban las tarjetas nuevas (.pf-card) y el pie. */
+#m form.profile-panel{padding-bottom:0}
+#m form.profile-panel .profile-section.pf-card,
+#m form.profile-panel .profile-display-section.pf-card{margin:0 0 12px;padding:13px 14px 5px;border:1px solid var(--bd)}
+#m form.profile-panel .pf-card h3{margin:0 0 8px;color:var(--mu);font-size:12px;font-weight:800}
+#m form.profile-panel .pf-card .profile-field label{margin:8px 0 4px;color:var(--tx);font-size:13px;font-weight:700}
+#m form.profile-panel .pf-card .profile-field input{min-height:46px;padding:9px 12px;border-radius:12px;font-size:15px}
+#m form.profile-panel .pf-card .profile-field-help{margin-top:5px;font-size:12px}
+/* error */
+#m form.profile-panel #profile-error:not(:empty){margin:0 0 10px}
+/* fixed footer */
+#m form.profile-panel .profile-actions{position:sticky;bottom:0;z-index:5;gap:10px;margin:0 -18px;padding:10px 18px calc(12px + env(safe-area-inset-bottom,0px));background:color-mix(in srgb,var(--card) 94%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+#m form.profile-panel .profile-actions button{flex:1 1 0;min-height:46px;padding:0 16px;border-radius:14px;font-size:15px;font-weight:700}
+#m form.profile-panel .profile-actions button.p,
+:root[data-theme="dark"] #m form.profile-panel .profile-actions button.p{border-color:transparent;background:var(--ac);color:#fff}
+@media(max-width:420px){#m form.profile-panel .profile-actions{margin-right:-14px;margin-left:-14px;padding-right:14px;padding-left:14px}}
