@@ -386,64 +386,132 @@ A.profileEdit = async () => {
   f.oninput = null;
   f.onsubmit = e => e.preventDefault();
   returnFocus = document.activeElement;
+  const email = user.email || S.email || "";
+  const avatarMarkup = (className) => avatarUrl
+    ? `<img id="profile-avatar-image" src="${esc(avatarUrl)}" alt="Foto de perfil">`
+    : `<span class="${className}" aria-hidden="true">${esc(initials)}</span>`;
+  const icon = {
+    camera: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.2l1.1-1.6A1.5 1.5 0 0 1 10 3.8h4a1.5 1.5 0 0 1 1.2.6L16.3 6h1.2A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.4"/></svg>',
+    lock: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>',
+    user: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 19.5c.8-3.3 3.6-5 7-5s6.2 1.7 7 5"/></svg>',
+    eye: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>'
+  };
   f.innerHTML = `
     <header class="profile-head">
       <div><h2 id="profile-title">Información personal</h2><p>Así aparece tu cuenta en NÚCLEO.</p></div>
       <button type="button" id="profile-close" class="profile-close" aria-label="Cerrar">×</button>
     </header>
-    <div class="profile-account profile-account-avatar">
-      <div class="profile-avatar-frame">${avatarUrl ? `<img id="profile-avatar-image" src="${esc(avatarUrl)}" alt="Foto de perfil">` : `<span class="profile-avatar" aria-hidden="true">${esc(initials)}</span>`}</div>
-      <span class="profile-account-copy"><strong>${esc(profile.displayName || `${profile.firstName} ${profile.lastName}`)}</strong><small>${esc(user.email || S.email || "")}</small><small>Foto privada visible solo para tu cuenta.</small></span>
-      <span class="profile-status">Cuenta activa</span>
-    </div>
-    <section class="profile-section avatar-management" aria-labelledby="avatar-heading">
-      <h3 id="avatar-heading">Foto de perfil</h3><p class="profile-field-help">JPG, PNG o WebP. Se recorta al centro y se guarda como JPEG de 256 × 256 (máximo 200 KB).</p>
+    <section class="pf-hero" aria-label="Perfil de cuenta">
+      <div class="pf-avatar-wrap"><div class="profile-avatar-frame pf-avatar">${avatarMarkup("profile-avatar", "profile-avatar-image")}</div>
+        <button type="button" id="profile-avatar-camera" class="pf-camera" aria-label="Cambiar foto">${icon.camera}</button>
+      </div>
+      <h3 class="pf-name" id="profile-hero-name">${esc(profile.displayName || `${profile.firstName} ${profile.lastName}`)}</h3>
+      <p class="pf-mail">${esc(email)}</p>
+      <span class="pf-status"><i></i>Cuenta activa</span>
       <input id="profile-avatar-file" type="file" accept="image/jpeg,image/png,image/webp" hidden>
-      <div class="profile-actions avatar-actions"><button type="button" id="profile-avatar-upload">Elegir foto</button><button type="button" id="profile-avatar-remove" ${avatarUrl ? "" : "disabled"}>Eliminar foto</button></div>
+      <div class="pf-actions">
+        <button type="button" id="profile-avatar-upload" class="pf-pill">${avatarUrl ? "Cambiar foto" : "Agregar foto"}</button>
+        <button type="button" id="profile-avatar-remove" class="pf-link" ${avatarUrl ? "" : "hidden"}>Quitar</button>
+      </div>
+      <p class="pf-note">${icon.lock}<span>Solo tú ves tu foto</span></p>
       <p id="profile-avatar-status" role="status" aria-live="polite"></p>
     </section>
-    <section class="profile-section" aria-labelledby="profile-personal-heading">
-      <h3 id="profile-personal-heading">Datos personales</h3>
-      <div class="profile-fields-grid">
+    <section class="profile-section pf-card" aria-labelledby="profile-personal-heading">
+      <h3 id="profile-personal-heading">${icon.user}Datos personales</h3>
+      <div class="profile-fields-grid pf-grid">
         <div class="profile-field"><label for="profile-first-name">Nombre</label><input id="profile-first-name" name="firstName" type="text" autocomplete="given-name" maxlength="80" value="${esc(profile.firstName)}" required></div>
         <div class="profile-field"><label for="profile-last-name">Apellido</label><input id="profile-last-name" name="lastName" type="text" autocomplete="family-name" maxlength="80" value="${esc(profile.lastName)}" required></div>
       </div>
       <div class="profile-field"><label for="profile-phone">Teléfono</label><input id="profile-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="24" placeholder="300 123 4567" value="${esc(profile.phone)}"></div>
       <div class="profile-field">
-        <label for="profile-email"><span aria-hidden="true">🔒</span> Correo</label>
-        <input id="profile-email" type="email" value="${esc(user.email || S.email || "")}" autocomplete="username" readonly aria-describedby="profile-email-help">
-        <small id="profile-email-help" class="profile-field-help">Es tu acceso a NÚCLEO y no se cambia desde aquí.</small>
+        <label for="profile-email">Correo</label>
+        <div class="pf-lock"><input id="profile-email" type="email" value="${esc(email)}" autocomplete="username" readonly aria-describedby="profile-email-help">${icon.lock}</div>
+        <small id="profile-email-help" class="profile-field-help pf-help">Es tu acceso a NÚCLEO y no se cambia desde aquí.</small>
       </div>
     </section>
-    <section class="profile-section profile-display-section" aria-labelledby="profile-display-heading">
-      <h3 id="profile-display-heading">Cómo te mostramos</h3>
-      <div class="profile-field"><label for="profile-display-name">Nombre para mostrar</label><input id="profile-display-name" name="displayName" type="text" autocomplete="nickname" maxlength="80" value="${esc(profile.displayName)}" required><small class="profile-field-help">Aparece en tu perfil de NÚCLEO.</small></div>
+    <section class="profile-section profile-display-section pf-card" aria-labelledby="profile-display-heading">
+      <h3 id="profile-display-heading">${icon.eye}Cómo te mostramos</h3>
+      <div class="profile-field"><label for="profile-display-name">Nombre para mostrar</label><input id="profile-display-name" name="displayName" type="text" autocomplete="nickname" maxlength="80" value="${esc(profile.displayName)}" required></div>
+      <div class="pf-chip"><span class="pf-mini" id="profile-preview-avatar">${avatarMarkup("profile-avatar", "profile-avatar-preview-image")}</span><span><b id="profile-preview-name">${esc(profile.displayName || `${profile.firstName} ${profile.lastName}`)}</b><small>Así aparecerá en tu perfil de NÚCLEO</small></span></div>
     </section>
     <p id="profile-error" class="bad" role="alert"></p>
     <div class="profile-actions"><button type="button" id="profile-cancel">Cancelar</button><button type="submit" class="p" id="save">Guardar cambios</button></div>`;
   openModal();
   $("profile-close").onclick = closeForm;
-  const avatarFile=$("profile-avatar-file"), avatarStatus=$("profile-avatar-status");
-  $("profile-avatar-upload").onclick=()=>avatarFile.click();
-  avatarFile.onchange=async()=>{
-    const file=avatarFile.files?.[0]; if(!file)return;
-    $("profile-avatar-upload").disabled=true; $("profile-avatar-remove").disabled=true; avatarStatus.textContent="Procesando y subiendo foto…";
-    try{
-      const url=await ProfileAvatar.upload(client,file);
-      const frame=f.querySelector(".profile-avatar-frame");
-      frame.innerHTML=url?'<img id="profile-avatar-image" alt="Foto de perfil">':`<span class="profile-avatar" aria-hidden="true">${esc(initials)}</span>`;
-      const img=frame.querySelector("img"); if(img)img.src=url;
-      $("profile-avatar-remove").disabled=!url; avatarStatus.textContent="Foto actualizada.";
-    }catch(err){avatarStatus.textContent=err.message||"No se pudo subir la foto.";}
-    finally{$("profile-avatar-upload").disabled=false;avatarFile.value="";}
+  const avatarFile = $("profile-avatar-file");
+  const avatarStatus = $("profile-avatar-status");
+  const uploadButton = $("profile-avatar-upload");
+  const cameraButton = $("profile-avatar-camera");
+  const removeButton = $("profile-avatar-remove");
+  const drawAvatar = (url) => {
+    const markup = url
+      ? '<img id="profile-avatar-image" alt="Foto de perfil">'
+      : `<span class="profile-avatar" aria-hidden="true">${esc(initials)}</span>`;
+    f.querySelector(".profile-avatar-frame").innerHTML = markup;
+    f.querySelector("#profile-preview-avatar").innerHTML = markup.replace(
+      'id="profile-avatar-image"', 'id="profile-avatar-preview-image"'
+    );
+    const heroImage = f.querySelector(".profile-avatar-frame img");
+    const previewImage = f.querySelector("#profile-preview-avatar img");
+    if (heroImage) heroImage.src = url;
+    if (previewImage) previewImage.src = url;
   };
-  $("profile-avatar-remove").onclick=async()=>{
-    if(!confirm("¿Eliminar tu foto de perfil?"))return;
-    $("profile-avatar-upload").disabled=true;$("profile-avatar-remove").disabled=true;avatarStatus.textContent="Eliminando foto…";
-    try{await ProfileAvatar.remove(client);f.querySelector(".profile-avatar-frame").innerHTML=`<span class="profile-avatar" aria-hidden="true">${esc(initials)}</span>`;avatarStatus.textContent="Foto eliminada.";}
-    catch(err){avatarStatus.textContent=err.message||"No se pudo eliminar la foto.";}
-    finally{$("profile-avatar-upload").disabled=false;}
+  const openAvatarPicker = () => { if (!uploadButton.disabled) avatarFile.click(); };
+  uploadButton.onclick = openAvatarPicker;
+  cameraButton.onclick = openAvatarPicker;
+  avatarFile.onchange = async () => {
+    const file = avatarFile.files?.[0];
+    if (!file) return;
+    uploadButton.disabled = true;
+    cameraButton.disabled = true;
+    removeButton.disabled = true;
+    avatarStatus.textContent = "Procesando y subiendo foto…";
+    try {
+      const url = await ProfileAvatar.upload(client, file);
+      drawAvatar(url);
+      removeButton.hidden = !url;
+      uploadButton.textContent = url ? "Cambiar foto" : "Agregar foto";
+      avatarStatus.textContent = "Foto actualizada.";
+    } catch (err) {
+      avatarStatus.textContent = err.message || "No se pudo subir la foto.";
+    } finally {
+      uploadButton.disabled = false;
+      cameraButton.disabled = false;
+      removeButton.disabled = false;
+      avatarFile.value = "";
+    }
   };
+  removeButton.onclick = async () => {
+    if (!confirm("¿Eliminar tu foto de perfil?")) return;
+    uploadButton.disabled = true;
+    cameraButton.disabled = true;
+    removeButton.disabled = true;
+    avatarStatus.textContent = "Eliminando foto…";
+    try {
+      await ProfileAvatar.remove(client);
+      drawAvatar(null);
+      removeButton.hidden = true;
+      uploadButton.textContent = "Agregar foto";
+      avatarStatus.textContent = "Foto eliminada.";
+    } catch (err) {
+      avatarStatus.textContent = err.message || "No se pudo eliminar la foto.";
+    } finally {
+      uploadButton.disabled = false;
+      cameraButton.disabled = false;
+      removeButton.disabled = false;
+    }
+  };
+  const updateProfilePreview = () => {
+    const first = normalizeProfileText($("profile-first-name").value);
+    const last = normalizeProfileText($("profile-last-name").value);
+    const display = normalizeProfileText($("profile-display-name").value);
+    const fallback = `${first} ${last}`.trim() || "Tu nombre";
+    $("profile-hero-name").textContent = display || fallback;
+    $("profile-preview-name").textContent = display || fallback;
+  };
+  ["profile-first-name", "profile-last-name", "profile-display-name"].forEach(id => {
+    $(id).oninput = updateProfilePreview;
+  });
   $("profile-cancel").onclick = closeForm;
   f.onsubmit = async e => {
     e.preventDefault();
