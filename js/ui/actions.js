@@ -402,7 +402,7 @@ A.profileEdit = async () => {
       <button type="button" id="profile-close" class="profile-close" aria-label="Cerrar">×</button>
     </header>
     <section class="pf-hero" aria-label="Perfil de cuenta">
-      <div class="pf-avatar-wrap"><div class="profile-avatar-frame pf-avatar">\${avatarMarkup("profile-avatar")}</div>
+      <div class="pf-avatar-wrap"><div class="profile-avatar-frame pf-avatar">\${avatarMarkup("profile-avatar", "profile-avatar-image")}</div>
         <button type="button" id="profile-avatar-camera" class="pf-camera" aria-label="Cambiar foto">\${icon.camera}</button>
       </div>
       <h3 class="pf-name" id="profile-hero-name">\${esc(profile.displayName || \`\${profile.firstName} \${profile.lastName}\`)}</h3>
@@ -432,7 +432,7 @@ A.profileEdit = async () => {
     <section class="profile-section profile-display-section pf-card" aria-labelledby="profile-display-heading">
       <h3 id="profile-display-heading">\${icon.eye}Cómo te mostramos</h3>
       <div class="profile-field"><label for="profile-display-name">Nombre para mostrar</label><input id="profile-display-name" name="displayName" type="text" autocomplete="nickname" maxlength="80" value="\${esc(profile.displayName)}" required></div>
-      <div class="pf-chip"><span class="pf-mini" id="profile-preview-avatar">\${avatarMarkup("profile-avatar")}</span><span><b id="profile-preview-name">\${esc(profile.displayName || \`\${profile.firstName} \${profile.lastName}\`)}</b><small>Así aparecerá en tu perfil de NÚCLEO</small></span></div>
+      <div class="pf-chip"><span class="pf-mini" id="profile-preview-avatar">\${avatarMarkup("profile-avatar", "profile-avatar-preview-image")}</span><span><b id="profile-preview-name">\${esc(profile.displayName || \`\${profile.firstName} \${profile.lastName}\`)}</b><small>Así aparecerá en tu perfil de NÚCLEO</small></span></div>
     </section>
     <p id="profile-error" class="bad" role="alert"></p>
     <div class="profile-actions"><button type="button" id="profile-cancel">Cancelar</button><button type="submit" class="p" id="save">Guardar cambios</button></div>\`;
