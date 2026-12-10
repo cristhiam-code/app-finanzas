@@ -17,9 +17,9 @@ test("el panel conserva todos los identificadores públicos", () => {
     "profile-phone", "profile-email", "profile-display-name", "profile-error",
     "profile-cancel", "save"
   ];
-  for (const id of ids) assert.ok(panel.includes(id), \`Falta el identificador \${id}\`);
+  for (const id of ids) assert.ok(panel.includes(id), `Falta el identificador ${id}`);
   for (const name of ["firstName", "lastName", "phone", "displayName"]) {
-    assert.match(panel, new RegExp(\`name="\${name}"\`));
+    assert.match(panel, new RegExp(`name="${name}"`));
   }
 });
 
