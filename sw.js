@@ -112,7 +112,7 @@ self.addEventListener("fetch", event => {
   if (url.origin !== self.location.origin) return;
 
   // Nunca interceptar Auth, REST, Storage ni respuestas que puedan contener datos privados.
-  if (/\\/(auth|rest|storage|realtime)\\/v1\\//.test(url.pathname)) return;
+  if (/\/(auth|rest|storage|realtime)\/v1\//.test(url.pathname)) return;
 
   const isShellAsset = APP_SHELL.some(path => new URL(path, self.location.href).pathname === url.pathname);
   if (!isShellAsset) return;
