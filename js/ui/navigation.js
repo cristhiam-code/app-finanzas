@@ -13,10 +13,10 @@ A.more = () => {
   menu.setAttribute("aria-label", "Más secciones");
   menu.innerHTML = `
     <button type="button" role="menuitem" data-a="tab" data-i="credits"><span aria-hidden="true">${nucleoIcon("wallet")}</span>Créditos</button>
-    <button type="button" role="menuitem" data-a="tab" data-i="agreement-simulator"><span aria-hidden="true">${nucleoIcon("chart")}</span>Simulador de acuerdos</button>
-    <button type="button" role="menuitem" data-a="tab" data-i="budget"><span aria-hidden="true">${nucleoIcon("budget")}</span>Presupuesto</button>
+    <button type="button" role="menuitem" data-a="tab" data-i="agreement-simulator"><span aria-hidden="true">${nucleoIcon("calculator")}</span>Simulador de acuerdos</button>
+    <button type="button" role="menuitem" data-a="tab" data-i="budget"><span aria-hidden="true">${nucleoIcon("pie")}</span>Presupuesto</button>
     ${S.isAdmin ? `<button type="button" role="menuitem" data-a="tab" data-i="admin"><span aria-hidden="true">${nucleoIcon("admin")}</span>Administración</button>` : ""}
-    <button type="button" role="menuitem" data-a="settings"><span aria-hidden="true">${nucleoIcon("settings")}</span>Ajustes</button>`;
+    <button type="button" role="menuitem" data-a="settings"><span aria-hidden="true">${nucleoIcon("sliders")}</span>Ajustes</button>`;
   menu.addEventListener("click", async event => {
     const target = event.target.closest("[data-a]");
     if (!target) return;
@@ -94,3 +94,13 @@ document.addEventListener("keydown", event => {
   MOVEMENT_UI.menuOpen = false;
   render();
 });
+
+// RESUMEN v2: ayuda del Resultado. Cambia solo la presentación; el estado vive en views.js y no se pierde al re-renderizar.
+A.resultHelp = () => {
+  resultHelpOpen = !resultHelpOpen;
+  try { localStorage.setItem(RESULT_HELP_KEY, resultHelpOpen ? "1" : "0"); } catch {}
+  const help = document.getElementById("result-help");
+  const toggle = document.querySelector('[data-a="resultHelp"]');
+  if (help) help.hidden = !resultHelpOpen;
+  if (toggle) toggle.setAttribute("aria-expanded", String(resultHelpOpen));
+};
