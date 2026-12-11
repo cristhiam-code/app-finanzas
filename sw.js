@@ -137,7 +137,7 @@ self.addEventListener("fetch", event => {
         try { return await network; }
         catch (error) {
           return new Response(
-            "<!doctype html><html lang=\\"es\\"><meta charset=\\"utf-8\\"><meta name=\\"viewport\\" content=\\"width=device-width,initial-scale=1\\"><title>NÚCLEO sin conexión</title><body><h1>Sin conexión</h1><p>No fue posible cargar NÚCLEO. Comprueba tu conexión e inténtalo de nuevo.</p></body></html>",
+            "<!doctype html><html lang=\"es\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>NÚCLEO sin conexión</title><body><h1>Sin conexión</h1><p>No fue posible cargar NÚCLEO. Comprueba tu conexión e inténtalo de nuevo.</p></body></html>",
             { status: 503, statusText: "Service Unavailable", headers: { "Content-Type": "text/html; charset=utf-8" } }
           );
         }
