@@ -16,6 +16,10 @@ function nucleoIcon(name) {
     expense:'<path d="M7 7 17 17M7 17h10V7"/>',
     settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.8 3.1-.2-.1a1.8 1.8 0 0 0-1.9 0l-.2.1h-3.5l-.1-.2a1.8 1.8 0 0 0-1.6-1.1 1.8 1.8 0 0 0-1.6 1.1l-.1.2H5.3l-.1-.2a1.8 1.8 0 0 0-1.6-1.1l-.2.1-1.8-3.1.1-.1A1.8 1.8 0 0 0 2 14v-4a1.8 1.8 0 0 0-.3-1.9l-.1-.1 1.8-3.1.2.1a1.8 1.8 0 0 0 1.9 0l.2-.1H9l.1.2a1.8 1.8 0 0 0 1.6 1.1 1.8 1.8 0 0 0 1.6-1.1l.1-.2h3.5l.1.2a1.8 1.8 0 0 0 1.6 1.1l.2-.1 1.8 3.1-.1.1a1.8 1.8 0 0 0-.3 1.9z"/>',
     chart:'<path d="M3 3v18h18M7 14l4-4 4 3 6-7"/>',
+    calculator:'<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8.5 7.5h7M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"/>',
+    pie:'<path d="M12 3.5a8.5 8.5 0 1 0 8.5 8.5H12z"/><path d="M15 3.8A8.5 8.5 0 0 1 20.2 9H15z"/>',
+    sliders:'<path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/>',
+    info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
     wallet:'<rect x="3" y="6" width="18" height="15" rx="2"/><path d="M3 10h18m-5 5h2M6 6V4a1 1 0 0 1 1-1h11"/>',
     shield:'<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/>',
     landmark:'<path d="M3 21h18M5 21V10m14 11V10M3 10h18L12 3 3 10Zm4 0v11m5-11v11m5-11v11"/>',
@@ -29,12 +33,64 @@ function nucleoIcon(name) {
 let debtCardValuesVisible = true;
 
 // Todas las vistas consumen el mismo flujo de ingresos y salidas.
+// RESUMEN v2: ayuda del Resultado plegable, encabezado compacto y foto de perfil en el encabezado.
+// El estado de la ayuda sobrevive a los re-renders (render() vuelve a pintar todo #app).
+const RESULT_HELP_KEY = 'nucleo-result-help';
+let resultHelpOpen = (() => { try { return localStorage.getItem(RESULT_HELP_KEY) === '1'; } catch { return false; } })();
+let headerAvatarKey = null;
+// Carga la foto una sola vez por cuenta, sin bloquear el render ni el arranque. Sin red o con error se queda la inicial.
+function headerAvatarEnsure() {
+  if (!S.cloud || !S.ready || !globalThis.ProfileAvatar) return;
+  const key = String(S.email || S.profileName || 'sesion');
+  if (headerAvatarKey === key) return;
+  headerAvatarKey = key;
+  Promise.resolve()
+    .then(() => supaClient())
+    .then(client => ProfileAvatar.ensureLoaded(client))
+    .then(() => scheduleRender())
+    .catch(() => {});
+}
+function headerAvatarHTML() {
+  const url = globalThis.ProfileAvatar && ProfileAvatar.cachedUrl;
+  const name = String(S.profileName || S.email || '').trim();
+  const initial = (Array.from(name)[0] || 'N').toUpperCase();
+  return `<button type="button" class="header-avatar" data-a="profileEdit" aria-label="Abrir mi perfil">${url ? `<img src="${esc(url)}" alt="Foto de perfil">` : `<span aria-hidden="true">${esc(initial)}</span>`}</button>`;
+}
+function monthStatusHTML(key, closed) {
+  const live = !closed && key === mk();
+  const inner = closed
+    ? '<span>Mes cerrado</span><button class="s" data-a="open">Reabrir</button>'
+    : key < mk() ? '' : key > mk() ? '<span>Mes futuro · planificación</span>' : '<span class="live-status">Mes en curso</span>';
+  return `<div class="period-status${live ? ' period-status--live' : ''}">${inner}</div>`;
+}
+function dashboardHeaderHTML(key, closed) {
+  const live = !closed && key === mk();
+  return `<header class="dashboard-header">
+      <div class="dashboard-brand">
+        <h1 class="brand-wordmark">NÚCLEO</h1>
+      </div>
+      <div class="mobile-period">
+        <div class="month-picker"><button data-a="mprev" aria-label="Mes anterior">‹</button><strong>${live ? '<i class="live-dot" aria-hidden="true"></i>' : ''}${esc(mLabel(key))}</strong><button data-a="mnext" aria-label="Mes siguiente" ${key >= nextMonthKey() ? 'disabled' : ''}>›</button></div>
+        ${monthStatusHTML(key, closed)}
+      </div>
+      ${headerAvatarHTML()}
+      <div class="header-actions">
+        <button class="quick-action quick-income" data-a="addInc"><span aria-hidden="true">＋</span> Ingreso</button>
+        <button class="quick-action quick-expense" data-a="addExp"><span aria-hidden="true">－</span> Gasto</button>
+      </div>
+    </header>`;
+}
+function resultCardHTML(month, creditDataAvailable) {
+  return `<article class="result-card"><button type="button" class="result-help-toggle" data-a="resultHelp" aria-label="¿Cómo se calcula el resultado?" aria-expanded="${resultHelpOpen}" aria-controls="result-help">${nucleoIcon("info")}</button><span class="eyebrow">RESULTADO FINANCIERO DEL MES</span><strong class="result-value">${creditDataAvailable ? cop(month.result) : "No disponible"}</strong><p id="result-help" class="result-help"${resultHelpOpen ? '' : ' hidden'}>Suma tus ingresos propios y los intereses/cargos recibidos; resta gastos cotidianos e intereses/cargos pagados. No resta la parte de los pagos que reduce la deuda, así que no es el efectivo disponible.</p>${creditDataAvailable && month.financeIncome ? '<p class="result-note">Incluye ' + cop(month.financeIncome) + ' de intereses y cargos recibidos.</p>' : ''}</article>`;
+}
+
 function render() {
   if ($('app').hidden || !S.ready) return;
   if (S.ready && !S.cloud) {
     $('app').innerHTML = `<section class="panel-card"><span class="eyebrow">FINANZAS</span><h1>No pudimos cargar tus datos</h1><p role="alert">Revisa tu conexión e intenta de nuevo. No registres movimientos hasta recuperar el acceso.</p><button class="p" onclick="location.reload()">Reintentar</button> <button data-a="out">Volver a iniciar sesión</button></section>`;
     return;
   }
+  headerAvatarEnsure();
   const currentMonthKey = mk();
   const creditDataAvailable = S.creditReady && !S.creditError;
   const key = S.viewM || currentMonthKey, movements = Finance.movements(S), month = Finance.month(S, key, movements), debts = calc();
@@ -47,23 +103,11 @@ function render() {
   const closed = S.closed?.[key], tab = S.tab || 'summary';
   const tabs = [['summary', 'Resumen'], ['movements', 'Movimientos'], ['debts', 'Deudas'], ['credits', 'Créditos'], ['agreement-simulator', 'Simulador de acuerdos'], ['budget', 'Presupuesto'], ...(S.isAdmin ? [['admin', 'Administración']] : [])];
   $('app').innerHTML = `<div class="dashboard">
-    <header class="dashboard-header">
-      <div class="dashboard-brand">
-        <h1 class="brand-wordmark">NÚCLEO</h1>
-      </div>
-      <div class="mobile-period">
-        <div class="month-picker"><button data-a="mprev" aria-label="Mes anterior">‹</button><strong>${esc(mLabel(key))}</strong><button data-a="mnext" aria-label="Mes siguiente" ${key >= nextMonthKey() ? 'disabled' : ''}>›</button></div>
-        <div class="period-status">${closed ? '<span>Mes cerrado</span><button class="s" data-a="open">Reabrir</button>' : key < mk() ? '' : key > mk() ? '<span>Mes futuro · planificación</span>' : '<span class="live-status">Mes en curso</span>'}</div>
-      </div>
-      <div class="header-actions">
-        <button class="quick-action quick-income" data-a="addInc"><span aria-hidden="true">＋</span> Ingreso</button>
-        <button class="quick-action quick-expense" data-a="addExp"><span aria-hidden="true">－</span> Gasto</button>
-      </div>
-    </header>
+    ${dashboardHeaderHTML(key, closed)}
     <nav class="section-nav" aria-label="Secciones">
       <div class="desktop-sidebar-brand"><img src="icons/apple-touch-icon.png" alt="" width="42" height="42"><span>NÚCLEO</span><small>FINANZAS PERSONALES</small></div>
       <span class="desktop-sidebar-label">MENÚ PRINCIPAL</span>
-      ${tabs.map(([id, label]) => `<button data-a="tab" data-i="${id}" ${tab === id ? 'aria-current="page" class="active"' : ''}><span class="sidebar-nav-icon" aria-hidden="true">${nucleoIcon(({summary:'home',movements:'movements',debts:'debt',credits:'wallet','agreement-simulator':'chart',budget:'budget',admin:'admin'})[id] || 'chart')}</span><span>${label}</span></button>`).join('')}
+      ${tabs.map(([id, label]) => `<button data-a="tab" data-i="${id}" ${tab === id ? 'aria-current="page" class="active"' : ''}><span class="sidebar-nav-icon" aria-hidden="true">${nucleoIcon(({summary:'home',movements:'movements',debts:'debt',credits:'wallet','agreement-simulator':'calculator',budget:'pie',admin:'admin'})[id] || 'chart')}</span><span>${label}</span></button>`).join('')}
       <div class="desktop-sidebar-spacer"></div>
       <div class="desktop-profile"><span class="desktop-profile-label">PERFIL</span><strong>${esc(S.profileName || (S.email ? S.email.split('@')[0] : 'Mi cuenta'))}</strong><small>${esc(S.email || 'Cuenta personal')}</small><button data-a="settings">Ajustes de cuenta</button><button data-a="out">Cerrar sesión</button></div>
     </nav>
@@ -80,7 +124,7 @@ function render() {
     ${!creditDataAvailable ? (S.creditReady ? `<p class="notice bad" role="alert">No pudimos confirmar todos tus créditos. Los importes que dependen de esa información no se mostrarán como cero. <button class="s" data-a="creditRefresh">Reintentar carga</button></p>` : '<p class="notice">Actualizando créditos… Los importes relacionados permanecerán ocultos hasta confirmar la carga.</p>') : ''}
     ${closed ? '<p class="notice">Los movimientos de este mes están protegidos. Reabre el mes para hacer cambios.</p>' : ''}
     ${tab === 'summary' ? `<section class="cash-overview credit-cash-overview" aria-label="Indicadores financieros del mes">
-      <article class="result-card"><span class="eyebrow">RESULTADO FINANCIERO DEL MES</span><strong class="result-value">${creditDataAvailable ? cop(month.result) : "No disponible"}</strong><p>Suma tus ingresos propios y los intereses/cargos recibidos; resta gastos cotidianos e intereses/cargos pagados. No resta la parte de los pagos que reduce la deuda, así que no es el efectivo disponible.</p>${creditDataAvailable && month.financeIncome ? '<p class="result-note">Incluye ' + cop(month.financeIncome) + ' de intereses y cargos recibidos.</p>' : ''}</article>
+      ${resultCardHTML(month, creditDataAvailable)}
       <div class="flow-cards credit-kpis"><article class="flow-card flow-card--income"><span class="flow-marker flow-marker--income">${nucleoIcon("banknote")}</span><div><span>Ingresos propios</span><strong>${cop(month.ownIncome)}</strong><small>Sin préstamos ni intereses recibidos.</small></div></article><article class="flow-card flow-card--ordinary"><span class="flow-marker flow-marker--ordinary">${nucleoIcon("shoppingBag")}</span><div><span>Gastos ordinarios</span><strong>${cop(month.ordinaryExpense || 0)}</strong><small>Costo de vida, sin deudas.</small></div></article><article class="flow-card flow-card--finance"><span class="flow-marker flow-marker--finance">${nucleoIcon("badgePercent")}</span><div><span>Intereses y cargos</span><strong>${creditDataAvailable ? cop(month.interestAndFees || 0) : "No disponible"}</strong><small>Costo de la deuda, sin capital.</small></div></article><article class="flow-card flow-card--cash"><span class="flow-marker flow-marker--cash">${nucleoIcon("scale")}</span><div><span>Flujo de caja</span><strong>${creditDataAvailable ? cop(month.cashFlow) : "No disponible"}</strong><small>${creditDataAvailable ? `${cop(month.incoming)} recibidos menos ${cop(month.outgoing)} pagados.` : "Incluye pagos de capital e intereses."}</small></div></article></div>
     </section>
     ${creditDataAvailable && !month.rows.length ? `<section class="welcome-card"><div><h2>Empieza con un movimiento</h2><p>Registra lo que recibes y lo que pagas. Si pagas una deuda, elige esa opción dentro de Gasto.</p></div><button class="p" data-a="addInc">Registrar ingreso</button><button data-a="addExp">Registrar gasto</button></section>` : ''}
