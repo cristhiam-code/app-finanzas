@@ -1,5 +1,5 @@
 // SERVICE WORKER: almacena solo la estructura estática de la app, nunca datos financieros.
-const CACHE_NAME = "nucleo-shell-v45";
+const CACHE_NAME = "nucleo-shell-v46";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -38,6 +38,7 @@ const APP_SHELL = [
   "./js/ui/settings.js",
   "./js/ui/panels.js",
   "./js/ui/notifications.js",
+  "./js/ui/confirm.js",
   "./js/ui/views.js",
   "./js/app/admin.js",
   "./js/app/auth.js",
@@ -53,7 +54,17 @@ self.addEventListener("install", event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
       .then(async cache => {
-        await cache.addAll(APP_SHELL);
+        // Descarga los recursos ignorando la caché HTTP del navegador para que
+        // una instalación nueva no vuelva a precargar archivos estáticos antiguos.
+        await Promise.all(APP_SHELL.map(async path => {
+          const assetUrl = new URL(path, self.registration.scope).href;
+          const request = new Request(assetUrl, { cache: "reload" });
+          const response = await fetch(request);
+          if (!response.ok) {
+            throw new Error(`No se pudo precargar ${path}: HTTP ${response.status}`);
+          }
+          await cache.put(request, response);
+        }));
         // La librería de Supabase también debe quedar disponible para abrir una sesión ya existente offline.
         try { await cache.add(SUPABASE_LIB_URL); }
         catch (error) { console.warn("No se pudo precargar la librería de Supabase:", error); }
@@ -101,7 +112,7 @@ self.addEventListener("fetch", event => {
   if (url.origin !== self.location.origin) return;
 
   // Nunca interceptar Auth, REST, Storage ni respuestas que puedan contener datos privados.
-  if (/\/(auth|rest|storage|realtime)\/v1\//.test(url.pathname)) return;
+  if (/\\/(auth|rest|storage|realtime)\\/v1\\//.test(url.pathname)) return;
 
   const isShellAsset = APP_SHELL.some(path => new URL(path, self.location.href).pathname === url.pathname);
   if (!isShellAsset) return;
@@ -126,7 +137,7 @@ self.addEventListener("fetch", event => {
         try { return await network; }
         catch (error) {
           return new Response(
-            "<!doctype html><html lang=\"es\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>NÚCLEO sin conexión</title><body><h1>Sin conexión</h1><p>No fue posible cargar NÚCLEO. Comprueba tu conexión e inténtalo de nuevo.</p></body></html>",
+            "<!doctype html><html lang=\\"es\\"><meta charset=\\"utf-8\\"><meta name=\\"viewport\\" content=\\"width=device-width,initial-scale=1\\"><title>NÚCLEO sin conexión</title><body><h1>Sin conexión</h1><p>No fue posible cargar NÚCLEO. Comprueba tu conexión e inténtalo de nuevo.</p></body></html>",
             { status: 503, statusText: "Service Unavailable", headers: { "Content-Type": "text/html; charset=utf-8" } }
           );
         }
