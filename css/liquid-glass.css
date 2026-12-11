@@ -689,3 +689,114 @@ body {
   #app .dashboard-brand .brand-wordmark { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
   #app .dashboard-header .month-picker strong { font-size:14px; }
 }
+
+
+/* NÚCLEO · Confirmaciones Liquid Glass */
+.nucleo-confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(7, 20, 39, .42);
+  backdrop-filter: blur(9px);
+  -webkit-backdrop-filter: blur(9px);
+  animation: nucleo-confirm-in .16s ease-out;
+}
+
+.nucleo-confirm {
+  width: min(100%, 390px);
+  padding: 24px;
+  border: 1px solid var(--glass-border);
+  border-radius: 24px;
+  background: var(--glass-modal);
+  color: var(--glass-ink);
+  box-shadow: var(--glass-depth);
+  backdrop-filter: blur(26px) saturate(155%);
+  -webkit-backdrop-filter: blur(26px) saturate(155%);
+}
+
+.nucleo-confirm-title {
+  margin: 0 0 10px;
+  color: var(--glass-ink);
+  font-size: 19px;
+  font-weight: 750;
+}
+
+.nucleo-confirm-message {
+  margin: 0;
+  color: var(--glass-muted);
+  font-size: 14px;
+  line-height: 1.55;
+  white-space: pre-line;
+}
+
+.nucleo-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.nucleo-confirm-actions button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--glass-border);
+  border-radius: 13px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.nucleo-confirm-cancel {
+  background: var(--glass-action);
+  color: var(--glass-ink);
+}
+
+.nucleo-confirm-accept {
+  border-color: transparent;
+  background: var(--ac);
+  color: #fff;
+}
+
+.nucleo-confirm-overlay[data-tone="danger"]
+.nucleo-confirm-accept {
+  background: #c83d48;
+}
+
+.nucleo-confirm-actions button:focus-visible {
+  outline: 3px solid var(--ac);
+  outline-offset: 3px;
+}
+
+@keyframes nucleo-confirm-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (max-width: 420px) {
+  .nucleo-confirm {
+    padding: 21px;
+    border-radius: 21px;
+  }
+
+  .nucleo-confirm-actions button {
+    flex: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nucleo-confirm-overlay {
+    animation: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .nucleo-confirm-overlay,
+  .nucleo-confirm {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
