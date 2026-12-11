@@ -99,7 +99,14 @@ async function loadAdminUsers() {
 async function runAdminAction(action, userId, email) {
   const suspend = action === "ban";
   const prompt = suspend ? `¿Suspender la cuenta de ${email || "este usuario"}? Bloquea nuevos inicios de sesión; las sesiones que ya estén abiertas podrían seguir activas hasta expirar.` : `¿Reactivar la cuenta de ${email || "este usuario"}?`;
-  if (!window.confirm(prompt)) return;
+  const ok = await showConfirm({
+  title: suspend ? "Suspender cuenta" : "Reactivar cuenta",
+  message: prompt,
+  confirmText: suspend ? "Suspender" : "Reactivar",
+  cancelText: "Cancelar",
+  tone: suspend ? "danger" : "default"
+});
+if (!ok) return;
   const feedback = document.getElementById("admin-feedback");
   if (feedback) feedback.textContent = suspend ? "Suspendiendo cuenta…" : "Reactivando cuenta…";
   try {
