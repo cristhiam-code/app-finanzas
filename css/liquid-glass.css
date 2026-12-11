@@ -651,3 +651,41 @@ body {
 #m form.profile-panel .profile-actions button.p,
 :root[data-theme="dark"] #m form.profile-panel .profile-actions button.p{border-color:transparent;background:var(--ac);color:#fff}
 @media(max-width:420px){#m form.profile-panel .profile-actions{margin-right:-14px;margin-left:-14px;padding-right:14px;padding-left:14px}}
+
+/* RESUMEN v2: encabezado compacto en celular, foto de perfil, ayuda plegable del Resultado.
+   Va al final de esta hoja y usa el prefijo #app para ganar a las reglas anteriores sin !important. */
+#app .header-avatar { display:none; }
+#app .live-dot { display:inline-block; width:7px; height:7px; margin-right:6px; border-radius:50%; background:var(--ac); box-shadow:0 0 0 3px color-mix(in srgb, var(--ac) 25%, transparent); vertical-align:middle; }
+#app .result-card { position:relative; }
+#app .result-card .eyebrow { padding-right:44px; }
+#app .result-help-toggle { position:absolute; top:6px; right:6px; display:grid; place-items:center; width:44px; height:44px; min-width:44px; padding:0; border:0; border-radius:50%; background:transparent; color:#fff; box-shadow:none; cursor:pointer; }
+#app .result-help-toggle::before { content:""; position:absolute; inset:5px; border:1px solid rgba(255,255,255,.4); border-radius:50%; background:rgba(255,255,255,.14); }
+#app .result-help-toggle .lucide-icon { position:relative; width:18px; height:18px; }
+#app .result-help-toggle[aria-expanded="true"] { color:#164a8f; }
+#app .result-help-toggle[aria-expanded="true"]::before { background:#fff; border-color:#fff; }
+#app .result-help-toggle:focus-visible { outline:2px solid #fff; outline-offset:-2px; }
+#app .result-card .result-help[hidden] { display:none; }
+#app .result-card .result-help { animation:result-help-in .22s ease both; }
+@keyframes result-help-in { from { opacity:0; transform:translateY(-4px); } to { opacity:1; transform:none; } }
+@media (prefers-reduced-motion:reduce) { #app .result-card .result-help { animation:none; } }
+@media (max-width:720px) {
+  #app .dashboard-header { position:relative; display:flex; flex-direction:row; flex-wrap:wrap; align-items:center; gap:6px; padding:9px 10px; }
+  #app .dashboard-header > .dashboard-brand { order:1; flex:0 0 auto; gap:8px; min-width:0; }
+  #app .dashboard-header > .dashboard-brand::before { width:34px; height:34px; flex:0 0 34px; border-radius:10px; }
+  #app .dashboard-brand .brand-wordmark { margin:0; font-size:14px; letter-spacing:.03em; }
+  #app .dashboard-header > .mobile-period { display:contents; }
+  #app .dashboard-header .month-picker { order:2; flex:1 1 auto; justify-content:flex-end; gap:2px; min-width:0; }
+  #app .dashboard-header .month-picker button { width:28px; min-width:28px; height:36px; padding:0; border:0; background:transparent; box-shadow:none; font-size:18px; }
+  #app .dashboard-header .month-picker strong { min-width:0; font-size:13px; white-space:nowrap; }
+  #app .dashboard-header .header-avatar { order:3; flex:0 0 40px; display:grid; place-items:center; width:40px; height:40px; min-width:40px; padding:0; overflow:hidden; border:2px solid color-mix(in srgb, var(--ac) 55%, transparent); border-radius:50%; background:linear-gradient(145deg,#2f6fd0,#1b4a95); color:#fff; font-weight:800; font-size:16px; cursor:pointer; }
+  #app .dashboard-header .header-avatar img { width:100%; height:100%; display:block; object-fit:cover; border-radius:50%; }
+  #app .dashboard-header .period-status { order:4; flex:1 0 100%; justify-content:space-between; min-height:36px; padding:0 4px; }
+  #app .dashboard-header .period-status:empty { display:none; }
+  #app .dashboard-header .period-status--live { position:absolute; width:1px; height:1px; min-height:0; padding:0; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  #app .dashboard-header .period-status button { min-height:44px; }
+}
+@media (max-width:380px) {
+  /* En pantallas angostas el logo basta como marca: el nombre sigue disponible para lectores de pantalla. */
+  #app .dashboard-brand .brand-wordmark { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  #app .dashboard-header .month-picker strong { font-size:14px; }
+}
