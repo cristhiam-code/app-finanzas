@@ -127,7 +127,15 @@ const A = {
   },
   delDebt: async id => {
     if (S.payments.some(p => p.debtId === id)) throw Error("Esta deuda tiene pagos. Consérvala para mantener tu historial.");
-    if (confirm("¿Eliminar esta deuda sin pagos?")) await S.db.doc("debts/" + id).delete();
+    const ok = await showConfirm({
+  title: "Eliminar deuda",
+  message: "¿Eliminar esta deuda sin pagos?",
+  confirmText: "Eliminar",
+  cancelText: "Cancelar",
+  tone: "danger"
+});
+if (!ok) return;
+await S.db.doc("debts/" + id).delete();
   },
   up: (i) => mv(i, -1),
   dn: (i) => mv(i, 1),
@@ -136,14 +144,30 @@ const A = {
   delPay: async id => {
     const payment = S.payments.find(p => p.id === id);
     checkOpen(payment.date);
-    if (confirm("¿Eliminar este gasto y devolver su capital al saldo de la deuda?")) await S.db.doc("payments/" + id).delete();
+    const ok = await showConfirm({
+  title: "Eliminar pago",
+  message: "¿Eliminar este gasto y devolver su capital al saldo de la deuda?",
+  confirmText: "Eliminar",
+  cancelText: "Cancelar",
+  tone: "danger"
+});
+if (!ok) return;
+await S.db.doc("payments/" + id).delete();
   },
   addInc: () => incomeForm(),
   editInc: id => incomeForm(S.incomes.find(i => i.id === id)),
   delInc: async id => {
     const income = S.incomes.find(i => i.id === id);
     checkOpen(income.date);
-    if (confirm("¿Eliminar este ingreso y su costo asociado, si lo tiene?")) await S.db.doc("incomes/" + id).delete();
+    const ok = await showConfirm({
+  title: "Eliminar ingreso",
+  message: "¿Eliminar este ingreso y su costo asociado, si lo tiene?",
+  confirmText: "Eliminar",
+  cancelText: "Cancelar",
+  tone: "danger"
+});
+if (!ok) return;
+await S.db.doc("incomes/" + id).delete();
   },
   goal: () =>
     form(
@@ -212,7 +236,15 @@ A.editExp = id => expenseForm(S.expenses.find(e => e.id === id));
 A.delExp = async id => {
   const expense = S.expenses.find(e => e.id === id);
   checkOpen(expense.date);
-  if (confirm("¿Eliminar este gasto?")) await S.db.doc("expenses/" + id).delete();
+  const ok = await showConfirm({
+  title: "Eliminar gasto",
+  message: "¿Eliminar este gasto?",
+  confirmText: "Eliminar",
+  cancelText: "Cancelar",
+  tone: "danger"
+});
+if (!ok) return;
+await S.db.doc("expenses/" + id).delete();
 };
 A.tab = async tab => {
   S.tab = tab;
@@ -248,12 +280,14 @@ A.close = async () => {
   if (k >= mk())
     return alert("Solo se cierran meses pasados. Cuando termine el mes actual, podrás cerrarlo.");
   if ((S.closed || {})[k]) return;
-  if (
-    !confirm(
-      `¿Cerrar ${mLabel(k)}?\n\nQuedará bloqueado: no podrás agregar, editar ni borrar ingresos, gastos o pagos de ese mes. Los movimientos se conservan.`,
-    )
-  )
-    return;
+  const ok = await showConfirm({
+  title: "Cerrar mes",
+  message: `¿Cerrar ${mLabel(k)}?\n\nQuedará bloqueado: no podrás agregar, editar ni borrar ingresos, gastos o pagos de ese mes.`,
+  confirmText: "Cerrar mes",
+  cancelText: "Cancelar",
+  tone: "warning"
+});
+if (!ok) return;
   const ex = Finance.month(S, k).rows;
   await S.db.doc("settings/closed").update({
     [k]: { at: today(), gastos: Finance.month(S, k).outgoing, n: ex.length },
@@ -262,8 +296,14 @@ A.close = async () => {
 };
 A.open = async () => {
   const k = S.viewM || mk();
-  if (!confirm(`¿Reabrir ${mLabel(k)}? Podrás modificar los movimientos de ese mes otra vez.`))
-    return;
+  const ok = await showConfirm({
+  title: "Reabrir mes",
+  message: `¿Reabrir ${mLabel(k)}? Podrás modificar los movimientos de ese mes otra vez.`,
+  confirmText: "Reabrir",
+  cancelText: "Cancelar",
+  tone: "warning"
+});
+if (!ok) return;
   const c = { ...(S.closed || {}) };
   delete c[k];
   await S.db.doc("settings/closed").set(c);
@@ -482,7 +522,14 @@ A.profileEdit = async () => {
     }
   };
   removeButton.onclick = async () => {
-    if (!confirm("¿Eliminar tu foto de perfil?")) return;
+    const ok = await showConfirm({
+  title: "Eliminar foto de perfil",
+  message: "¿Eliminar tu foto de perfil?",
+  confirmText: "Eliminar",
+  cancelText: "Cancelar",
+  tone: "danger"
+});
+if (!ok) return;
     uploadButton.disabled = true;
     cameraButton.disabled = true;
     removeButton.disabled = true;

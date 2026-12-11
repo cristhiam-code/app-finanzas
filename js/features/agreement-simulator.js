@@ -156,7 +156,14 @@ globalThis.AgreementSimulator = (() => {
   async function remove(id) {
     const item = (S.agreementSimulations||[]).find(x=>x.id===id);
     if (!item) throw Error("No encontramos esa simulación.");
-    if (!confirm(`¿Eliminar definitivamente la simulación “${item.title}”? No se eliminará ni modificará ningún crédito real.`)) return;
+    const ok = await showConfirm({
+  title: "Eliminar simulación",
+  message: `¿Eliminar definitivamente la simulación "${item.title}"?`,
+  confirmText: "Eliminar",
+  cancelText: "Cancelar",
+  tone: "danger"
+});
+if (!ok) return;
     await S.db.agreements.delete(id);
     await load();
     toast("Simulación eliminada");
@@ -417,10 +424,17 @@ globalThis.AgreementSimulator = (() => {
     doc.save("Nucleo_Propuesta_"+safeName+".pdf");
   }
 
-  function transfer(id) {
+  async function transfer(id) {
     const item = (S.agreementSimulations||[]).find(x=>x.id===id);
     if (!item) throw Error("No encontramos esa simulación.");
-    if (!confirm("¿Trasladar esta propuesta a Créditos? Se abrirá el formulario con las condiciones. Todavía no se guardará ningún crédito ni movimiento; tendrás que revisar y confirmar allí.")) return;
+    const ok = await showConfirm({
+  title: "Trasladar propuesta",
+  message: "¿Trasladar esta propuesta a Créditos? Se abrirá el formulario con estos datos.",
+  confirmText: "Trasladar",
+  cancelText: "Cancelar",
+  tone: "default"
+});
+if (!ok) return;
     const t = item.terms;
     CreditModule.openCreate({
       direction:t.direction, name:item.title, principal:t.principal, mode:t.interestMode,

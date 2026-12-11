@@ -39,9 +39,19 @@ function closeModal(immediate = false) {
   modal.classList.add("closing"); sheet.classList.add("closing");
   closeTimer = setTimeout(done, 200);
 }
-function closeForm(force = false) {
+async function closeForm(force = false) {
   const f = $("f");
-  if (!force && f.dataset.dirty === "1" && !confirm("Hay cambios sin guardar. ¿Quieres descartarlos?")) return false;
+  const shouldForce = Boolean(force);
+  if (!shouldForce && f.dataset.dirty === "1") {
+    const ok = await showConfirm({
+      title: "Descartar cambios",
+      message: "Hay cambios sin guardar. ¿Quieres descartarlos?",
+      confirmText: "Descartar",
+      cancelText: "Seguir editando",
+      tone: "warning"
+    });
+    if (!ok) return;
+  } 
   closeModal();
   f.dataset.dirty = "0";
   returnFocus?.focus({ preventScroll: true });
