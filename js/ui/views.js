@@ -197,7 +197,7 @@ function transactionsHTML(rows) {
     const split = r.parts ? `Capital ${cop(r.parts.capital)} · intereses ${cop(r.parts.interest)}${r.parts.fees ? ` · cargos ${cop(r.parts.fees)}` : ''}` : '';
     const locked = !!S.closed?.[r.date.slice(0, 7)];
     const actions = movementActionsHTML(r);
-    return `<div class="transaction-row"><span class="transaction-icon ${r.direction === 'income' ? 'income' : 'expense'}" aria-hidden="true">${nucleoIcon(r.direction === "income" ? "income" : "expense")}</span><div class="transaction-info"><strong>${esc(r.title)}</strong><small>${esc(r.cat)} · ${esc(shortDate(r.date))}</small>${split ? `<small class="transaction-detail">${split}</small>` : ''}${r.source === 'payments' && r.note ? `<small class="transaction-detail">${esc(r.note)}</small>` : ''}</div><strong class="transaction-amount ${r.direction === 'income' ? 'ok' : ''}">${r.direction === 'income' ? '+' : '−'}${cop(r.amount)}</strong>${actions}</div>`;
+    return `<div class="transaction-row"><span class="transaction-icon ${r.direction === 'income' ? 'income' : 'expense'}" aria-hidden="true">${nucleoIcon(r.direction === "income" ? "income" : "expense")}</span><div class="transaction-info"><strong>${esc(r.title)}</strong><small>${esc(r.cat)} · ${esc(shortDate(r.date))}</small>${split ? `<small class="transaction-detail">${split}</small>` : ''}${r.source === 'payments' && r.note ? `<small class="transaction-detail">${esc(r.note)}</small>` : ''}</div><strong class="transaction-amount ${r.direction === 'income' ? 'ok' : ''}">${cop(r.amount)}</strong>${actions}</div>`;
   }).join('')}</div>`;
 }
 function movementActionsHTML(r) {
@@ -234,7 +234,7 @@ function movementRowHTML(r) {
   const split = r.parts ? `Capital ${cop(r.parts.capital)} · intereses ${cop(r.parts.interest)}${r.parts.fees ? ` · cargos ${cop(r.parts.fees)}` : ''}` : '';
   const note = r.source === 'payments' && r.note ? `<p>${esc(r.note)}</p>` : '';
   const detail = open ? `<div class="mv-detail">${split ? `<p>${split}</p>` : ''}${note}<p>Fecha: ${esc(shortDate(r.date))}</p>${movementActionsHTML(r)}</div>` : '';
-  return `<div class="mv-item${open ? ' open' : ''}"><button type="button" class="mv-row" data-a="mvToggle" data-i="${esc(r.uid)}" aria-expanded="${open}"><span class="mv-main"><strong>${esc(r.title)}</strong><small>${esc(r.cat)}</small></span><strong class="mv-amount${income ? ' in' : ''}">${income ? '+' : '−'}${cop(r.amount)}</strong></button>${detail}</div>`;
+  return `<div class="mv-item${open ? ' open' : ''}"><button type="button" class="mv-row" data-a="mvToggle" data-i="${esc(r.uid)}" aria-expanded="${open}"><span class="mv-main"><strong>${esc(r.title)}</strong><small>${esc(r.cat)}</small></span><strong class="mv-amount${income ? ' in' : ''}">${cop(r.amount)}</strong></button>${detail}</div>`;
 }
 function movementsViewHTML(month, key) {
   const filter = MOVEMENT_FILTERS.some(([id]) => id === MOVEMENT_UI.filter) ? MOVEMENT_UI.filter : 'all';
@@ -259,7 +259,7 @@ function movementsViewHTML(month, key) {
     : '';
   return `<section class="mv-view panel-card" aria-label="Movimientos">
     <header class="mv-head"><div><h2 class="mv-title">Movimientos</h2><p class="mv-sub">${esc(monthName.charAt(0).toUpperCase() + monthName.slice(1))} · ${count}</p></div><div class="mv-menu-wrap"><button type="button" class="mv-more" data-a="mvMenu" aria-label="Más opciones" aria-haspopup="menu" aria-expanded="${MOVEMENT_UI.menuOpen}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>${menu}</div></header>
-    <div class="mv-totals"><div><span>Entradas</span><strong class="in">+${cop(month.incoming)}</strong></div><div><span>Salidas</span><strong>−${cop(month.outgoing)}</strong></div></div>
+    <div class="mv-totals"><div><span>Entradas</span><strong class="in">${cop(month.incoming)}</strong></div><div><span>Salidas</span><strong>${cop(month.outgoing)}</strong></div></div>
     <div class="mv-filters" role="group" aria-label="Filtrar movimientos">${MOVEMENT_FILTERS.map(([id, label]) => `<button type="button" data-a="mvFilter" data-i="${id}" aria-pressed="${filter === id}" class="${filter === id ? 'active' : ''}">${label}</button>`).join('')}</div>
     <div class="mv-list">${list}</div>
   </section>`;

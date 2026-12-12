@@ -132,8 +132,12 @@ button.s {
   background: var(--bd);
 }
 .tag.w {
-  background: #fde68a;
-  color: #78350f;
+  background: rgba(245, 158, 11, 0.20);
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  color: #92400e;
+}
+:root[data-theme="dark"] .tag.w {
+  color: #fcd34d;
 }
 .tag.g {
   background: #bbf7d0;

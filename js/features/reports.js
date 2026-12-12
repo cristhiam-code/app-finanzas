@@ -101,7 +101,7 @@ async function exportarExtractoPDF() {
       category,
       description,
       movementType(item),
-      (item.direction === "income" ? "+ " : "- ") + money(item.amount)
+      money(item.amount)
     ];
   });
 
