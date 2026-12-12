@@ -114,7 +114,15 @@ async function signUp() {
       password,
       options: {
         emailRedirectTo: AUTH_REDIRECT,
-        data: { full_name: name, age_confirmed: true, age_confirmed_at: new Date().toISOString() }
+        data: {
+          full_name: name,
+          age_confirmed: true,
+          age_confirmed_at: new Date().toISOString(),
+          terms_accepted: true,
+          treatment_authorized: true,
+          terms_version: "2026-11-25",
+          privacy_version: "2026-11-25"
+        }
       }
     });
     if (error) throw error;
