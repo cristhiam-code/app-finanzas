@@ -13,8 +13,17 @@ globalThis.AgreementSimulator = (() => {
   const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
   const currency = value => new Intl.NumberFormat("es-CO", { style:"currency", currency:"COP", maximumFractionDigits:0 }).format(Number(value)||0);
   const dateLabel = value => value ? new Date(value + "T12:00:00").toLocaleDateString("es-CO",{day:"2-digit",month:"short",year:"numeric"}) : "—";
-  const defaultDate = () => new Date().toISOString().slice(0,10);
-  const defaultNextMonth = () => { const d=new Date(); d.setDate(1); d.setMonth(d.getMonth()+1); return d.toISOString().slice(0,10); };
+  const toLocalYmd = (d) => {
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  };
+  const defaultDate = () => toLocalYmd(new Date());
+  const defaultNextMonth = () => {
+    const d = new Date();
+    d.setDate(1);
+    d.setMonth(d.getMonth() + 1);
+    return toLocalYmd(d);
+  };
 
   async function load() {
     if (!S.db || loading) return;
