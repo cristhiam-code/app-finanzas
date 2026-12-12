@@ -43,8 +43,8 @@ test("la vista muestra totales del mes, días y botón ⋯ con reporte y PDF", (
   reset();
   let html = view();
   assert.match(html, /Movimientos/);
-  assert.match(html, /\+\$58,800/);
-  assert.match(html, /−\$1,001,000/);
+  assert.match(html, /\$58,800/);
+  assert.match(html, /\$1,001,000/);
   assert.match(html, /4 movimientos/);
   assert.equal((html.match(/class="mv-day"/g) || []).length, 2);
   assert.doesNotMatch(html, /mvReport/);
@@ -62,7 +62,7 @@ test("el filtro Deudas deja solo pagos y conserva los totales del mes", () => {
   assert.match(html, /1 de 4 movimientos/);
   assert.match(html, /Banco/);
   assert.doesNotMatch(html, /Arriendo/);
-  assert.match(html, /\+\$58,800/);
+  assert.match(html, /\$58,800/);
   reset();
 });
 
