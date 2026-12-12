@@ -104,3 +104,8 @@ El historial remoto no coincide con los nombres locales. En TEST el historial re
 Que una versión local aparezca pendiente no demuestra que sus cambios estén ausentes: el esquema remoto ya contiene objetos de créditos cuyas versiones de migración no están en el repositorio. Antes de `supabase db push`, `migration repair` o cualquier DDL, se debe cotejar cada versión remota sin archivo con su SQL de origen y mapearla a la migración local equivalente. No renombrar ni marcar versiones como aplicadas para hacer coincidir el historial sin verificar el SQL y el esquema resultante.
 
 La configuración del repositorio identifica `bgkdyrctlzynaqepusej` como TEST, pero la salida de Supabase CLI lo etiquetó como entorno `production` y reportó el destino como `unverified` al listar migraciones. Confirmar en el Dashboard de Supabase el proyecto, la rama y el entorno antes de cualquier operación de escritura; no confiar solo en el nombre del proyecto o en la configuración del frontend.
+## Registro de migración 20261212144000 (SQL Editor)
+
+- **Migración:** `20261212144000_remediate_snapshot_user_delete_and_legacy_restore.sql` (rama `main`, commit `e08d6bf`).
+- **Aplicación:** Ejecutada manualmente por SQL Editor en base de datos (no consta en el historial automático de migraciones de Supabase).
+- **Regla:** Evitar `db push` a ciegas sobre esta migración para no generar duplicados ni choques.
