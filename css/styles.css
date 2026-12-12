@@ -3683,3 +3683,34 @@ body.modal-open {
 :root[data-theme=dark] .pf-hero{box-shadow:0 16px 36px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.14)}
 @media(max-width:420px){.pf-hero{padding:17px 14px 10px}.pf-card{padding:12px 12px 4px}.pf-grid{gap:0 9px}.pf-name{font-size:20px}}
 @media(prefers-reduced-motion:reduce){.profile-panel *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+
+/* NÚCLEO · Plan del mes: separar concepto y monto del grid de movimientos */
+#app .plan-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px 0;
+}
+
+#app .plan-row .transaction-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  grid-column: auto;
+  grid-row: auto;
+}
+
+#app .plan-row .transaction-info strong {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+#app .plan-row .plan-amount {
+  flex: 0 0 auto;
+  margin: 0;
+  white-space: nowrap;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

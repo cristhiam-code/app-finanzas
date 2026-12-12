@@ -71,7 +71,7 @@ function planHTML(ds, prof, gastos, creditData = {}) {
 
   const oblig = deben.reduce((s, x) => s + x.m, 0);
   const fila = (t, v, c = "", tag = "") =>
-    `<div class="transaction-row"><div class="transaction-info"><strong>${esc(t)}</strong>${tag ? ` <span class="tag ${c || "w"}">${esc(tag)}</span>` : ""}</div><strong class="${c}">${v}</strong></div>`;
+    `<div class="transaction-row plan-row"><div class="transaction-info"><strong>${esc(t)}</strong>${tag ? ` <span class="tag ${c || "w"}">${esc(tag)}</span>` : ""}</div><strong class="plan-amount ${c}">${v}</strong></div>`;
 
   let h = `<section class="panel-card"><div class="panel-heading"><div><h2>Plan del mes</h2><p>Dinero disponible después de movimientos registrados: ${cop(libre)}</p></div></div>`;
   if (creditData.ready === false) {
