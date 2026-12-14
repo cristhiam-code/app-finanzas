@@ -128,7 +128,91 @@
     }
     return parseMessage(reply, categories);
   }
-  const api = { DEFAULT_CATEGORIES, MENU, normalize, parseAmount, detectIntent, findCategory, parseMessage, handleReply };
+
+  // Gestor en memoria para pruebas y futura capa servidor. La identidad debe
+  // venir de un vínculo autenticado teléfono->usuario, nunca del texto recibido.
+  function createConversationManager(options) {
+    const config = options || {};
+    const ttlMs = Number.isFinite(config.ttlMs) && config.ttlMs > 0 ? config.ttlMs : 15 * 60 * 1000;
+    const now = typeof config.now === "function" ? config.now : () => Date.now();
+    const conversations = new Map();
+    const seenMessages = new Map();
+
+    function cleanExpired(at) {
+      for (const [key, entry] of conversations) {
+        if (at - entry.updatedAt > ttlMs) conversations.delete(key);
+      }
+      for (const [key, seenAt] of seenMessages) {
+        if (at - seenAt > ttlMs) seenMessages.delete(key);
+      }
+    }
+
+    function processMessage(input) {
+      const data = input || {};
+      const conversationId = String(data.conversationId || "").trim();
+      const authenticatedUserId = String(data.authenticatedUserId || "").trim();
+      const messageId = String(data.messageId || "").trim();
+      if (!conversationId || !authenticatedUserId || !messageId) {
+        return { status: "invalid_context", message: "Falta identificar de forma segura la conversación, el usuario o el mensaje." };
+      }
+
+      const at = now();
+      cleanExpired(at);
+      const seenKey = conversationId + ":" + messageId;
+      if (seenMessages.has(seenKey)) {
+        return { status: "duplicate_message", message: "Este mensaje ya fue procesado. No repetiré la operación." };
+      }
+      seenMessages.set(seenKey, at);
+
+      const current = conversations.get(conversationId);
+      if (current && current.authenticatedUserId !== authenticatedUserId) {
+        return { status: "identity_conflict", message: "La conversación no coincide con el usuario autenticado. No procesé el mensaje." };
+      }
+
+      const categories = data.categories;
+      const result = current && current.pending
+        ? handleReply(current.pending, data.text, categories)
+        : parseMessage(data.text, categories);
+
+      if (result && result.movement && /^awaiting_/.test(result.status)) {
+        conversations.set(conversationId, {
+          authenticatedUserId,
+          pending: result,
+          updatedAt: at
+        });
+      } else {
+        conversations.delete(conversationId);
+      }
+      return result;
+    }
+
+    function cancelConversation(input) {
+      const data = input || {};
+      const conversationId = String(data.conversationId || "").trim();
+      const authenticatedUserId = String(data.authenticatedUserId || "").trim();
+      const current = conversations.get(conversationId);
+      if (!conversationId || !authenticatedUserId) return { status: "invalid_context" };
+      if (current && current.authenticatedUserId !== authenticatedUserId) return { status: "identity_conflict" };
+      conversations.delete(conversationId);
+      return { status: "cancelled", message: "Conversación pendiente cancelada." };
+    }
+
+    function getState(input) {
+      const data = input || {};
+      const conversationId = String(data.conversationId || "").trim();
+      const authenticatedUserId = String(data.authenticatedUserId || "").trim();
+      const current = conversations.get(conversationId);
+      if (!current || !authenticatedUserId || current.authenticatedUserId !== authenticatedUserId) return null;
+      if (now() - current.updatedAt > ttlMs) {
+        conversations.delete(conversationId);
+        return null;
+      }
+      return current.pending;
+    }
+
+    return { processMessage, cancelConversation, getState, clear: () => { conversations.clear(); seenMessages.clear(); } };
+  }
+  const api = { DEFAULT_CATEGORIES, MENU, normalize, parseAmount, detectIntent, findCategory, parseMessage, handleReply, createConversationManager };
   root.NucleoWhatsAppQuickEntry = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
