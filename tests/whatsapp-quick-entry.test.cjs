@@ -125,3 +125,71 @@ test("a sale flow asks for net earnings and accepts that amount", () => {
   assert.equal(result.movement.amount, 80000);
   assert.equal(result.movement.kind, "own");
 });
+
+
+test("conversation manager keeps a pending movement between messages", () => {
+  const manager = WhatsApp.createConversationManager({ now: () => 1000 });
+  const first = manager.processMessage({
+    conversationId: "wa:+573001", authenticatedUserId: "user-1",
+    messageId: "wamid-1", text: "Gasté 30.000", categories
+  });
+  assert.equal(first.status, "awaiting_category");
+  assert.equal(manager.getState({ conversationId: "wa:+573001", authenticatedUserId: "user-1" }).status, "awaiting_category");
+  const second = manager.processMessage({
+    conversationId: "wa:+573001", authenticatedUserId: "user-1",
+    messageId: "wamid-2", text: "Mercado", categories
+  });
+  assert.equal(second.status, "awaiting_confirmation");
+  assert.equal(second.movement.amount, 30000);
+  assert.equal(second.movement.category, "Mercado");
+});
+
+test("conversation state is isolated between users and conversations", () => {
+  const manager = WhatsApp.createConversationManager();
+  manager.processMessage({ conversationId: "wa:1", authenticatedUserId: "user-1", messageId: "m1", text: "Gasté 30.000", categories });
+  manager.processMessage({ conversationId: "wa:2", authenticatedUserId: "user-2", messageId: "m2", text: "Gasté en mercado", categories });
+  assert.equal(manager.getState({ conversationId: "wa:1", authenticatedUserId: "user-1" }).status, "awaiting_category");
+  assert.equal(manager.getState({ conversationId: "wa:2", authenticatedUserId: "user-2" }).status, "awaiting_amount");
+  assert.equal(manager.getState({ conversationId: "wa:1", authenticatedUserId: "user-2" }), null);
+});
+
+test("a conversation cannot be taken over by a different authenticated user", () => {
+  const manager = WhatsApp.createConversationManager();
+  manager.processMessage({ conversationId: "wa:shared", authenticatedUserId: "user-1", messageId: "m1", text: "Gasté 30.000", categories });
+  const result = manager.processMessage({ conversationId: "wa:shared", authenticatedUserId: "user-2", messageId: "m2", text: "Mercado", categories });
+  assert.equal(result.status, "identity_conflict");
+  assert.equal(manager.getState({ conversationId: "wa:shared", authenticatedUserId: "user-1" }).status, "awaiting_category");
+});
+
+test("replayed message IDs are ignored and cannot confirm twice", () => {
+  const manager = WhatsApp.createConversationManager();
+  const input = { conversationId: "wa:1", authenticatedUserId: "user-1", messageId: "m1", text: "Gasté 15.000 en mercado", categories };
+  manager.processMessage(input);
+  const confirmation = { ...input, messageId: "m2", text: "Sí" };
+  assert.equal(manager.processMessage(confirmation).status, "confirmed");
+  assert.equal(manager.processMessage(confirmation).status, "duplicate_message");
+  assert.equal(manager.getState({ conversationId: "wa:1", authenticatedUserId: "user-1" }), null);
+});
+
+test("pending conversation expires after its configured TTL", () => {
+  let clock = 1000;
+  const manager = WhatsApp.createConversationManager({ ttlMs: 500, now: () => clock });
+  manager.processMessage({ conversationId: "wa:1", authenticatedUserId: "user-1", messageId: "m1", text: "Gasté 30.000", categories });
+  clock = 1600;
+  assert.equal(manager.getState({ conversationId: "wa:1", authenticatedUserId: "user-1" }), null);
+  const reply = manager.processMessage({ conversationId: "wa:1", authenticatedUserId: "user-1", messageId: "m2", text: "Mercado", categories });
+  assert.equal(reply.status, "unknown_intent");
+});
+
+test("a pending conversation can be explicitly cancelled", () => {
+  const manager = WhatsApp.createConversationManager();
+  manager.processMessage({ conversationId: "wa:1", authenticatedUserId: "user-1", messageId: "m1", text: "Gasté 30.000", categories });
+  assert.equal(manager.cancelConversation({ conversationId: "wa:1", authenticatedUserId: "user-1" }).status, "cancelled");
+  assert.equal(manager.getState({ conversationId: "wa:1", authenticatedUserId: "user-1" }), null);
+});
+
+test("conversation manager rejects missing trusted identity or message identifiers", () => {
+  const manager = WhatsApp.createConversationManager();
+  assert.equal(manager.processMessage({ conversationId: "wa:1", messageId: "m1", text: "Hola" }).status, "invalid_context");
+  assert.equal(manager.processMessage({ conversationId: "wa:1", authenticatedUserId: "user-1", text: "Hola" }).status, "invalid_context");
+});
