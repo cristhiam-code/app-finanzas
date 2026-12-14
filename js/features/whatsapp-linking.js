@@ -15,8 +15,8 @@
     const now = typeof config.now === "function" ? config.now : () => Date.now();
     // Se exigen proveedores criptográficos seguros: no hay fallback a Math.random
     // ni almacenamiento del código en texto plano.
-    if (typeof config.generateCode !== "function" || typeof config.hashCode !== "function") {
-      throw new TypeError("Se requieren generateCode y hashCode seguros del entorno servidor.");
+    if (typeof config.generateCode !== "function" || typeof config.hashCode !== "function" || typeof config.generateChallengeId !== "function") {
+      throw new TypeError("Se requieren generateCode, generateChallengeId y hashCode seguros del entorno servidor.");
     }
     const challenges = new Map();
     const linksByPhone = new Map();
@@ -41,7 +41,7 @@
       if (!/^\\d{6}$/.test(code)) throw new TypeError("generateCode debe devolver exactamente seis dígitos.");
       const codeHash = await config.hashCode(code);
       if (typeof codeHash !== "string" || !codeHash) throw new TypeError("hashCode debe devolver un hash no vacío.");
-      const challengeId = String(await (config.generateChallengeId ? config.generateChallengeId() : config.generateCode()));
+      const challengeId = String(await config.generateChallengeId());
       if (!challengeId) throw new TypeError("No se pudo generar el identificador del desafío.");
       const expiresAt = at + ttlMs;
       challenges.set(challengeId, { userId, codeHash, expiresAt });
