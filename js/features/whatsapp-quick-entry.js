@@ -74,7 +74,11 @@
     if (!intent) return { status: "unknown_intent", message: "No identifiqué si quieres registrar un gasto o un ingreso. Puedes escribir, por ejemplo: “Gasté 15.000 en mercado”." };
     if (countAmounts(original) > 1) return { status: "multiple_amounts", message: "Tu mensaje parece incluir más de un valor o movimiento. Para evitar errores, registra cada movimiento en un mensaje separado." };
     if (intent.type === "income" && /\b(vendi)\b/.test(value)) {
-      return { status: "sale_net_clarification", message: "Para NÚCLEO no debemos registrar el total vendido como ingreso propio. ¿Cuánto fue tu ganancia neta después de descontar el costo de los productos?" };
+      return {
+        status: "awaiting_amount",
+        movement: { type: "income", kind: "own", amount: null, category: null, description: "ganancia neta de venta", date: null },
+        message: "Para NÚCLEO no registramos el total vendido como ingreso propio. ¿Cuánto fue tu ganancia neta después de descontar el costo de los productos?"
+      };
     }
     const movement = {
       type: intent.type, kind: intent.kind, amount: parseAmount(original),
