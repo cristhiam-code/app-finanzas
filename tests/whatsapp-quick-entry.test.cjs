@@ -115,3 +115,13 @@ test("a confirmed loan remains a loan and not own income", () => {
   const confirmed = WhatsApp.handleReply(described, "Sí", categories);
   assert.equal(confirmed.record.data.kind, "loan");
 });
+
+test("a sale flow asks for net earnings and accepts that amount", () => {
+  const pending = WhatsApp.parseMessage("Vendí 300.000", categories);
+  assert.equal(pending.status, "awaiting_amount");
+  assert.equal(pending.movement.amount, null);
+  const result = WhatsApp.handleReply(pending, "80.000", categories);
+  assert.equal(result.status, "awaiting_confirmation");
+  assert.equal(result.movement.amount, 80000);
+  assert.equal(result.movement.kind, "own");
+});
