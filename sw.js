@@ -1,5 +1,5 @@
 // SERVICE WORKER: almacena solo la estructura estática de la app, nunca datos financieros.
-const CACHE_NAME = "nucleo-shell-v47";
+const CACHE_NAME = "nucleo-shell-v48";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -153,20 +153,34 @@ self.addEventListener("fetch", event => {
     return;
   }
 
+  // Network-first para HTML/CSS/JS del App Shell: evita servir indefinidamente
+  // una versión antigua cuando hay conexión. La caché sigue siendo respaldo offline.
+  const updateCache = caches.open(CACHE_NAME);
+  const network = fetch(request).then(async response => {
+    if (response.ok) {
+      try { await (await updateCache).put(request, response.clone()); }
+      catch (error) { console.warn("No se pudo actualizar un recurso estático en caché:", url.pathname, error); }
+    }
+    return response;
+  });
+  // No bloquear la apertura si la red está lenta: tras 2,5 s se usa la copia local.
+  const timeout = new Promise(resolve => setTimeout(() => resolve(null), 2500));
+  event.waitUntil(network.catch(() => {}));
   event.respondWith((async () => {
-    const cache = await caches.open(CACHE_NAME);
-    // Ignora query params para los archivos estáticos: no crean copias distintas en caché.
+    const cache = await updateCache;
     const cached = await cache.match(request, { ignoreSearch: true });
-    if (cached) return cached;
-
     try {
-      const response = await fetch(request);
-      if (response.ok) {
-        try { await cache.put(request, response.clone()); }
-        catch (error) { console.warn("No se pudo guardar un recurso estático en caché:", url.pathname, error); }
-      }
-      return response;
+      const winner = await Promise.race([network, timeout]);
+      if (winner && winner.ok) return winner;
+      if (cached) return cached;
+      if (winner) return winner;
+      return new Response("Este recurso no está disponible sin conexión.", {
+        status: 503,
+        statusText: "Service Unavailable",
+        headers: { "Content-Type": "text/plain; charset=utf-8" }
+      });
     } catch (error) {
+      if (cached) return cached;
       return new Response("Este recurso no está disponible sin conexión.", {
         status: 503,
         statusText: "Service Unavailable",
