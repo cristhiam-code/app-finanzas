@@ -158,16 +158,16 @@
 
       const at = now();
       cleanExpired(at);
+      const current = conversations.get(conversationId);
+      if (current && current.authenticatedUserId !== authenticatedUserId) {
+        return { status: "identity_conflict", message: "La conversación no coincide con el usuario autenticado. No procesé el mensaje." };
+      }
+
       const seenKey = conversationId + ":" + messageId;
       if (seenMessages.has(seenKey)) {
         return { status: "duplicate_message", message: "Este mensaje ya fue procesado. No repetiré la operación." };
       }
       seenMessages.set(seenKey, at);
-
-      const current = conversations.get(conversationId);
-      if (current && current.authenticatedUserId !== authenticatedUserId) {
-        return { status: "identity_conflict", message: "La conversación no coincide con el usuario autenticado. No procesé el mensaje." };
-      }
 
       const categories = data.categories;
       const result = current && current.pending
