@@ -37,12 +37,21 @@
       for (const [id, challenge] of challenges) {
         if (challenge.userId === userId) challenges.delete(id);
       }
-      const code = String(await config.generateCode());
-      if (!/^\\d{6}$/.test(code)) throw new TypeError("generateCode debe devolver exactamente seis dígitos.");
-      const codeHash = await config.hashCode(code);
-      if (typeof codeHash !== "string" || !codeHash) throw new TypeError("hashCode debe devolver un hash no vacío.");
+      let code;
+      let codeHash;
+      // Evita que dos desafíos activos compartan un código y puedan vincular
+      // el número a la cuenta equivocada.
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        code = String(await config.generateCode());
+        if (!/^\\d{6}$/.test(code)) throw new TypeError("generateCode debe devolver exactamente seis dígitos.");
+        codeHash = await config.hashCode(code);
+        if (typeof codeHash !== "string" || !codeHash) throw new TypeError("hashCode debe devolver un hash no vacío.");
+        if (![...challenges.values()].some(challenge => challenge.codeHash === codeHash)) break;
+        code = null;
+      }
+      if (!code) return { status: "code_generation_conflict", message: "No se pudo generar un código único. Inténtalo de nuevo." };
       const challengeId = String(await config.generateChallengeId());
-      if (!challengeId) throw new TypeError("No se pudo generar el identificador del desafío.");
+      if (!challengeId || challenges.has(challengeId)) throw new TypeError("El identificador del desafío debe ser único.");
       const expiresAt = at + ttlMs;
       challenges.set(challengeId, { userId, codeHash, expiresAt });
       return { status: "code_created", challengeId, code, expiresAt, message: "Envía este código desde el número de WhatsApp que deseas vincular. Es de un solo uso y vence pronto." };
