@@ -44,9 +44,11 @@ test("confirmation produces the existing NÚCLEO expense shape", () => {
   assert.equal(result.record.collection, "expenses");
   assert.deepEqual(
     { cat: result.record.data.cat, amount: result.record.data.amount, note: result.record.data.note },
-    { cat: "Mercado", amount: 15000, note: "mercado" }
+    { cat: "Mercado", amount: 15000, note: "Mercado" }
   );
   assert.equal(result.record.data.date, null);
+  assert.equal(result.record.id, null);
+  assert.equal(result.requiresPersistence, true);
 });
 test("a received loan is not classified as own income", () => {
   const result = WhatsApp.parseMessage("Me prestaron 300.000", categories);
