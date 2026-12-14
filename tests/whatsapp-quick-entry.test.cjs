@@ -81,7 +81,7 @@ test("a generic received amount asks whether it is own income or a loan", () => 
 });
 test("a repayment or refund is not recorded as own income", () => {
   const result = WhatsApp.parseMessage("Me devolvieron 50.000", categories);
-  assert.equal(result.status, "unknown_intent");
+  assert.equal(result.status, "unsupported_refund");
 });
 test("a sale asks for net earnings instead of recording gross sales", () => {
   const result = WhatsApp.parseMessage("Vendí 300.000", categories);
