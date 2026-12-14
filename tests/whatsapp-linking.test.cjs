@@ -105,3 +105,20 @@ test("an account can unlink its own WhatsApp number and release it", async () =>
   const second = await manager.createChallenge({ authenticatedUserId: "user-2" });
   assert.equal((await manager.verifyAndLink({ code: second.code, phoneE164: "+573001234567", webhookVerified: true })).status, "linked");
 });
+
+test("active challenges cannot share the same six-digit code", async () => {
+  const codes = ["123456", "123456", "654321"];
+  let id = 0;
+  const manager = Linking.createLinkingManager({
+    now: () => 1000,
+    generateCode: () => codes.shift(),
+    generateChallengeId: () => "collision-test-" + (++id),
+    hashCode: async code => "test-hash:" + code
+  });
+  const first = await manager.createChallenge({ authenticatedUserId: "user-1" });
+  const second = await manager.createChallenge({ authenticatedUserId: "user-2" });
+  assert.equal(first.code, "123456");
+  assert.equal(second.code, "654321");
+  assert.equal((await manager.verifyAndLink({ code: first.code, phoneE164: "+573001234567", webhookVerified: true })).status, "linked");
+  assert.equal((await manager.verifyAndLink({ code: second.code, phoneE164: "+573009876543", webhookVerified: true })).status, "linked");
+});
