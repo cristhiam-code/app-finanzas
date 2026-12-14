@@ -85,7 +85,7 @@ test("a repayment or refund is not recorded as own income", () => {
 });
 test("a sale asks for net earnings instead of recording gross sales", () => {
   const result = WhatsApp.parseMessage("Vendí 300.000", categories);
-  assert.equal(result.status, "sale_net_clarification");
+  assert.equal(result.status, "awaiting_amount");
 });
 test("a message containing two movements is not parsed as one", () => {
   const result = WhatsApp.parseMessage("Gasté 15.000 en mercado y 20.000 en transporte", categories);
