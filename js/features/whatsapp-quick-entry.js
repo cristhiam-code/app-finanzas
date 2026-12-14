@@ -32,7 +32,7 @@
   function cleanDescription(text) {
     return normalize(text)
       .replace(/(?:\$\s*)?\d{1,3}(?:[.,]\d{3})+|(?:\$\s*)?\d+/g, " ")
-      .replace(/\b(gaste|pague|compre|consumi|me cobraron|recibi|me pagaron|gane|vendi|ingreso|me consignaron|salario|sueldo|en|por|de|un|una|el|la)\b/gi, " ")
+      .replace(/\b(gaste|pague|compre|consumi|me cobraron|recibi|me pagaron|gane|vendi|ingreso|me consignaron|salario|sueldo|me prestaron|recibi un prestamo|recibi prestamo|desembolso de prestamo|en|por|de|un|una|el|la)\b/gi, " ")
       .replace(/[,$]/g, " ").replace(/\s+/g, " ").trim();
   }
   function resultForMovement(movement) {
