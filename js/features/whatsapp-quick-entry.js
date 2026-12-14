@@ -68,7 +68,7 @@
     const value = normalize(original);
     if (!value || /^(hola|buenas|buenos dias|buenas tardes|buenas noches|hey|menu|ayuda)$/.test(value)) return { status: "menu", message: MENU };
     if (/^(3|consultar|consulta|ver mis finanzas)$/.test(value)) return { status: "not_supported", message: "La consulta de saldos y deudas todavía no está habilitada en este prototipo." };
-    if (/\\b(me devolvieron|me reembolsaron|me reintegraron|devolucion|reembolso)\\b/.test(value)) return { status: "unsupported_refund", message: "Una devolución no debe contarse como ingreso propio. Este prototipo aún no tiene un tipo específico para registrar devoluciones, así que no guardaré ese movimiento." };
+    if (/\b(me devolvieron|me reembolsaron|me reintegraron|devolucion|reembolso)\b/.test(value)) return { status: "unsupported_refund", message: "Una devolución no debe contarse como ingreso propio. Este prototipo aún no tiene un tipo específico para registrar devoluciones, así que no guardaré ese movimiento." };
     const intent = detectIntent(original);
     if (intent?.type === "ambiguous") return { status: "ambiguous_intent", message: "Veo más de un tipo de movimiento en tu mensaje. Envíame cada gasto o ingreso por separado para evitar registros incorrectos." };
     if (!intent) return { status: "unknown_intent", message: "No identifiqué si quieres registrar un gasto o un ingreso. Puedes escribir, por ejemplo: “Gasté 15.000 en mercado”." };
