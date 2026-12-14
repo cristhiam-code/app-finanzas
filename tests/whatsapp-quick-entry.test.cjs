@@ -44,7 +44,7 @@ test("confirmation produces the existing NÚCLEO expense shape", () => {
   assert.equal(result.record.collection, "expenses");
   assert.deepEqual(
     { cat: result.record.data.cat, amount: result.record.data.amount, note: result.record.data.note },
-    { cat: "Mercado", amount: 15000, note: "Mercado" }
+    { cat: "Mercado", amount: 15000, note: "mercado" }
   );
   assert.equal(result.record.data.date, null);
   assert.equal(result.record.id, null);
