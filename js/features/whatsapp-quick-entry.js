@@ -77,6 +77,7 @@
     if (pending.status === "awaiting_category") {
       movement.category = findCategory(reply, categories);
       if (!movement.category) return { ...pending, message: "No reconozco esa categoría. Indícame una categoría existente en tu NÚCLEO." };
+      if (!movement.description) movement.description = movement.category;
       return resultForMovement(movement);
     }
     if (pending.status === "awaiting_description") {
@@ -88,9 +89,9 @@
       if (/^(si|confirmar|confirmo|1)$/.test(value)) {
         const date = movement.date || null;
         const record = movement.type === "expense"
-          ? { collection: "expenses", id: "whatsapp-expense-pending-date", data: { date, cat: movement.category, amount: movement.amount, note: movement.description } }
-          : { collection: "incomes", id: "whatsapp-income-pending-date", data: { date, source: movement.description, gross: movement.amount, kind: movement.kind || "own" } };
-        return { status: "confirmed", record, message: "Movimiento confirmado. El registro está listo para guardarse en NÚCLEO." };
+          ? { collection: "expenses", id: null, data: { date, cat: movement.category, amount: movement.amount, note: movement.description } }
+          : { collection: "incomes", id: null, data: { date, source: movement.description, gross: movement.amount, kind: movement.kind || "own" } };
+        return { status: "confirmed", record, requiresPersistence: true, message: "Confirmado. El prototipo preparó el movimiento, pero todavía no lo guardó en tu cuenta." };
       }
       return { ...pending, message: "Para evitar errores, responde SÍ para confirmar o NO para cancelar." };
     }
