@@ -42,13 +42,13 @@ globalThis.AgreementSimulator = (() => {
     const mode = values.mode;
     return {
       id: crypto.randomUUID(), direction: values.direction, name: String(values.title||"").trim(),
-      principal: Math.round(Number(values.principal)), interestMode: mode,
+      principal: num(values.principal), interestMode: mode,
       frequency: mode === "single_due" ? "once" : values.frequency,
       startDate: values.start_date, firstDueDate: values.first_due_date,
       installmentCount: mode === "single_due" ? 1 : Number(values.installment_count),
       rate: Number(values.rate||0)/100, rateUnit: values.rate_unit,
-      fixedInterestAmount: Math.round(Number(values.fixed_interest_amount||0)),
-      feePerInstallment: Math.round(Number(values.fee_per_installment||0)),
+      fixedInterestAmount: num(values.fixed_interest_amount),
+      feePerInstallment: num(values.fee_per_installment),
       singleInterestMode: values.single_interest_mode || "simple"
     };
   }
@@ -92,12 +92,14 @@ globalThis.AgreementSimulator = (() => {
       <div class="form-actions"><button type="button" data-agreement-close>Cancelar</button><button type="submit" class="p">Guardar simulación</button></div>`;
     openModal();
     bindThousandsFormatting(formNode);
+    formNode.querySelectorAll("[data-money-input]").forEach(formatThousandsInput);
     formNode.querySelectorAll("[data-agreement-close]").forEach(b=>b.onclick=closeForm);
     const set = (name,value) => { if(value != null && formNode.elements[name]) formNode.elements[name].value=value; };
     for (const name of ["direction","frequency","rate_unit","single_interest_mode"]) set(name, initial[name]);
     set("mode", initial.interestMode || initial.mode);
     set("rate", initial.rate != null ? Number(initial.rate)*100 : 7);
     set("rate_unit", initial.rateUnit || "monthly_effective");
+    formNode.querySelectorAll("[data-money-input]").forEach(formatThousandsInput);
     const updatePreview = () => {
       const mode = formNode.elements.mode.value;
       $("agreement-frequency-wrap").hidden = mode === "single_due";
