@@ -72,17 +72,13 @@ function form(title, fields, ok, successMessage = "Movimiento guardado", submitL
     `<label for="field-${x.k}">${esc(x.l)}</label>` + (x.opts
       ? `<select id="field-${x.k}" name="${x.k}">${x.opts.map(o => `<option value="${esc(o[0])}" ${o[0] == x.v ? "selected" : ""}>${esc(o[1])}</option>`).join("")}</select>`
       : x.calc
-        ? `<div class="calc-field"><input id="field-${x.k}" name="${x.k}" value="${esc(x.v ?? "")}" inputmode="numeric"><button type="button" class="calc-toggle" data-calc-toggle="${x.k}" aria-label="Abrir calculadora" aria-expanded="false" aria-controls="calc-pad-${x.k}">${CALC_ICON}</button></div><div class="calc-pad" id="calc-pad-${x.k}" data-calc-pad="${x.k}" hidden></div>`
-        : `<input id="field-${x.k}" name="${x.k}" value="${esc(x.v ?? "")}" ${x.t ? `type="${x.t}"` : 'inputmode="numeric"'} ${x.t === "date" ? "required" : ""}>`) + (x.help ? `<small class="field-help">${esc(x.help)}</small>` : "")
+        ? `<div class="calc-field"><input id="field-${x.k}" name="${x.k}" value="${esc(x.v ?? "")}" inputmode="numeric" data-money-input><button type="button" class="calc-toggle" data-calc-toggle="${x.k}" aria-label="Abrir calculadora" aria-expanded="false" aria-controls="calc-pad-${x.k}">${CALC_ICON}</button></div><div class="calc-pad" id="calc-pad-${x.k}" data-calc-pad="${x.k}" hidden></div>`
+        : `<input id="field-${x.k}" name="${x.k}" value="${esc(x.v ?? "")}" ${x.money ? "data-money-input" : ""} ${x.t ? `type="${x.t}"` : 'inputmode="numeric"'} ${x.t === "date" ? "required" : ""}>`) + (x.help ? `<small class="field-help">${esc(x.help)}</small>` : "")
   ).join("") + `<p id="form-preview" class="form-preview" hidden></p><p id="form-error" class="bad" role="alert"></p><div class="form-actions"><button type="button" id="x">Cancelar</button><button class="p" id="save">${esc(submitLabel)}</button></div>`;
   returnFocus = document.activeElement;
   openModal();
+  bindThousandsFormatting(f);
   const calcFields = fields.filter(x => x.calc);
-  // Solo campos marcados explícitamente como monetarios/calculables.
-  calcFields.forEach(x => {
-    const field = f.querySelector("#field-" + x.k);
-    if (field) field.addEventListener("input", () => formatThousandsInput(field));
-  });
   if (calcFields.length) {
     const engines = {};
     const copCalc = n => "$ " + Math.round(n).toLocaleString("es-CO");
