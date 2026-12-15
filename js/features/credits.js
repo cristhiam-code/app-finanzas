@@ -266,6 +266,7 @@ globalThis.CreditModule = (() => {
       <div class="form-actions"><button type="button" data-credit-close>Cancelar</button><button type="submit" class="p" id="credit-save">Crear crédito</button></div>`;
     openModal();
     bindThousandsFormatting(formNode);
+    formNode.querySelectorAll("[data-money-input]").forEach(formatThousandsInput);
     formNode.querySelectorAll("[data-credit-close]").forEach(button => button.onclick = closeForm);
     const openingToggle = $("credit-opening-balance");
     const startInput = $("credit-start");
@@ -308,6 +309,7 @@ globalThis.CreditModule = (() => {
         if (field && value != null) field.value = value;
       }
     }
+    formNode.querySelectorAll("[data-money-input]").forEach(formatThousandsInput);
     openingToggle.onchange = () => { syncOpeningMode(); preview(); };
     const preview = () => {
       const mode = $("credit-mode").value;
