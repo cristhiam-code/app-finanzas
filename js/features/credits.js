@@ -525,6 +525,7 @@ globalThis.CreditModule = (() => {
       <div class="form-actions"><button type="button" data-credit-close>Cancelar</button><button type="submit" class="p" id="credit-save">Guardar pago</button></div>`;
     openModal();
     bindThousandsFormatting(formNode);
+    formNode.querySelectorAll("[data-money-input]").forEach(formatThousandsInput);
     formNode.querySelectorAll("[data-credit-close]").forEach(button => button.onclick = closeForm);
     const manualInputValues = new Map();
     const updateManual = () => {
