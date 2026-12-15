@@ -21,10 +21,10 @@ const A = {
       "Agregar deuda",
       [
         { k: "name", l: "¿A quién le debes?", t: "text" },
-        { k: "ia", l: "Capital pendiente al comenzar (COP)", help: "No genera un gasto. Las salidas se registran cuando pagas." },
-        { k: "mi", l: "Interés mensual (COP)" },
+        { k: "ia", l: "Capital pendiente al comenzar (COP)", money: true, help: "No genera un gasto. Las salidas se registran cuando pagas." },
+        { k: "mi", l: "Interés mensual (COP)", money: true },
         { k: "fp", l: "Fecha del primer vencimiento", t: "date", help: "Se usa como primer vencimiento y, si registras intereses, como inicio de su cálculo. Ejemplo: 10/12/2026." },
-        { k: "ca", l: "Capital a pagar cada mes (COP, opcional)", help: "Sin intereses. Los intereses mensuales se indican por separado." },
+        { k: "ca", l: "Capital a pagar cada mes (COP, opcional)", money: true, help: "Sin intereses. Los intereses mensuales se indican por separado." },
         { k: "tc", l: "N.º de cuotas (opcional)" },
       ],
       async (v) => {
@@ -64,10 +64,10 @@ const A = {
     const fields = [
       { k: "name", l: "¿A quién le debes?", t: "text", v: d.name,
         help: hasPayments ? "El capital inicial está protegido porque esta deuda ya tiene pagos registrados." : "" },
-      ...(!hasPayments ? [{ k: "ia", l: "Capital inicial registrado (COP)", v: d.initialAmount }] : []),
-      { k: "mi", l: "Interés mensual (COP)", v: d.monthlyInterest || "" },
+      ...(!hasPayments ? [{ k: "ia", l: "Capital inicial registrado (COP)", money: true, v: d.initialAmount }] : []),
+      { k: "mi", l: "Interés mensual (COP)", money: true, v: d.monthlyInterest || "" },
       { k: "fp", l: "Fecha del primer vencimiento", t: "date", v: d.firstDueDate || d.firstPaymentDate || "", help: "Se usa como primer vencimiento y, si registras intereses, como inicio de su cálculo." },
-      { k: "ca", l: "Capital a pagar cada mes (sin intereses)", v: d.installmentAmount || "" },
+      { k: "ca", l: "Capital a pagar cada mes (sin intereses)", money: true, v: d.installmentAmount || "" },
       { k: "tc", l: "N.º de cuotas (opcional)", v: d.totalInstallments || "" },
     ];
     form("Editar deuda", fields, async (v) => {
@@ -172,7 +172,7 @@ await S.db.doc("incomes/" + id).delete();
   goal: () =>
     form(
       "Meta mensual",
-      [{ k: "g", l: "Meta (COP)", v: S.goal }],
+      [{ k: "g", l: "Meta (COP)", money: true, v: S.goal }],
       async (v) => {
         if (!num(v.g)) throw Error("Meta inválida");
         await S.db.doc("settings/goal").set({ value: num(v.g) });
