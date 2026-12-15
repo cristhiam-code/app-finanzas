@@ -33,8 +33,8 @@ function expenseForm(existing = null, selectedDebt = false) {
     { k: "cat", l: "Categoría", opts: (S.cats || CATS).map(c => [c, c]), v: existing?.cat || (S.cats || CATS)[0] },
     { k: "d", l: "¿Qué deuda pagaste?", opts: ds.length ? ds.map(d => [d.id, `${d.name} · saldo ${cop(d.bal)}`]) : [["", "Primero agrega una deuda en Deudas"]], v: currentDebt || ds[0]?.id },
     { k: "paymentKind", l: "Tipo de pago", opts: [["installment", "Cuota pactada"], ["extra_principal", "Abono extraordinario a capital"]], v: existing?.paymentKind || "installment", help: "Un abono extraordinario reduce el capital, pero no reemplaza la cuota pactada del mes." },
-    { k: "interest", l: "Del total: intereses (COP)", v: split?.interest || "", help: "Los intereses no reducen lo que debes." },
-    { k: "fees", l: "Del total: otros cargos (COP)", v: split?.fees || "" },
+    { k: "interest", l: "Del total: intereses (COP)", money: true, v: split?.interest || "", help: "Los intereses no reducen lo que debes." },
+    { k: "fees", l: "Del total: otros cargos (COP)", money: true, v: split?.fees || "" },
     { k: "note", l: "Concepto o nota (opcional)", t: "text", v: existing?.note },
   ];
   form(existing ? "Editar gasto" : "Registrar gasto", fields, async v => {
