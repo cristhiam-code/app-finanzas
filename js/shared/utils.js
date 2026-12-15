@@ -10,6 +10,30 @@ const esc = (s) =>
     /[&<>"]/g,
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c],
   );
+// Formatea un input de pesos enteros con separador de miles y conserva selección/cursor.
+// Devuelve el valor numérico como cadena sin separadores; no modifica num() ni cop().
+function formatThousandsInput(input) {
+  if (!input || typeof input.value !== "string") return "";
+  const raw = input.value;
+  const start = typeof input.selectionStart === "number" ? input.selectionStart : raw.length;
+  const end = typeof input.selectionEnd === "number" ? input.selectionEnd : start;
+  const digitsBefore = position => raw.slice(0, position).replace(/\\D/g, "").length;
+  const digits = raw.replace(/\\D/g, "");
+  const formatted = digits.replace(/\\B(?=(\\d{3})+(?!\\d))/g, ".");
+  const caretFor = count => {
+    if (count <= 0) return 0;
+    let seen = 0;
+    for (let i = 0; i < formatted.length; i++) {
+      if (/\\d/.test(formatted[i]) && ++seen === count) return i + 1;
+    }
+    return formatted.length;
+  };
+  input.value = formatted;
+  if (typeof input.setSelectionRange === "function") {
+    try { input.setSelectionRange(caretFor(digitsBefore(start)), caretFor(digitsBefore(end))); } catch (_) {}
+  }
+  return digits;
+}
 const num = (v) => {
   const text = String(v ?? "").trim();
   if (!text) return 0;
