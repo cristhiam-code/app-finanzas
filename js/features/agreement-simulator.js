@@ -75,7 +75,7 @@ globalThis.AgreementSimulator = (() => {
         <p class="field-help">Esta propuesta es privada y no modifica tus créditos, deudas ni indicadores financieros. Puedes guardarla, duplicarla o descartarla.</p>
         <label>Nombre de la negociación</label><input name="title" maxlength="120" required placeholder="Ej. Acuerdo con Cristina" value="${escapeHtml(initial.title || "")}">
         <label>Tipo de obligación</label><select name="direction"><option value="payable">Por pagar · deuda que debo</option><option value="receivable">Por cobrar · dinero que me deben</option></select>
-        <label>Capital o saldo a negociar (COP)</label><input name="principal" type="number" min="1" step="1" required value="${initial.principal || ""}">
+        <label>Capital o saldo a negociar (COP)</label><input name="principal" data-money-input inputmode="numeric" step="1" required value="${initial.principal || ""}">
         <label>Modalidad de interés</label><select name="mode">${Object.entries(MODES).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select>
         <div id="agreement-frequency-wrap"><label>Periodicidad</label><select name="frequency"><option value="monthly">Mensual</option><option value="biweekly">Cada 15 días</option><option value="weekly">Semanal</option></select></div>
         <label>Inicio del cálculo de intereses</label><input name="start_date" type="date" required value="${initial.startDate || defaultDate()}">
@@ -83,14 +83,15 @@ globalThis.AgreementSimulator = (() => {
         <div id="agreement-count-wrap"><label>Número de cuotas</label><input name="installment_count" type="number" min="1" max="600" value="${initial.installmentCount || 12}"></div>
         <div id="agreement-rate-wrap"><label>Tasa efectiva (%)</label><input name="rate" type="number" min="0" max="999.999" step="0.000001" value="${initial.rate != null ? Number(initial.rate)*100 : 7}"></div>
         <div id="agreement-rate-unit-wrap"><label>Unidad de la tasa</label><select name="rate_unit"><option value="annual_effective">Efectiva anual</option><option value="monthly_effective">Efectiva mensual</option><option value="period_effective">Efectiva por período</option></select></div>
-        <div id="agreement-fixed-wrap" hidden><label>Interés fijo por período (COP)</label><input name="fixed_interest_amount" type="number" min="0" step="1" value="${initial.fixedInterestAmount || 0}"></div>
+        <div id="agreement-fixed-wrap" hidden><label>Interés fijo por período (COP)</label><input name="fixed_interest_amount" data-money-input inputmode="numeric" step="1" value="${initial.fixedInterestAmount || 0}"></div>
         <div id="agreement-single-wrap" hidden><label>Interés del pago único</label><select name="single_interest_mode"><option value="simple">Simple</option><option value="compound">Compuesto</option></select></div>
-        <label>Cargos por cuota (COP)</label><input name="fee_per_installment" type="number" min="0" step="1" value="${initial.feePerInstallment || 0}">
+        <label>Cargos por cuota (COP)</label><input name="fee_per_installment" data-money-input inputmode="numeric" step="1" value="${initial.feePerInstallment || 0}">
         <section class="credit-preview"><h3>Cronograma completo</h3><div id="agreement-preview"><p>Completa las condiciones para calcular.</p></div></section>
         <p id="agreement-error" class="bad" role="alert"></p>
       </div>
       <div class="form-actions"><button type="button" data-agreement-close>Cancelar</button><button type="submit" class="p">Guardar simulación</button></div>`;
     openModal();
+    bindThousandsFormatting(formNode);
     formNode.querySelectorAll("[data-agreement-close]").forEach(b=>b.onclick=closeForm);
     const set = (name,value) => { if(value != null && formNode.elements[name]) formNode.elements[name].value=value; };
     for (const name of ["direction","frequency","rate_unit","single_interest_mode"]) set(name, initial[name]);
