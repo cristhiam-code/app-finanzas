@@ -311,7 +311,7 @@ if (!ok) return;
 A.budget = () =>
   form(
     "Presupuesto mensual",
-    [...new Set([...(S.cats || CATS), "Pagos de deudas", "Costos de ingresos"])].map((c, index) => ({ k: "cat" + index, l: c, v: (S.budget || {})[c] || "" })),
+    [...new Set([...(S.cats || CATS), "Pagos de deudas", "Costos de ingresos"])].map((c, index) => ({ k: "cat" + index, l: c, money: true, v: (S.budget || {})[c] || "" })),
     async (v) => {
       const o = {};
       [...new Set([...(S.cats || CATS), "Pagos de deudas", "Costos de ingresos"])].forEach((c, index) => (o[c] = num(v["cat" + index])));
@@ -327,6 +327,7 @@ A.sim = () => {
     [{
       k: "b",
       l: "¿Cuánto puedes destinar cada mes al pago de todas tus deudas?",
+      money: true,
       v: currentBudget,
       help: "Este valor se guarda en tu presupuesto mensual, en la categoría Pagos de deudas, y alimenta el simulador."
     }],
