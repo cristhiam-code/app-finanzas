@@ -17,16 +17,16 @@ function formatThousandsInput(input) {
   const raw = input.value;
   const start = typeof input.selectionStart === "number" ? input.selectionStart : raw.length;
   const end = typeof input.selectionEnd === "number" ? input.selectionEnd : start;
-  const allowed = raw.replace(/COP/gi, "").replace(/[\\s$.,]/g, "");
-  if (allowed && !/^\\d+$/.test(allowed)) return raw;
-  const digitsBefore = position => raw.slice(0, position).replace(/\\D/g, "").length;
-  const digits = raw.replace(/\\D/g, "");
-  const formatted = digits.replace(/\\B(?=(\\d{3})+(?!\\d))/g, ".");
+  const allowed = raw.replace(/COP/gi, "").replace(/[\s$.,]/g, "");
+  if (allowed && !/^\d+$/.test(allowed)) return raw;
+  const digitsBefore = position => raw.slice(0, position).replace(/\D/g, "").length;
+  const digits = raw.replace(/\D/g, "");
+  const formatted = digits.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
   const caretFor = count => {
     if (count <= 0) return 0;
     let seen = 0;
     for (let i = 0; i < formatted.length; i++) {
-      if (/\\d/.test(formatted[i]) && ++seen === count) return i + 1;
+      if (/\d/.test(formatted[i]) && ++seen === count) return i + 1;
     }
     return formatted.length;
   };
