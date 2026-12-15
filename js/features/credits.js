@@ -245,7 +245,7 @@ globalThis.CreditModule = (() => {
         <label for="credit-name">Nombre o contraparte</label><input id="credit-name" name="name" type="text" maxlength="120" required placeholder="Ej. Crédito vehículo">
         <label class="credit-check-row"><input id="credit-opening-balance" type="checkbox" name="opening_balance" checked><span>Registrar saldo pendiente actual (sin desembolso)</span></label>
         <p id="credit-opening-help" class="field-help">Registra únicamente lo que debes hoy. No crea una entrada de dinero ni cobra intereses anteriores.</p>
-        <label for="credit-principal"><span id="credit-principal-label">Saldo pendiente actual (COP)</span></label><input id="credit-principal" name="principal" inputmode="numeric" required placeholder="Ej. 1.350.000">
+        <label for="credit-principal"><span id="credit-principal-label">Saldo pendiente actual (COP)</span></label><input id="credit-principal" name="principal" inputmode="numeric" data-money-input required placeholder="Ej. 1.350.000">
         <label for="credit-mode">Modalidad de interés</label>
         <select id="credit-mode" name="mode">${Object.entries(MODES).map(([key, mode]) => `<option value="${key}">${mode.label}</option>`).join("")}</select>
         <p id="credit-mode-help" class="field-help">${MODES.balance.description}</p>
@@ -256,15 +256,17 @@ globalThis.CreditModule = (() => {
         <details class="credit-advanced"><summary>Opciones de interés y cargos</summary>
           <div id="credit-rate-wrap"><label for="credit-rate">Tasa efectiva (%)</label><input id="credit-rate" name="rate" inputmode="decimal" value="0" required><p class="field-help">Ingresa, por ejemplo, 18 para 18%. La tasa mensual se aplica por cada mes calendario; la tasa anual se prorratea por días reales y la tasa por período se aplica en cada vencimiento.</p></div>
           <div id="credit-rate-unit-wrap"><label for="credit-rate-unit">La tasa ingresada es</label><select id="credit-rate-unit" name="rate_unit"><option value="annual_effective">Efectiva anual</option><option value="monthly_effective">Efectiva mensual</option><option value="period_effective">Efectiva por período</option></select></div>
-          <div id="credit-fixed-interest-wrap" hidden><label for="credit-fixed-interest">Interés fijo en cada período (COP)</label><input id="credit-fixed-interest" name="fixed_interest_amount" inputmode="numeric" value="0"></div>
+          <div id="credit-fixed-interest-wrap" hidden><label for="credit-fixed-interest">Interés fijo en cada período (COP)</label><input id="credit-fixed-interest" name="fixed_interest_amount" inputmode="numeric" data-money-input value="0"></div>
           <div id="credit-single-mode-wrap" hidden><label for="credit-single-mode">Cálculo para el pago único</label><select id="credit-single-mode" name="single_interest_mode"><option value="simple">Interés simple</option><option value="compound">Interés compuesto</option></select></div>
-          <label for="credit-fees">Cargos por cuota (COP, opcional)</label><input id="credit-fees" name="fee_per_installment" inputmode="numeric" value="0">
+          <label for="credit-fees">Cargos por cuota (COP, opcional)</label><input id="credit-fees" name="fee_per_installment" inputmode="numeric" data-money-input value="0">
         </details>
         <section class="credit-preview" aria-live="polite"><h3>Vista previa</h3><div id="credit-preview-content"><p>Completa las condiciones para calcular las cuotas.</p></div></section>
         <p id="credit-form-message" class="bad" role="alert"></p>
       </div>
       <div class="form-actions"><button type="button" data-credit-close>Cancelar</button><button type="submit" class="p" id="credit-save">Crear crédito</button></div>`;
     openModal();
+    bindThousandsFormatting(formNode);
+    formNode.querySelectorAll("[data-money-input]").forEach(formatThousandsInput);
     formNode.querySelectorAll("[data-credit-close]").forEach(button => button.onclick = closeForm);
     const openingToggle = $("credit-opening-balance");
     const startInput = $("credit-start");
@@ -307,6 +309,7 @@ globalThis.CreditModule = (() => {
         if (field && value != null) field.value = value;
       }
     }
+    formNode.querySelectorAll("[data-money-input]").forEach(formatThousandsInput);
     openingToggle.onchange = () => { syncOpeningMode(); preview(); };
     const preview = () => {
       const mode = $("credit-mode").value;
@@ -476,7 +479,7 @@ globalThis.CreditModule = (() => {
       const state = CreditEngine.installmentState(row, allocations, asOfDate || today());
       const input = (component, max) => {
         const name = `alloc_${row.installmentNo}_${component}`;
-        return `<input aria-label="${component} cuota ${row.installmentNo}" name="${name}" inputmode="numeric" value="${esc(savedValues.get(name) ?? "0")}" max="${max}">`;
+        return `<input aria-label="${component} cuota ${row.installmentNo}" name="${name}" inputmode="numeric" data-money-input value="${esc(savedValues.get(name) ?? "0")}" max="${max}">`;
       };
       return `<tr><th>${row.installmentNo} · ${esc(shortDate(row.dueDate))}<small>${STATUS[state.status]}</small></th><td>${input("principal", state.remaining.principal)}</td><td>${input("interest", state.remaining.interest)}</td><td>${input("fees", state.remaining.fees)}</td></tr>`;
     }).join("")}</tbody></table></div>`;
@@ -506,13 +509,13 @@ globalThis.CreditModule = (() => {
       <div class="credit-form-scroll">
         <p class="credit-counterparty">${esc(credit.name)} · saldo de capital ${cop(currentBalance(credit))}</p>
         <label for="credit-payment-date">Fecha del movimiento</label><input id="credit-payment-date" name="date" type="date" value="${today()}" max="${today()}" required>
-        <label for="credit-payment-amount">Total ${credit.direction === "payable" ? "pagado" : "recibido"} (COP)</label><input id="credit-payment-amount" name="amount" inputmode="numeric" required placeholder="Ej. 250.000">
+        <label for="credit-payment-amount">Total ${credit.direction === "payable" ? "pagado" : "recibido"} (COP)</label><input id="credit-payment-amount" name="amount" inputmode="numeric" data-money-input required placeholder="Ej. 250.000">
         <label for="credit-allocation-mode">Aplicación a cuotas</label><select id="credit-allocation-mode" name="allocation_mode"><option value="automatic">Automática · cuotas vencidas más antiguas primero</option><option value="manual">Manual · elegir capital, intereses y cargos</option></select>
         <label class="credit-check-row"><input id="credit-advance" type="checkbox" name="advance"><span>Pago anticipado · permitir aplicar a cuotas futuras</span></label>
         <details class="credit-advanced" id="credit-manual-wrap"><summary>Distribuir manualmente por cuota</summary><div id="credit-manual-content">${manualTable(schedule, allocations, today(), false)}</div></details>
         <p class="field-help credit-extra-hint">El pago ordinario cubre primero los cargos e intereses pendientes de la cuota, antes de reducir capital. El abono extraordinario indicado aquí se aplica directamente al capital.</p>
         <details class="credit-advanced"><summary>Abono extraordinario a capital</summary>
-          <label for="credit-extra-principal">Abono extra (COP, opcional)</label><input id="credit-extra-principal" name="extra_principal" inputmode="numeric" value="0">
+          <label for="credit-extra-principal">Abono extra (COP, opcional)</label><input id="credit-extra-principal" name="extra_principal" inputmode="numeric" data-money-input value="0">
           <div id="credit-reduction-wrap" hidden><label for="credit-reduction-mode">¿Cómo recalcular las cuotas?</label><select id="credit-reduction-mode" name="reduction_mode"><option value="installment">Reducir el valor de las cuotas y conservar el plazo</option><option value="term">Conservar el valor aproximado de la cuota y reducir el plazo</option></select></div>
           <p class="field-help">El abono se aplica al capital. El cronograma futuro se recalcula; las cuotas con pagos ya asignados conservan su trazabilidad.</p>
         </details>
@@ -521,6 +524,8 @@ globalThis.CreditModule = (() => {
       </div>
       <div class="form-actions"><button type="button" data-credit-close>Cancelar</button><button type="submit" class="p" id="credit-save">Guardar pago</button></div>`;
     openModal();
+    bindThousandsFormatting(formNode);
+    formNode.querySelectorAll("[data-money-input]").forEach(formatThousandsInput);
     formNode.querySelectorAll("[data-credit-close]").forEach(button => button.onclick = closeForm);
     const manualInputValues = new Map();
     const updateManual = () => {
