@@ -78,6 +78,11 @@ function form(title, fields, ok, successMessage = "Movimiento guardado", submitL
   returnFocus = document.activeElement;
   openModal();
   const calcFields = fields.filter(x => x.calc);
+  // Solo campos marcados explícitamente como monetarios/calculables.
+  calcFields.forEach(x => {
+    const field = f.querySelector("#field-" + x.k);
+    if (field) field.addEventListener("input", () => formatThousandsInput(field));
+  });
   if (calcFields.length) {
     const engines = {};
     const copCalc = n => "$ " + Math.round(n).toLocaleString("es-CO");
