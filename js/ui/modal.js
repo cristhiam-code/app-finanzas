@@ -78,6 +78,7 @@ function form(title, fields, ok, successMessage = "Movimiento guardado", submitL
   returnFocus = document.activeElement;
   openModal();
   bindThousandsFormatting(f);
+  f.querySelectorAll("[data-money-input]").forEach(formatThousandsInput);
   const calcFields = fields.filter(x => x.calc);
   if (calcFields.length) {
     const engines = {};
