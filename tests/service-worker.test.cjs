@@ -122,15 +122,21 @@ test("Auth, REST, Storage y Realtime no se interceptan", () => {
   assert.match(source, /auth\\|rest\\|storage\\|realtime/);
 });
 
-test("los recursos estáticos conservan estrategia cache-first", async () => {
-  let networkCalls = 0;
-  const h = harness({ fetchImpl: async () => { networkCalls++; return new Response("network-css"); } });
+test("los recursos estáticos usan la red primero", async () => {
+  const h = harness({ fetchImpl: async () => new Response("network-css") });
   const asset = "https://nucleo.test/app/css/styles.css";
   h.entries.set(asset, new Response("cached-css"));
-  const d = h.dispatch(({ url: asset, method: "GET", mode: "cors" }));
+  const d = h.dispatch({ url: asset, method: "GET", mode: "cors" });
   assert.equal(d.intercepted, true);
+  assert.equal(await (await d.responsePromise).text(), "network-css");
+});
+
+test("los recursos estáticos usan la copia si no hay red", async () => {
+  const h = harness({ fetchImpl: async () => { throw Error("offline"); } });
+  const asset = "https://nucleo.test/app/css/styles.css";
+  h.entries.set(asset, new Response("cached-css"));
+  const d = h.dispatch({ url: asset, method: "GET", mode: "cors" });
   assert.equal(await (await d.responsePromise).text(), "cached-css");
-  assert.equal(networkCalls, 0);
 });
 
 test("Google Fonts no bloquea el primer pintado y dispone de noscript", () => {
