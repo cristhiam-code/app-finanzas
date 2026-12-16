@@ -137,11 +137,23 @@
       let registration;
       let reloading = false;
 
-      navigator.serviceWorker.addEventListener("controllerchange", () => {
+      function reloadWhenSafe() {
         if (reloading) return;
+        const modal = document.getElementById("m");
+        const sheet = document.getElementById("f");
+        // Con cambios sin guardar, espera a que el formulario se cierre.
+        if (modal?.classList.contains("o") && sheet?.dataset.dirty === "1") {
+          new MutationObserver((_, observer) => {
+            observer.disconnect();
+            reloadWhenSafe();
+          }).observe(modal, { attributes: true, attributeFilter: ["class"] });
+          return;
+        }
         reloading = true;
         window.location.reload();
-      });
+      }
+
+      navigator.serviceWorker.addEventListener("controllerchange", reloadWhenSafe);
 
       async function checkForAppUpdate() {
         if (!registration || !navigator.onLine) return;
