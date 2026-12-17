@@ -36,6 +36,7 @@ async function start() {
   $("loading").hidden = true;
   if (!S.cloud) render();
   else scheduleRender();
+  if (S.cloud) NucleoConsent.check();
 }
 
 // La autenticación llama explícitamente al punto único de arranque.
