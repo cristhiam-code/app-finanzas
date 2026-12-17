@@ -9,7 +9,7 @@ const NucleoConsent = (() => {
     dialog.style.cssText = "max-width:420px;width:calc(100% - 32px);padding:20px;border-radius:16px;border:1px solid var(--bd);background:Canvas;color:CanvasText;line-height:1.5";
     dialog.innerHTML = `<h2>Antes de continuar</h2>
       <p>Lee los <a href="terminos.html" target="_blank" rel="noopener">Términos y Condiciones</a> y la <a href="privacidad.html" target="_blank" rel="noopener">Política de Datos</a>.</p>
-      <label style="display:flex;gap:8px;margin:14px 0"><input type="checkbox"> <span>He leído y acepto los Términos y autorizo el tratamiento de mis datos.</span></label>
+      <label style="display:flex;align-items:flex-start;gap:10px;margin:14px 0;cursor:pointer"><input type="checkbox" style="width:18px;height:18px;min-width:18px;margin:2px 0 0;flex-shrink:0;accent-color:#4ea1ff"> <span>He leído y acepto los Términos y autorizo el tratamiento de mis datos.</span></label>
       <p role="alert"></p>
       <button type="button" class="p" data-accept disabled>Aceptar</button>
       <button type="button" data-exit>Cerrar sesión</button>`;
