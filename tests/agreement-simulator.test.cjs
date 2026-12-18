@@ -64,7 +64,7 @@ test("simulator exposes separate edit, duplicate, PDF, transfer and delete actio
 
 test("agreement PDF uses the native NÚCLEO jsPDF and AutoTable document system", () => {
   const source = fs.readFileSync(path.join(__dirname, "../js/features/agreement-simulator.js"), "utf8");
-  assert.match(source, /jspdf@2\.5\.2/);
+  assert.match(source, /jspdf@4\.2\.1/);
   assert.ok(source.includes('new JsPDF({orientation:"portrait",unit:"mm",format:"letter"})'));
   assert.doesNotMatch(source, /orientation:"landscape",unit:"mm",format:"a4"/);
   assert.match(source, /doc\.autoTable\(/);

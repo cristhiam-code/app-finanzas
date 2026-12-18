@@ -195,8 +195,8 @@ if (!ok) return;
       if (!existing) document.head.appendChild(script);
     });
     agreementPdfLibrariesPromise = (async () => {
-      await loadScript("https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js");
-      await loadScript("https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js");
+      await loadScript("https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js");
+      await loadScript("https://cdn.jsdelivr.net/npm/jspdf-autotable@5.0.9/dist/jspdf.plugin.autotable.min.js");
       if (!window.jspdf?.jsPDF?.API?.autoTable) throw Error("El generador de tablas PDF no está disponible.");
       return window.jspdf.jsPDF;
     })().catch(error => { agreementPdfLibrariesPromise = null; throw error; });
