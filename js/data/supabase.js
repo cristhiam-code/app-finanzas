@@ -20,6 +20,24 @@ function loadSupaLib() {
   return _supaLibPromise;
 }
 
+// PAGINACION_INICIO
+// Lee todas las filas por páginas, sin depender del límite de filas de la API.
+// readPage(desde, hasta, pedirTotal) debe devolver { data, error, count }.
+async function fetchAllRows(readPage, pageSize = 500) {
+  const rows = [];
+  let total = null;
+  for (let page = 0; page < 2000; page++) {
+    const { data, error, count } = await readPage(rows.length, rows.length + pageSize - 1, page === 0);
+    if (error) throw error;
+    if (page === 0 && Number.isInteger(count)) total = count;
+    if (!data || !data.length) return rows;
+    rows.push(...data);
+    if (total !== null && rows.length >= total) return rows;
+  }
+  throw Error("Se superó el máximo de páginas al leer tus datos.");
+}
+// PAGINACION_FIN
+
 async function supaClient() {
   if (!SUPA_URL.startsWith("https://") || SUPA_KEY.length < 20) throw Error("Revisa SUPA_URL y SUPA_KEY en js/shared/config.js.");
   // Comparte la inicialización: evita que llamadas simultáneas creen varios GoTrueClient.
@@ -110,8 +128,16 @@ async function supaDb() {
     return NucleoWriteLock.run(user, apply);
   }
   async function readSnapshot(user) {
-    const { data, error } = await client.from("app_data").select("collection,id,data").eq("owner_id", user.id);
-    if (error) throw Error(error.message || "No se pudieron leer tus datos.");
+    let data;
+    try {
+      // Orden único por clave primaria: las páginas no se repiten ni saltan filas.
+      data = await fetchAllRows((from, to, first) => client.from("app_data")
+        .select("collection,id,data", first ? { count: "exact" } : undefined)
+        .eq("owner_id", user.id).order("collection", { ascending: true }).order("id", { ascending: true })
+        .range(from, to));
+    } catch (error) {
+      throw Error(error.message || "No se pudieron leer tus datos.");
+    }
     const next = Object.fromEntries(SUPA_COLLECTIONS.map(name => [name, {}]));
     for (const row of data || []) if (SUPA_COLLECTIONS.includes(row.collection)) next[row.collection][row.id] = row.data;
     snapshot = next;
