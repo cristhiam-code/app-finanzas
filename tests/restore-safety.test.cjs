@@ -102,11 +102,15 @@ function makeDatabase({ initial = snapshot(), restoreError = null, online = true
           },
           select() {
             return {
-              async eq() {
+              eq() {
                 const rows = Object.entries(remote)
                   .filter(([collection]) => ["debts", "payments", "incomes", "expenses", "settings"].includes(collection))
                   .flatMap(([collection, records]) => Object.entries(records).map(([id, data]) => ({ collection, id, data })));
-                return { data: rows, error: null };
+                const query = {
+                  order() { return query; },
+                  async range(from, to) { return { data: rows.slice(from, to + 1), error: null, count: rows.length }; },
+                };
+                return query;
               },
             };
           },

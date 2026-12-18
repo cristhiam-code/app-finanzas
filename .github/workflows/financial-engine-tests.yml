@@ -16,7 +16,7 @@ on:
       - feat/patrimonio-servicio-deuda
 
 jobs:
-  node-tests:
+  financial-tests:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
