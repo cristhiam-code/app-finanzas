@@ -38,10 +38,10 @@ globalThis.Finance = (() => {
     const creditRows = rows.filter(row => row.source === 'creditTransactions');
     const legacyRows = rows.filter(row => row.source !== 'creditTransactions');
     const creditFinanceIncome = sumParts(creditRows.filter(row => row.direction === 'income'), 'interest');
-    const creditFinanceFeesIncome = sumParts(creditRows.filter(row => row.direction === 'income'), 'fees');
     const creditFinanceExpense = sumParts(creditRows.filter(row => row.direction === 'expense'), 'interest');
     const creditFinanceFeesExpense = sumParts(creditRows.filter(row => row.direction === 'expense'), 'fees');
-    const financeIncome = creditFinanceIncome + creditFinanceFeesIncome;
+    // Solo los intereses recibidos son ingreso financiero; los cargos recibidos no entran al resultado.
+    const financeIncome = creditFinanceIncome;
     const financeExpense = creditFinanceExpense + creditFinanceFeesExpense;
     const incomes = legacyRows.filter(r => r.direction === 'income');
     const expenses = [
