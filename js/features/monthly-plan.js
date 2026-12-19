@@ -73,7 +73,7 @@ function planHTML(ds, prof, gastos, creditData = {}) {
   const fila = (t, v, c = "", tag = "") =>
     `<div class="transaction-row plan-row"><div class="transaction-info"><strong>${esc(t)}</strong>${tag ? ` <span class="tag ${c || "w"}">${esc(tag)}</span>` : ""}</div><strong class="plan-amount ${c}">${v}</strong></div>`;
 
-  let h = `<section class="panel-card"><div class="panel-heading"><div><h2>Plan del mes</h2><p>Dinero disponible después de movimientos registrados: ${cop(libre)}</p></div></div>`;
+  let h = `<section class="panel-card"><div class="panel-heading"><div><h2>Plan del mes</h2><p>Libre sin financiación (ingresos propios menos salidas registradas): ${cop(libre)}</p></div></div>`;
   if (creditData.ready === false) {
     h += `<p class="notice">No pudimos verificar las cuotas de créditos nuevos. Actualiza los datos antes de confiar en este plan.</p>`;
   }

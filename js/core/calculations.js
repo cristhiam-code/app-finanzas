@@ -38,7 +38,23 @@ function calc() {
       // Una deuda con fecha de primer pago no genera intereses exigibles en meses anteriores.
       // Los registros antiguos sin fecha conservan su comportamiento para no alterar saldos existentes.
       const interestStarted = !d.firstPaymentDate || mkey >= d.firstPaymentDate.slice(0, 7);
-      const intDue = act && !beforeFirstDue && interestStarted ? Math.max(0, (d.monthlyInterest || 0) - intM) : 0;
+      // Con fecha de inicio, el interés no pagado de meses anteriores se acumula.
+      // Se cuenta lo pagado desde el mes de inicio; un pago adelantado descuenta meses siguientes.
+      const startKey = d.firstDueDate ? d.firstDueDate.slice(0, 7) : d.firstPaymentDate ? d.firstPaymentDate.slice(0, 7) : null;
+      let intDue = 0;
+      if (act && !beforeFirstDue && interestStarted) {
+        if (startKey && /^\d{4}-\d{2}$/.test(startKey) && mkey >= startKey) {
+          const months = (Number(mkey.slice(0, 4)) - Number(startKey.slice(0, 4))) * 12 + Number(mkey.slice(5)) - Number(startKey.slice(5)) + 1;
+          const paidSince = p
+            .filter(x => x.date.slice(0, 7) >= startKey && x.date.slice(0, 7) <= mkey)
+            .reduce((s, x) => s + Finance.parts(x).interest, 0);
+          intDue = Math.max(0, months * (d.monthlyInterest || 0) - paidSince);
+        } else {
+          intDue = Math.max(0, (d.monthlyInterest || 0) - intM);
+        }
+      }
+      // Parte que excede el interés de un solo mes: lo que viene de meses anteriores.
+      const intBehind = Math.max(0, intDue - (d.monthlyInterest || 0));
       const cuDue =
         act && !beforeFirstDue && d.installmentAmount
           ? Math.max(0, Math.min(d.installmentAmount, bal) - cuM)
@@ -58,6 +74,7 @@ function calc() {
         bal,
         act,
         intDue,
+        intBehind,
         cuDue,
         dueDate,
         done,

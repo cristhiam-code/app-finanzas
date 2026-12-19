@@ -23,7 +23,7 @@ globalThis.HelpCenter = (() => {
           <li><strong>Intereses y cargos:</strong> gastos financieros pagados y cargos registrados en movimientos de deuda o crédito.</li>
           <li><strong>Flujo de caja:</strong> todas las entradas reales menos todas las salidas reales del mes.</li>
         </ul>
-        <p>El <strong>Resultado financiero del mes</strong> suma ingresos propios e intereses o cargos recibidos y resta gastos ordinarios e intereses o cargos pagados. El capital recibido o pagado no se suma ni resta como ingreso o gasto.</p>
+        <p>El <strong>Resultado financiero del mes</strong> suma ingresos propios e intereses recibidos y resta gastos ordinarios e intereses o cargos pagados. El capital recibido o pagado no se suma ni resta como ingreso o gasto.</p>
       `,
     },
     {
