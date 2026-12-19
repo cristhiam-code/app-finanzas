@@ -76,10 +76,11 @@ test("new credit principal affects cash flow but not income or expenses", () => 
   assert.equal(month.incoming, 82050);
   assert.equal(month.outgoing, 1250);
   assert.equal(month.cashFlow, 80800);
-  assert.equal(month.result, 850);
+  assert.equal(month.result, 840);
   assert.equal(month.ownIncome, 1000);
   assert.equal(month.netIncome, 1000);
-  assert.equal(month.financeIncome, 50);
+  // Los $10 de cargos recibidos no cuentan como ingreso financiero.
+  assert.equal(month.financeIncome, 40);
   // Incluye pagos salientes y excluye pagos recibidos de créditos por cobrar.
   assert.equal(month.debtPaid, 1150);
   assert.equal(month.expenses.reduce((total, row) => total + row.amount, 0), 200);
