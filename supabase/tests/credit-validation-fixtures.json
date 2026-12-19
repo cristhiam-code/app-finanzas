@@ -1,0 +1,2328 @@
+[
+ {
+  "contract": {
+   "direction": "payable",
+   "name": "fixture",
+   "principal": 2750000,
+   "interestMode": "balance",
+   "frequency": "monthly",
+   "startDate": "2026-01-31",
+   "firstDueDate": "2026-02-28",
+   "installmentCount": 7,
+   "rate": 0.31,
+   "rateUnit": "annual_effective",
+   "fixedInterestAmount": 42000,
+   "feePerInstallment": 1500,
+   "singleInterestMode": "simple"
+  },
+  "schedule": [
+   {
+    "installmentNo": 1,
+    "dueDate": "2026-02-28",
+    "openingBalance": 2750000,
+    "principalDue": 392857,
+    "interestDue": 57559,
+    "feesDue": 1500,
+    "totalDue": 451916
+   },
+   {
+    "installmentNo": 2,
+    "dueDate": "2026-03-28",
+    "openingBalance": 2357143,
+    "principalDue": 392857,
+    "interestDue": 49336,
+    "feesDue": 1500,
+    "totalDue": 443693
+   },
+   {
+    "installmentNo": 3,
+    "dueDate": "2026-04-28",
+    "openingBalance": 1964286,
+    "principalDue": 392857,
+    "interestDue": 45569,
+    "feesDue": 1500,
+    "totalDue": 439926
+   },
+   {
+    "installmentNo": 4,
+    "dueDate": "2026-05-28",
+    "openingBalance": 1571429,
+    "principalDue": 392857,
+    "interestDue": 35266,
+    "feesDue": 1500,
+    "totalDue": 429623
+   },
+   {
+    "installmentNo": 5,
+    "dueDate": "2026-06-28",
+    "openingBalance": 1178572,
+    "principalDue": 392857,
+    "interestDue": 27341,
+    "feesDue": 1500,
+    "totalDue": 421698
+   },
+   {
+    "installmentNo": 6,
+    "dueDate": "2026-07-28",
+    "openingBalance": 785715,
+    "principalDue": 392857,
+    "interestDue": 17633,
+    "feesDue": 1500,
+    "totalDue": 411990
+   },
+   {
+    "installmentNo": 7,
+    "dueDate": "2026-08-28",
+    "openingBalance": 392858,
+    "principalDue": 392858,
+    "interestDue": 9114,
+    "feesDue": 1500,
+    "totalDue": 403472
+   }
+  ]
+ },
+ {
+  "contract": {
+   "direction": "payable",
+   "name": "fixture",
+   "principal": 2750000,
+   "interestMode": "balance",
+   "frequency": "monthly",
+   "startDate": "2026-01-31",
+   "firstDueDate": "2026-02-28",
+   "installmentCount": 7,
+   "rate": 0.021,
+   "rateUnit": "monthly_effective",
+   "fixedInterestAmount": 42000,
+   "feePerInstallment": 1500,
+   "singleInterestMode": "simple"
+  },
+  "schedule": [
+   {
+    "installmentNo": 1,
+    "dueDate": "2026-02-28",
+    "openingBalance": 2750000,
+    "principalDue": 392857,
+    "interestDue": 57750,
+    "feesDue": 1500,
+    "totalDue": 452107
+   },
+   {
+    "installmentNo": 2,
+    "dueDate": "2026-03-28",
+    "openingBalance": 2357143,
+    "principalDue": 392857,
+    "interestDue": 49500,
+    "feesDue": 1500,
+    "totalDue": 443857
+   },
+   {
+    "installmentNo": 3,
+    "dueDate": "2026-04-28",
+    "openingBalance": 1964286,
+    "principalDue": 392857,
+    "interestDue": 41250,
+    "feesDue": 1500,
+    "totalDue": 435607
+   },
+   {
+    "installmentNo": 4,
+    "dueDate": "2026-05-28",
+    "openingBalance": 1571429,
+    "principalDue": 392857,
+    "interestDue": 33000,
+    "feesDue": 1500,
+    "totalDue": 427357
+   },
+   {
+    "installmentNo": 5,
+    "dueDate": "2026-06-28",
+    "openingBalance": 1178572,
+    "principalDue": 392857,
+    "interestDue": 24750,
+    "feesDue": 1500,
+    "totalDue": 419107
+   },
+   {
+    "installmentNo": 6,
+    "dueDate": "2026-07-28",
+    "openingBalance": 785715,
+    "principalDue": 392857,
+    "interestDue": 16500,
+    "feesDue": 1500,
+    "totalDue": 410857
+   },
+   {
+    "installmentNo": 7,
+    "dueDate": "2026-08-28",
+    "openingBalance": 392858,
+    "principalDue": 392858,
+    "interestDue": 8250,
+    "feesDue": 1500,
+    "totalDue": 402608
+   }
+  ]
+ },
+ {
+  "contract": {
+   "direction": "payable",
+   "name": "fixture",
+   "principal": 2750000,
+   "interestMode": "balance",
+   "frequency": "monthly",
+   "startDate": "2026-01-31",
+   "firstDueDate": "2026-02-28",
+   "installmentCount": 7,
+   "rate": 0.021,
+   "rateUnit": "period_effective",
+   "fixedInterestAmount": 42000,
+   "feePerInstallment": 1500,
+   "singleInterestMode": "simple"
+  },
+  "schedule": [
+   {
+    "installmentNo": 1,
+    "dueDate": "2026-02-28",
+    "openingBalance": 2750000,
+    "principalDue": 392857,
+    "interestDue": 57750,
+    "feesDue": 1500,
+    "totalDue": 452107
+   },
+   {
+    "installmentNo": 2,
+    "dueDate": "2026-03-28",
+    "openingBalance": 2357143,
+    "principalDue": 392857,
+    "interestDue": 49500,
+    "feesDue": 1500,
+    "totalDue": 443857
+   },
+   {
+    "installmentNo": 3,
+    "dueDate": "2026-04-28",
+    "openingBalance": 1964286,
+    "principalDue": 392857,
+    "interestDue": 41250,
+    "feesDue": 1500,
+    "totalDue": 435607
+   },
+   {
+    "installmentNo": 4,
+    "dueDate": "2026-05-28",
+    "openingBalance": 1571429,
+    "principalDue": 392857,
+    "interestDue": 33000,
+    "feesDue": 1500,
+    "totalDue": 427357
+   },
+   {
+    "installmentNo": 5,
+    "dueDate": "2026-06-28",
+    "openingBalance": 1178572,
+    "principalDue": 392857,
+    "interestDue": 24750,
+    "feesDue": 1500,
+    "totalDue": 419107
+   },
+   {
+    "installmentNo": 6,
+    "dueDate": "2026-07-28",
+    "openingBalance": 785715,
+    "principalDue": 392857,
+    "interestDue": 16500,
+    "feesDue": 1500,
+    "totalDue": 410857
+   },
+   {
+    "installmentNo": 7,
+    "dueDate": "2026-08-28",
+    "openingBalance": 392858,
+    "principalDue": 392858,
+    "interestDue": 8250,
+    "feesDue": 1500,
+    "totalDue": 402608
+   }
+  ]
+ },
+ {
+  "contract": {
+   "direction": "payable",
+   "name": "fixture",
+   "principal": 2750000,
+   "interestMode": "balance",
+   "frequency": "biweekly",
+   "startDate": "2026-01-31",
+   "firstDueDate": "2026-02-28",
+   "installmentCount": 7,
+   "rate": 0.31,
+   "rateUnit": "annual_effective",
+   "fixedInterestAmount": 42000,
+   "feePerInstallment": 1500,
+   "singleInterestMode": "simple"
+  },
+  "schedule": [
+   {
+    "installmentNo": 1,
+    "dueDate": "2026-02-28",
+    "openingBalance": 2750000,
+    "principalDue": 392857,
+    "interestDue": 57559,
+    "feesDue": 1500,
+    "totalDue": 451916
+   },
+   {
+    "installmentNo": 2,
+    "dueDate": "2026-03-15",
+    "openingBalance": 2357143,
+    "principalDue": 392857,
+    "interestDue": 26303,
+    "feesDue": 1500,
+    "totalDue": 420660
+   },
+   {
+    "installmentNo": 3,
+    "dueDate": "2026-03-30",
+    "openingBalance": 1964286,
+    "principalDue": 392857,
+    "interestDue": 21919,
+    "feesDue": 1500,
+    "totalDue": 416276
+   },
+   {
+    "installmentNo": 4,
+    "dueDate": "2026-04-14",
+    "openingBalance": 1571429,
+    "principalDue": 392857,
+    "interestDue": 17535,
+    "feesDue": 1500,
+    "totalDue": 411892
+   },
+   {
+    "installmentNo": 5,
+    "dueDate": "2026-04-29",
+    "openingBalance": 1178572,
+    "principalDue": 392857,
+    "interestDue": 13151,
+    "feesDue": 1500,
+    "totalDue": 407508
+   },
+   {
+    "installmentNo": 6,
+    "dueDate": "2026-05-14",
+    "openingBalance": 785715,
+    "principalDue": 392857,
+    "interestDue": 8768,
+    "feesDue": 1500,
+    "totalDue": 403125
+   },
+   {
+    "installmentNo": 7,
+    "dueDate": "2026-05-29",
+    "openingBalance": 392858,
+    "principalDue": 392858,
+    "interestDue": 4384,
+    "feesDue": 1500,
+    "totalDue": 398742
+   }
+  ]
+ },
+ {
+  "contract": {
+   "direction": "payable",
+   "name": "fixture",
+   "principal": 2750000,
+   "interestMode": "balance",
+   "frequency": "biweekly",
+   "startDate": "2026-01-31",
+   "firstDueDate": "2026-02-28",
+   "installmentCount": 7,
+   "rate": 0.021,
+   "rateUnit": "monthly_effective",
+   "fixedInterestAmount": 42000,
+   "feePerInstallment": 1500,
+   "singleInterestMode": "simple"
+  },
+  "schedule": [
+   {
+    "installmentNo": 1,
+    "dueDate": "2026-02-28",
+    "openingBalance": 2750000,
+    "principalDue": 392857,
+    "interestDue": 53118,
+    "feesDue": 1500,
+    "totalDue": 447475
+   },
+   {
+    "installmentNo": 2,
+    "dueDate": "2026-03-15",
+    "openingBalance": 2357143,
+    "principalDue": 392857,
+    "interestDue": 24282,
+    "feesDue": 1500,
+    "totalDue": 418639
+   },
+   {
+    "installmentNo": 3,
+    "dueDate": "2026-03-30",
+    "openingBalance": 1964286,
+    "principalDue": 392857,
+    "interestDue": 20235,
+    "feesDue": 1500,
+    "totalDue": 414592
+   },
+   {
+    "installmentNo": 4,
+    "dueDate": "2026-04-14",
+    "openingBalance": 1571429,
+    "principalDue": 392857,
+    "interestDue": 16188,
+    "feesDue": 1500,
+    "totalDue": 410545
+   },
+   {
+    "installmentNo": 5,
+    "dueDate": "2026-04-29",
+    "openingBalance": 1178572,
+    "principalDue": 392857,
+    "interestDue": 12141,
+    "feesDue": 1500,
+    "totalDue": 406498
+   },
+   {
+    "installmentNo": 6,
+    "dueDate": "2026-05-14",
+    "openingBalance": 785715,
+    "principalDue": 392857,
+    "interestDue": 8094,
+    "feesDue": 1500,
+    "totalDue": 402451
+   },
+   {
+    "installmentNo": 7,
+    "dueDate": "2026-05-29",
+    "openingBalance": 392858,
+    "principalDue": 392858,
+    "interestDue": 4047,
+    "feesDue": 1500,
+    "totalDue": 398405
+   }
+  ]
+ },
+ {
+  "contract": {
+   "direction": "payable",
+   "name": "fixture",
+   "principal": 2750000,
+   "interestMode": "balance",
+   "frequency": "biweekly",
+   "startDate": "2026-01-31",
+   "firstDueDate": "2026-02-28",
+   "installmentCount": 7,
+   "rate": 0.021,
+   "rateUnit": "period_effective",
+   "fixedInterestAmount": 42000,
+   "feePerInstallment": 1500,
+   "singleInterestMode": "simple"
+  },
+  "schedule": [
+   {
+    "installmentNo": 1,
+    "dueDate": "2026-02-28",
+    "openingBalance": 2750000,
+    "principalDue": 392857,
+    "interestDue": 57750,
+    "feesDue": 1500,
+    "totalDue": 452107
+   },
+   {
+    "installmentNo": 2,
+    "dueDate": "2026-03-15",
+    "openingBalance": 2357143,
+    "principalDue": 392857,
+    "interestDue": 49500,
+    "feesDue": 1500,
+    "totalDue": 443857
+   },
+   {
+    "installmentNo": 3,
+    "dueDate": "2026-03-30",
+    "openingBalance": 1964286,
+    "principalDue": 392857,
+    "interestDue": 41250,
+    "feesDue": 1500,
+    "totalDue": 435607
+   },
+   {
+    "installmentNo": 4,
+    "dueDate": "2026-04-14",
+    "openingBalance": 1571429,
+    "principalDue": 392857,
+    "interestDue": 33000,
+    "feesDue": 1500,
+    "totalDue": 427357
+   },
+   {
+    "installmentNo": 5,
+    "dueDate": "2026-04-29",
+    "openingBalance": 1178572,
+    "principalDue": 392857,
+    "interestDue": 24750,
+    "feesDue": 1500,
+    "totalDue": 419107
+   },
+   {
+    "installmentNo": 6,
+    "dueDate": "2026-05-14",
+    "openingBalance": 785715,
+    "principalDue": 392857,
+    "interestDue": 16500,
+    "feesDue": 1500,
+    "totalDue": 410857
+   },
+   {
+    "installmentNo": 7,
+    "dueDate": "2026-05-29",
+    "openingBalance": 392858,
+    "principalDue": 392858,
+    "interestDue": 8250,
+    "feesDue": 1500,
+    "totalDue": 402608
+   }
+  ]
+ },
+ {
+  "contract": {
+   "direction": "payable",
+   "name": "fixture",
+   "principal": 2750000,
+   "interestMode": "balance",
+   "frequency": "weekly",
+   "startDate": "2026-01-31",
+   "firstDueDate": "2026-02-28",
+   "installmentCount": 7,
+   "rate": 0.31,
+   "rateUnit": "annual_effective",
+   "fixedInterestAmount": 42000,
+   "feePerInstallment": 1500,
+   "singleInterestMode": "simple"
+  },
+  "schedule": [
+   {
+    "installmentNo": 1,
+    "dueDate": "2026-02-28",
+    "openingBalance": 2750000,
+    "principalDue": 392857,
+    "interestDue": 57559,
+    "feesDue": 1500,
+    "totalDue": 451916
+   },
+   {
+    "installmentNo": 2,
+    "dueDate": "2026-03-07",
+    "openingBalance": 2357143,
+    "principalDue": 392857,
+    "interestDue": 12238,
+    "feesDue": 1500,
+    "totalDue": 406595
+   },
+   {
+    "installmentNo": 3,
+    "dueDate": "2026-03-14",
+    "openingBalance": 1964286,
+    "principalDue": 392857,
+    "interestDue": 10199,
+    "feesDue": 1500,
+    "totalDue": 404556
+   },
+   {
+    "installmentNo": 4,
+    "dueDate": "2026-03-21",
+    "openingBalance": 1571429,
+    "principalDue": 392857,
+    "interestDue": 8159,
+    "feesDue": 1500,
+    "totalDue": 402516
+   },
+   {
+    "installmentNo": 5,
+    "dueDate": "2026-03-28",
+    "openingBalance": 1178572,
+    "principalDue": 392857,
+    "interestDue": 6119,
+    "feesDue": 1500,
+    "totalDue": 400476
+   },
+   {
+    "installmentNo": 6,
+    "dueDate": "2026-04-04",
+    "openingBalance": 785715,
+    "principalDue": 392857,
+    "interestDue": 4079,
+    "feesDue": 1500,
+    "totalDue": 398436
+   },
+   {
+    "installmentNo": 7,
+    "dueDate": "2026-04-11",
+    "openingBalance": 392858,
+    "principalDue": 392858,
+    "interestDue": 2040,
+    "feesDue": 1500,
+    "totalDue": 396398
+   }
+  ]
+ },
+ {
+  "contract": {
+   "direction": "payable",
+   "name": "fixture",
+   "principal": 2750000,
+   "interestMode": "balance",
+   "frequency": "weekly",
+   "startDate": "2026-01-31",
+   "firstDueDate": "2026-02-28",
+   "installmentCount": 7,
+   "rate": 0.021,
+   "rateUnit": "monthly_effective",
+   "fixedInterestAmount": 42000,
+   "feePerInstallment": 1500,
+   "singleInterestMode": "simple"
+  },
+  "schedule": [
+   {
+    "installmentNo": 1,
+    "dueDate": "2026-02-28",
+    "openingBalance": 2750000,
+    "principalDue": 392857,
+    "interestDue": 53118,
+    "feesDue": 1500,
+    "totalDue": 447475
+   },
+   {
+    "installmentNo": 2,
+    "dueDate": "2026-03-07",
+    "openingBalance": 2357143,
+    "principalDue": 392857,
+    "interestDue": 11301,
+    "feesDue": 1500,
+    "totalDue": 405658
+   },
+   {
+    "installmentNo": 3,
+    "dueDate": "2026-03-14",
+    "openingBalance": 1964286,
+    "principalDue": 392857,
+    "interestDue": 9417,
+    "feesDue": 1500,
+    "totalDue": 403774
+   },
+   {
+    "installmentNo": 4,
+    "dueDate": "2026-03-21",
+    "openingBalance": 1571429,
+    "principalDue": 392857,
+    "interestDue": 7534,
+    "feesDue": 1500,
+    "totalDue": 401891
+   },
+   {
+    "installmentNo": 5,
+    "dueDate": "2026-03-28",
+    "openingBalance": 1178572,
+    "principalDue": 392857,
+    "interestDue": 5650,
+    "feesDue": 1500,
+    "totalDue": 400007
+   },
+   {
+    "installmentNo": 6,
+    "dueDate": "2026-04-04",
+    "openingBalance": 785715,
+    "principalDue": 392857,
+    "interestDue": 3767,
+    "feesDue": 1500,
+    "totalDue": 398124
+   },
+   {
+    "installmentNo": 7,
+    "dueDate": "2026-04-11",
+    "openingBalance": 392858,
+    "principalDue": 392858,
+    "interestDue": 1883,
+    "feesDue": 1500,
+    "totalDue": 396241
+   }
+  ]
+ },
+ {
+  "contract": {
+   "direction": "payable",
+   "name": "fixture",
+   "principal": 2750000,
+   "interestMode": "balance",
+   "frequency": "weekly",
+   "startDate": "2026-01-31",
+   "firstDueDate": "2026-02-28",
+   "installmentCount": 7,
+   "rate": 0.021,
+   "rateUnit": "period_effective",
+   "fixedInterestAmount": 42000,
+   "feePerInstallment": 1500,
+   "singleInterestMode": "simple"
+  },
+  "schedule": [
+   {
+    "installmentNo": 1,
+    "dueDate": "2026-02-28",
+    "openingBalance": 2750000,
+    "principalDue": 392857,
+    "interestDue": 57750,
+    "feesDue": 1500,
+    "totalDue": 452107
+   },
+   {
+    "installmentNo": 2,
+    "dueDate": "2026-03-07",
+    "openingBalance": 2357143,
+    "principalDue": 392857,
+    "interestDue": 49500,
+    "feesDue": 1500,
+    "totalDue": 443857
+   },
+   {
+    "installmentNo": 3,
+    "dueDate": "2026-03-14",
+    "openingBalance": 1964286,
+    "principalDue": 392857,
+    "interestDue": 41250,
+    "feesDue": 1500,
+    "totalDue": 435607
+   },
+   {
+    "installmentNo": 4,
+    "dueDate": "2026-03-21",
+    "openingBalance": 1571429,
+    "principalDue": 392857,
+    "interestDue": 33000,
+    "feesDue": 1500,
+    "totalDue": 427357
+   },
+   {
+    "installmentNo": 5,
+    "dueDate": "2026-03-28",
+    "openingBalance": 1178572,
+    "principalDue": 392857,
+    "interestDue": 24750,
+    "feesDue": 1500,
+    "totalDue": 419107
+   },
+   {
+    "installmentNo": 6,
+    "dueDate": "2026-04-04",
+    "openingBalance": 785715,
+    "principalDue": 392857,
+    "interestDue": 16500,
+    "feesDue": 1500,
+    "totalDue": 410857
+   },
+   {
+    "installmentNo": 7,
+    "dueDate": "2026-04-11",
+    "openingBalance": 392858,
+    "principalDue": 392858,
+    "interestDue": 8250,
+    "feesDue": 1500,
+    "totalDue": 402608
+   }
+  ]
+ },
+ {
+  "contract": {
+   "direction": "payable",
+   "name": "fixture",
+   "principal": 2750000,
+   "interestMode": "fixed_period",
+   "frequency": "monthly",
+   "startDate": "2026-01-31",
+   "firstDueDate": "2026-02-28",
+   "installmentCount": 7,
+   "rate": 0.31,
+   "rateUnit": "annual_effective",
+   "fixedInterestAmount": 42000,
+   "feePerInstallment": 1500,
+   "singleInterestMode": "simple"
+  },
+  "schedule": [
+   {
+    "installmentNo": 1,
+    "dueDate": "2026-02-28",
+    "openingBalance": 2750000,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 2,
+    "dueDate": "2026-03-28",
+    "openingBalance": 2357143,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 3,
+    "dueDate": "2026-04-28",
+    "openingBalance": 1964286,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 4,
+    "dueDate": "2026-05-28",
+    "openingBalance": 1571429,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 5,
+    "dueDate": "2026-06-28",
+    "openingBalance": 1178572,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 6,
+    "dueDate": "2026-07-28",
+    "openingBalance": 785715,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 7,
+    "dueDate": "2026-08-28",
+    "openingBalance": 392858,
+    "principalDue": 392858,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436358
+   }
+  ]
+ },
+ {
+  "contract": {
+   "direction": "payable",
+   "name": "fixture",
+   "principal": 2750000,
+   "interestMode": "fixed_period",
+   "frequency": "monthly",
+   "startDate": "2026-01-31",
+   "firstDueDate": "2026-02-28",
+   "installmentCount": 7,
+   "rate": 0.021,
+   "rateUnit": "monthly_effective",
+   "fixedInterestAmount": 42000,
+   "feePerInstallment": 1500,
+   "singleInterestMode": "simple"
+  },
+  "schedule": [
+   {
+    "installmentNo": 1,
+    "dueDate": "2026-02-28",
+    "openingBalance": 2750000,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 2,
+    "dueDate": "2026-03-28",
+    "openingBalance": 2357143,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 3,
+    "dueDate": "2026-04-28",
+    "openingBalance": 1964286,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 4,
+    "dueDate": "2026-05-28",
+    "openingBalance": 1571429,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 5,
+    "dueDate": "2026-06-28",
+    "openingBalance": 1178572,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 6,
+    "dueDate": "2026-07-28",
+    "openingBalance": 785715,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 7,
+    "dueDate": "2026-08-28",
+    "openingBalance": 392858,
+    "principalDue": 392858,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436358
+   }
+  ]
+ },
+ {
+  "contract": {
+   "direction": "payable",
+   "name": "fixture",
+   "principal": 2750000,
+   "interestMode": "fixed_period",
+   "frequency": "monthly",
+   "startDate": "2026-01-31",
+   "firstDueDate": "2026-02-28",
+   "installmentCount": 7,
+   "rate": 0.021,
+   "rateUnit": "period_effective",
+   "fixedInterestAmount": 42000,
+   "feePerInstallment": 1500,
+   "singleInterestMode": "simple"
+  },
+  "schedule": [
+   {
+    "installmentNo": 1,
+    "dueDate": "2026-02-28",
+    "openingBalance": 2750000,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 2,
+    "dueDate": "2026-03-28",
+    "openingBalance": 2357143,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 3,
+    "dueDate": "2026-04-28",
+    "openingBalance": 1964286,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 4,
+    "dueDate": "2026-05-28",
+    "openingBalance": 1571429,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 5,
+    "dueDate": "2026-06-28",
+    "openingBalance": 1178572,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 6,
+    "dueDate": "2026-07-28",
+    "openingBalance": 785715,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 7,
+    "dueDate": "2026-08-28",
+    "openingBalance": 392858,
+    "principalDue": 392858,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436358
+   }
+  ]
+ },
+ {
+  "contract": {
+   "direction": "payable",
+   "name": "fixture",
+   "principal": 2750000,
+   "interestMode": "fixed_period",
+   "frequency": "biweekly",
+   "startDate": "2026-01-31",
+   "firstDueDate": "2026-02-28",
+   "installmentCount": 7,
+   "rate": 0.31,
+   "rateUnit": "annual_effective",
+   "fixedInterestAmount": 42000,
+   "feePerInstallment": 1500,
+   "singleInterestMode": "simple"
+  },
+  "schedule": [
+   {
+    "installmentNo": 1,
+    "dueDate": "2026-02-28",
+    "openingBalance": 2750000,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 2,
+    "dueDate": "2026-03-15",
+    "openingBalance": 2357143,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 3,
+    "dueDate": "2026-03-30",
+    "openingBalance": 1964286,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 4,
+    "dueDate": "2026-04-14",
+    "openingBalance": 1571429,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 5,
+    "dueDate": "2026-04-29",
+    "openingBalance": 1178572,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 6,
+    "dueDate": "2026-05-14",
+    "openingBalance": 785715,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 7,
+    "dueDate": "2026-05-29",
+    "openingBalance": 392858,
+    "principalDue": 392858,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436358
+   }
+  ]
+ },
+ {
+  "contract": {
+   "direction": "payable",
+   "name": "fixture",
+   "principal": 2750000,
+   "interestMode": "fixed_period",
+   "frequency": "biweekly",
+   "startDate": "2026-01-31",
+   "firstDueDate": "2026-02-28",
+   "installmentCount": 7,
+   "rate": 0.021,
+   "rateUnit": "monthly_effective",
+   "fixedInterestAmount": 42000,
+   "feePerInstallment": 1500,
+   "singleInterestMode": "simple"
+  },
+  "schedule": [
+   {
+    "installmentNo": 1,
+    "dueDate": "2026-02-28",
+    "openingBalance": 2750000,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 2,
+    "dueDate": "2026-03-15",
+    "openingBalance": 2357143,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 3,
+    "dueDate": "2026-03-30",
+    "openingBalance": 1964286,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 4,
+    "dueDate": "2026-04-14",
+    "openingBalance": 1571429,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 5,
+    "dueDate": "2026-04-29",
+    "openingBalance": 1178572,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 6,
+    "dueDate": "2026-05-14",
+    "openingBalance": 785715,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 7,
+    "dueDate": "2026-05-29",
+    "openingBalance": 392858,
+    "principalDue": 392858,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436358
+   }
+  ]
+ },
+ {
+  "contract": {
+   "direction": "payable",
+   "name": "fixture",
+   "principal": 2750000,
+   "interestMode": "fixed_period",
+   "frequency": "biweekly",
+   "startDate": "2026-01-31",
+   "firstDueDate": "2026-02-28",
+   "installmentCount": 7,
+   "rate": 0.021,
+   "rateUnit": "period_effective",
+   "fixedInterestAmount": 42000,
+   "feePerInstallment": 1500,
+   "singleInterestMode": "simple"
+  },
+  "schedule": [
+   {
+    "installmentNo": 1,
+    "dueDate": "2026-02-28",
+    "openingBalance": 2750000,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 2,
+    "dueDate": "2026-03-15",
+    "openingBalance": 2357143,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 3,
+    "dueDate": "2026-03-30",
+    "openingBalance": 1964286,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 4,
+    "dueDate": "2026-04-14",
+    "openingBalance": 1571429,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 5,
+    "dueDate": "2026-04-29",
+    "openingBalance": 1178572,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 6,
+    "dueDate": "2026-05-14",
+    "openingBalance": 785715,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 7,
+    "dueDate": "2026-05-29",
+    "openingBalance": 392858,
+    "principalDue": 392858,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436358
+   }
+  ]
+ },
+ {
+  "contract": {
+   "direction": "payable",
+   "name": "fixture",
+   "principal": 2750000,
+   "interestMode": "fixed_period",
+   "frequency": "weekly",
+   "startDate": "2026-01-31",
+   "firstDueDate": "2026-02-28",
+   "installmentCount": 7,
+   "rate": 0.31,
+   "rateUnit": "annual_effective",
+   "fixedInterestAmount": 42000,
+   "feePerInstallment": 1500,
+   "singleInterestMode": "simple"
+  },
+  "schedule": [
+   {
+    "installmentNo": 1,
+    "dueDate": "2026-02-28",
+    "openingBalance": 2750000,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 2,
+    "dueDate": "2026-03-07",
+    "openingBalance": 2357143,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 3,
+    "dueDate": "2026-03-14",
+    "openingBalance": 1964286,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 4,
+    "dueDate": "2026-03-21",
+    "openingBalance": 1571429,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 5,
+    "dueDate": "2026-03-28",
+    "openingBalance": 1178572,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 6,
+    "dueDate": "2026-04-04",
+    "openingBalance": 785715,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 7,
+    "dueDate": "2026-04-11",
+    "openingBalance": 392858,
+    "principalDue": 392858,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436358
+   }
+  ]
+ },
+ {
+  "contract": {
+   "direction": "payable",
+   "name": "fixture",
+   "principal": 2750000,
+   "interestMode": "fixed_period",
+   "frequency": "weekly",
+   "startDate": "2026-01-31",
+   "firstDueDate": "2026-02-28",
+   "installmentCount": 7,
+   "rate": 0.021,
+   "rateUnit": "monthly_effective",
+   "fixedInterestAmount": 42000,
+   "feePerInstallment": 1500,
+   "singleInterestMode": "simple"
+  },
+  "schedule": [
+   {
+    "installmentNo": 1,
+    "dueDate": "2026-02-28",
+    "openingBalance": 2750000,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 2,
+    "dueDate": "2026-03-07",
+    "openingBalance": 2357143,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 3,
+    "dueDate": "2026-03-14",
+    "openingBalance": 1964286,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 4,
+    "dueDate": "2026-03-21",
+    "openingBalance": 1571429,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 5,
+    "dueDate": "2026-03-28",
+    "openingBalance": 1178572,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 6,
+    "dueDate": "2026-04-04",
+    "openingBalance": 785715,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 7,
+    "dueDate": "2026-04-11",
+    "openingBalance": 392858,
+    "principalDue": 392858,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436358
+   }
+  ]
+ },
+ {
+  "contract": {
+   "direction": "payable",
+   "name": "fixture",
+   "principal": 2750000,
+   "interestMode": "fixed_period",
+   "frequency": "weekly",
+   "startDate": "2026-01-31",
+   "firstDueDate": "2026-02-28",
+   "installmentCount": 7,
+   "rate": 0.021,
+   "rateUnit": "period_effective",
+   "fixedInterestAmount": 42000,
+   "feePerInstallment": 1500,
+   "singleInterestMode": "simple"
+  },
+  "schedule": [
+   {
+    "installmentNo": 1,
+    "dueDate": "2026-02-28",
+    "openingBalance": 2750000,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 2,
+    "dueDate": "2026-03-07",
+    "openingBalance": 2357143,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 3,
+    "dueDate": "2026-03-14",
+    "openingBalance": 1964286,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 4,
+    "dueDate": "2026-03-21",
+    "openingBalance": 1571429,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 5,
+    "dueDate": "2026-03-28",
+    "openingBalance": 1178572,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 6,
+    "dueDate": "2026-04-04",
+    "openingBalance": 785715,
+    "principalDue": 392857,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436357
+   },
+   {
+    "installmentNo": 7,
+    "dueDate": "2026-04-11",
+    "openingBalance": 392858,
+    "principalDue": 392858,
+    "interestDue": 42000,
+    "feesDue": 1500,
+    "totalDue": 436358
+   }
+  ]
+ },
+ {
+  "contract": {
+   "direction": "payable",
+   "name": "fixture",
+   "principal": 2750000,
+   "interestMode": "fixed_installment",
+   "frequency": "monthly",
+   "startDate": "2026-01-31",
+   "firstDueDate": "2026-02-28",
+   "installmentCount": 7,
+   "rate": 0.31,
+   "rateUnit": "annual_effective",
+   "fixedInterestAmount": 42000,
+   "feePerInstallment": 1500,
+   "singleInterestMode": "simple"
+  },
+  "schedule": [
+   {
+    "installmentNo": 1,
+    "dueDate": "2026-02-28",
+    "openingBalance": 2750000,
+    "principalDue": 370569,
+    "interestDue": 57559,
+    "feesDue": 1500,
+    "totalDue": 429628
+   },
+   {
+    "installmentNo": 2,
+    "dueDate": "2026-03-28",
+    "openingBalance": 2379431,
+    "principalDue": 378325,
+    "interestDue": 49803,
+    "feesDue": 1500,
+    "totalDue": 429628
+   },
+   {
+    "installmentNo": 3,
+    "dueDate": "2026-04-28",
+    "openingBalance": 2001106,
+    "principalDue": 381705,
+    "interestDue": 46423,
+    "feesDue": 1500,
+    "totalDue": 429628
+   },
+   {
+    "installmentNo": 4,
+    "dueDate": "2026-05-28",
+    "openingBalance": 1619401,
+    "principalDue": 391785,
+    "interestDue": 36343,
+    "feesDue": 1500,
+    "totalDue": 429628
+   },
+   {
+    "installmentNo": 5,
+    "dueDate": "2026-06-28",
+    "openingBalance": 1227616,
+    "principalDue": 399649,
+    "interestDue": 28479,
+    "feesDue": 1500,
+    "totalDue": 429628
+   },
+   {
+    "installmentNo": 6,
+    "dueDate": "2026-07-28",
+    "openingBalance": 827967,
+    "principalDue": 409547,
+    "interestDue": 18581,
+    "feesDue": 1500,
+    "totalDue": 429628
+   },
+   {
+    "installmentNo": 7,
+    "dueDate": "2026-08-28",
+    "openingBalance": 418420,
+    "principalDue": 418420,
+    "interestDue": 9707,
+    "feesDue": 1500,
+    "totalDue": 429627
+   }
+  ]
+ },
+ {
+  "contract": {
+   "direction": "payable",
+   "name": "fixture",
+   "principal": 2750000,
+   "interestMode": "fixed_installment",
+   "frequency": "monthly",
+   "startDate": "2026-01-31",
+   "firstDueDate": "2026-02-28",
+   "installmentCount": 7,
+   "rate": 0.021,
+   "rateUnit": "monthly_effective",
+   "fixedInterestAmount": 42000,
+   "feePerInstallment": 1500,
+   "singleInterestMode": "simple"
+  },
+  "schedule": [
+   {
+    "installmentNo": 1,
+    "dueDate": "2026-02-28",
+    "openingBalance": 2750000,
+    "principalDue": 368793,
+    "interestDue": 57750,
+    "feesDue": 1500,
+    "totalDue": 428043
+   },
+   {
+    "installmentNo": 2,
+    "dueDate": "2026-03-28",
+    "openingBalance": 2381207,
+    "principalDue": 376538,
+    "interestDue": 50005,
+    "feesDue": 1500,
+    "totalDue": 428043
+   },
+   {
+    "installmentNo": 3,
+    "dueDate": "2026-04-28",
+    "openingBalance": 2004669,
+    "principalDue": 384445,
+    "interestDue": 42098,
+    "feesDue": 1500,
+    "totalDue": 428043
+   },
+   {
+    "installmentNo": 4,
+    "dueDate": "2026-05-28",
+    "openingBalance": 1620224,
+    "principalDue": 392518,
+    "interestDue": 34025,
+    "feesDue": 1500,
+    "totalDue": 428043
+   },
+   {
+    "installmentNo": 5,
+    "dueDate": "2026-06-28",
+    "openingBalance": 1227706,
+    "principalDue": 400761,
+    "interestDue": 25782,
+    "feesDue": 1500,
+    "totalDue": 428043
+   },
+   {
+    "installmentNo": 6,
+    "dueDate": "2026-07-28",
+    "openingBalance": 826945,
+    "principalDue": 409177,
+    "interestDue": 17366,
+    "feesDue": 1500,
+    "totalDue": 428043
+   },
+   {
+    "installmentNo": 7,
+    "dueDate": "2026-08-28",
+    "openingBalance": 417768,
+    "principalDue": 417768,
+    "interestDue": 8773,
+    "feesDue": 1500,
+    "totalDue": 428041
+   }
+  ]
+ },
+ {
+  "contract": {
+   "direction": "payable",
+   "name": "fixture",
+   "principal": 2750000,
+   "interestMode": "fixed_installment",
+   "frequency": "monthly",
+   "startDate": "2026-01-31",
+   "firstDueDate": "2026-02-28",
+   "installmentCount": 7,
+   "rate": 0.021,
+   "rateUnit": "period_effective",
+   "fixedInterestAmount": 42000,
+   "feePerInstallment": 1500,
+   "singleInterestMode": "simple"
+  },
+  "schedule": [
+   {
+    "installmentNo": 1,
+    "dueDate": "2026-02-28",
+    "openingBalance": 2750000,
+    "principalDue": 368793,
+    "interestDue": 57750,
+    "feesDue": 1500,
+    "totalDue": 428043
+   },
+   {
+    "installmentNo": 2,
+    "dueDate": "2026-03-28",
+    "openingBalance": 2381207,
+    "principalDue": 376538,
+    "interestDue": 50005,
+    "feesDue": 1500,
+    "totalDue": 428043
+   },
+   {
+    "installmentNo": 3,
+    "dueDate": "2026-04-28",
+    "openingBalance": 2004669,
+    "principalDue": 384445,
+    "interestDue": 42098,
+    "feesDue": 1500,
+    "totalDue": 428043
+   },
+   {
+    "installmentNo": 4,
+    "dueDate": "2026-05-28",
+    "openingBalance": 1620224,
+    "principalDue": 392518,
+    "interestDue": 34025,
+    "feesDue": 1500,
+    "totalDue": 428043
+   },
+   {
+    "installmentNo": 5,
+    "dueDate": "2026-06-28",
+    "openingBalance": 1227706,
+    "principalDue": 400761,
+    "interestDue": 25782,
+    "feesDue": 1500,
+    "totalDue": 428043
+   },
+   {
+    "installmentNo": 6,
+    "dueDate": "2026-07-28",
+    "openingBalance": 826945,
+    "principalDue": 409177,
+    "interestDue": 17366,
+    "feesDue": 1500,
+    "totalDue": 428043
+   },
+   {
+    "installmentNo": 7,
+    "dueDate": "2026-08-28",
+    "openingBalance": 417768,
+    "principalDue": 417768,
+    "interestDue": 8773,
+    "feesDue": 1500,
+    "totalDue": 428041
+   }
+  ]
+ },
+ {
+  "contract": {
+   "direction": "payable",
+   "name": "fixture",
+   "principal": 2750000,
+   "interestMode": "fixed_installment",
+   "frequency": "biweekly",
+   "startDate": "2026-01-31",
+   "firstDueDate": "2026-02-28",
+   "installmentCount": 7,
+   "rate": 0.31,
+   "rateUnit": "annual_effective",
+   "fixedInterestAmount": 42000,
+   "feePerInstallment": 1500,
+   "singleInterestMode": "simple"
+  },
+  "schedule": [
+   {
+    "installmentNo": 1,
+    "dueDate": "2026-02-28",
+    "openingBalance": 2750000,
+    "principalDue": 356996,
+    "interestDue": 57559,
+    "feesDue": 1500,
+    "totalDue": 416055
+   },
+   {
+    "installmentNo": 2,
+    "dueDate": "2026-03-15",
+    "openingBalance": 2393004,
+    "principalDue": 387852,
+    "interestDue": 26703,
+    "feesDue": 1500,
+    "totalDue": 416055
+   },
+   {
+    "installmentNo": 3,
+    "dueDate": "2026-03-30",
+    "openingBalance": 2005152,
+    "principalDue": 392180,
+    "interestDue": 22375,
+    "feesDue": 1500,
+    "totalDue": 416055
+   },
+   {
+    "installmentNo": 4,
+    "dueDate": "2026-04-14",
+    "openingBalance": 1612972,
+    "principalDue": 396556,
+    "interestDue": 17999,
+    "feesDue": 1500,
+    "totalDue": 416055
+   },
+   {
+    "installmentNo": 5,
+    "dueDate": "2026-04-29",
+    "openingBalance": 1216416,
+    "principalDue": 400981,
+    "interestDue": 13574,
+    "feesDue": 1500,
+    "totalDue": 416055
+   },
+   {
+    "installmentNo": 6,
+    "dueDate": "2026-05-14",
+    "openingBalance": 815435,
+    "principalDue": 405456,
+    "interestDue": 9099,
+    "feesDue": 1500,
+    "totalDue": 416055
+   },
+   {
+    "installmentNo": 7,
+    "dueDate": "2026-05-29",
+    "openingBalance": 409979,
+    "principalDue": 409979,
+    "interestDue": 4575,
+    "feesDue": 1500,
+    "totalDue": 416054
+   }
+  ]
+ },
+ {
+  "contract": {
+   "direction": "payable",
+   "name": "fixture",
+   "principal": 2750000,
+   "interestMode": "fixed_installment",
+   "frequency": "biweekly",
+   "startDate": "2026-01-31",
+   "firstDueDate": "2026-02-28",
+   "installmentCount": 7,
+   "rate": 0.021,
+   "rateUnit": "monthly_effective",
+   "fixedInterestAmount": 42000,
+   "feePerInstallment": 1500,
+   "singleInterestMode": "simple"
+  },
+  "schedule": [
+   {
+    "installmentNo": 1,
+    "dueDate": "2026-02-28",
+    "openingBalance": 2750000,
+    "principalDue": 359744,
+    "interestDue": 53118,
+    "feesDue": 1500,
+    "totalDue": 414362
+   },
+   {
+    "installmentNo": 2,
+    "dueDate": "2026-03-15",
+    "openingBalance": 2390256,
+    "principalDue": 388238,
+    "interestDue": 24624,
+    "feesDue": 1500,
+    "totalDue": 414362
+   },
+   {
+    "installmentNo": 3,
+    "dueDate": "2026-03-30",
+    "openingBalance": 2002018,
+    "principalDue": 392238,
+    "interestDue": 20624,
+    "feesDue": 1500,
+    "totalDue": 414362
+   },
+   {
+    "installmentNo": 4,
+    "dueDate": "2026-04-14",
+    "openingBalance": 1609780,
+    "principalDue": 396279,
+    "interestDue": 16583,
+    "feesDue": 1500,
+    "totalDue": 414362
+   },
+   {
+    "installmentNo": 5,
+    "dueDate": "2026-04-29",
+    "openingBalance": 1213501,
+    "principalDue": 400361,
+    "interestDue": 12501,
+    "feesDue": 1500,
+    "totalDue": 414362
+   },
+   {
+    "installmentNo": 6,
+    "dueDate": "2026-05-14",
+    "openingBalance": 813140,
+    "principalDue": 404485,
+    "interestDue": 8377,
+    "feesDue": 1500,
+    "totalDue": 414362
+   },
+   {
+    "installmentNo": 7,
+    "dueDate": "2026-05-29",
+    "openingBalance": 408655,
+    "principalDue": 408655,
+    "interestDue": 4210,
+    "feesDue": 1500,
+    "totalDue": 414365
+   }
+  ]
+ },
+ {
+  "contract": {
+   "direction": "payable",
+   "name": "fixture",
+   "principal": 2750000,
+   "interestMode": "fixed_installment",
+   "frequency": "biweekly",
+   "startDate": "2026-01-31",
+   "firstDueDate": "2026-02-28",
+   "installmentCount": 7,
+   "rate": 0.021,
+   "rateUnit": "period_effective",
+   "fixedInterestAmount": 42000,
+   "feePerInstallment": 1500,
+   "singleInterestMode": "simple"
+  },
+  "schedule": [
+   {
+    "installmentNo": 1,
+    "dueDate": "2026-02-28",
+    "openingBalance": 2750000,
+    "principalDue": 368793,
+    "interestDue": 57750,
+    "feesDue": 1500,
+    "totalDue": 428043
+   },
+   {
+    "installmentNo": 2,
+    "dueDate": "2026-03-15",
+    "openingBalance": 2381207,
+    "principalDue": 376538,
+    "interestDue": 50005,
+    "feesDue": 1500,
+    "totalDue": 428043
+   },
+   {
+    "installmentNo": 3,
+    "dueDate": "2026-03-30",
+    "openingBalance": 2004669,
+    "principalDue": 384445,
+    "interestDue": 42098,
+    "feesDue": 1500,
+    "totalDue": 428043
+   },
+   {
+    "installmentNo": 4,
+    "dueDate": "2026-04-14",
+    "openingBalance": 1620224,
+    "principalDue": 392518,
+    "interestDue": 34025,
+    "feesDue": 1500,
+    "totalDue": 428043
+   },
+   {
+    "installmentNo": 5,
+    "dueDate": "2026-04-29",
+    "openingBalance": 1227706,
+    "principalDue": 400761,
+    "interestDue": 25782,
+    "feesDue": 1500,
+    "totalDue": 428043
+   },
+   {
+    "installmentNo": 6,
+    "dueDate": "2026-05-14",
+    "openingBalance": 826945,
+    "principalDue": 409177,
+    "interestDue": 17366,
+    "feesDue": 1500,
+    "totalDue": 428043
+   },
+   {
+    "installmentNo": 7,
+    "dueDate": "2026-05-29",
+    "openingBalance": 417768,
+    "principalDue": 417768,
+    "interestDue": 8773,
+    "feesDue": 1500,
+    "totalDue": 428041
+   }
+  ]
+ },
+ {
+  "contract": {
+   "direction": "payable",
+   "name": "fixture",
+   "principal": 2750000,
+   "interestMode": "fixed_installment",
+   "frequency": "weekly",
+   "startDate": "2026-01-31",
+   "firstDueDate": "2026-02-28",
+   "installmentCount": 7,
+   "rate": 0.31,
+   "rateUnit": "annual_effective",
+   "fixedInterestAmount": 42000,
+   "feePerInstallment": 1500,
+   "singleInterestMode": "simple"
+  },
+  "schedule": [
+   {
+    "installmentNo": 1,
+    "dueDate": "2026-02-28",
+    "openingBalance": 2750000,
+    "principalDue": 349779,
+    "interestDue": 57559,
+    "feesDue": 1500,
+    "totalDue": 408838
+   },
+   {
+    "installmentNo": 2,
+    "dueDate": "2026-03-07",
+    "openingBalance": 2400221,
+    "principalDue": 394876,
+    "interestDue": 12462,
+    "feesDue": 1500,
+    "totalDue": 408838
+   },
+   {
+    "installmentNo": 3,
+    "dueDate": "2026-03-14",
+    "openingBalance": 2005345,
+    "principalDue": 396926,
+    "interestDue": 10412,
+    "feesDue": 1500,
+    "totalDue": 408838
+   },
+   {
+    "installmentNo": 4,
+    "dueDate": "2026-03-21",
+    "openingBalance": 1608419,
+    "principalDue": 398987,
+    "interestDue": 8351,
+    "feesDue": 1500,
+    "totalDue": 408838
+   },
+   {
+    "installmentNo": 5,
+    "dueDate": "2026-03-28",
+    "openingBalance": 1209432,
+    "principalDue": 401059,
+    "interestDue": 6279,
+    "feesDue": 1500,
+    "totalDue": 408838
+   },
+   {
+    "installmentNo": 6,
+    "dueDate": "2026-04-04",
+    "openingBalance": 808373,
+    "principalDue": 403141,
+    "interestDue": 4197,
+    "feesDue": 1500,
+    "totalDue": 408838
+   },
+   {
+    "installmentNo": 7,
+    "dueDate": "2026-04-11",
+    "openingBalance": 405232,
+    "principalDue": 405232,
+    "interestDue": 2104,
+    "feesDue": 1500,
+    "totalDue": 408836
+   }
+  ]
+ },
+ {
+  "contract": {
+   "direction": "payable",
+   "name": "fixture",
+   "principal": 2750000,
+   "interestMode": "fixed_installment",
+   "frequency": "weekly",
+   "startDate": "2026-01-31",
+   "firstDueDate": "2026-02-28",
+   "installmentCount": 7,
+   "rate": 0.021,
+   "rateUnit": "monthly_effective",
+   "fixedInterestAmount": 42000,
+   "feePerInstallment": 1500,
+   "singleInterestMode": "simple"
+  },
+  "schedule": [
+   {
+    "installmentNo": 1,
+    "dueDate": "2026-02-28",
+    "openingBalance": 2750000,
+    "principalDue": 353096,
+    "interestDue": 53118,
+    "feesDue": 1500,
+    "totalDue": 407714
+   },
+   {
+    "installmentNo": 2,
+    "dueDate": "2026-03-07",
+    "openingBalance": 2396904,
+    "principalDue": 394723,
+    "interestDue": 11491,
+    "feesDue": 1500,
+    "totalDue": 407714
+   },
+   {
+    "installmentNo": 3,
+    "dueDate": "2026-03-14",
+    "openingBalance": 2002181,
+    "principalDue": 396615,
+    "interestDue": 9599,
+    "feesDue": 1500,
+    "totalDue": 407714
+   },
+   {
+    "installmentNo": 4,
+    "dueDate": "2026-03-21",
+    "openingBalance": 1605566,
+    "principalDue": 398516,
+    "interestDue": 7698,
+    "feesDue": 1500,
+    "totalDue": 407714
+   },
+   {
+    "installmentNo": 5,
+    "dueDate": "2026-03-28",
+    "openingBalance": 1207050,
+    "principalDue": 400427,
+    "interestDue": 5787,
+    "feesDue": 1500,
+    "totalDue": 407714
+   },
+   {
+    "installmentNo": 6,
+    "dueDate": "2026-04-04",
+    "openingBalance": 806623,
+    "principalDue": 402347,
+    "interestDue": 3867,
+    "feesDue": 1500,
+    "totalDue": 407714
+   },
+   {
+    "installmentNo": 7,
+    "dueDate": "2026-04-11",
+    "openingBalance": 404276,
+    "principalDue": 404276,
+    "interestDue": 1938,
+    "feesDue": 1500,
+    "totalDue": 407714
+   }
+  ]
+ },
+ {
+  "contract": {
+   "direction": "payable",
+   "name": "fixture",
+   "principal": 2750000,
+   "interestMode": "fixed_installment",
+   "frequency": "weekly",
+   "startDate": "2026-01-31",
+   "firstDueDate": "2026-02-28",
+   "installmentCount": 7,
+   "rate": 0.021,
+   "rateUnit": "period_effective",
+   "fixedInterestAmount": 42000,
+   "feePerInstallment": 1500,
+   "singleInterestMode": "simple"
+  },
+  "schedule": [
+   {
+    "installmentNo": 1,
+    "dueDate": "2026-02-28",
+    "openingBalance": 2750000,
+    "principalDue": 368793,
+    "interestDue": 57750,
+    "feesDue": 1500,
+    "totalDue": 428043
+   },
+   {
+    "installmentNo": 2,
+    "dueDate": "2026-03-07",
+    "openingBalance": 2381207,
+    "principalDue": 376538,
+    "interestDue": 50005,
+    "feesDue": 1500,
+    "totalDue": 428043
+   },
+   {
+    "installmentNo": 3,
+    "dueDate": "2026-03-14",
+    "openingBalance": 2004669,
+    "principalDue": 384445,
+    "interestDue": 42098,
+    "feesDue": 1500,
+    "totalDue": 428043
+   },
+   {
+    "installmentNo": 4,
+    "dueDate": "2026-03-21",
+    "openingBalance": 1620224,
+    "principalDue": 392518,
+    "interestDue": 34025,
+    "feesDue": 1500,
+    "totalDue": 428043
+   },
+   {
+    "installmentNo": 5,
+    "dueDate": "2026-03-28",
+    "openingBalance": 1227706,
+    "principalDue": 400761,
+    "interestDue": 25782,
+    "feesDue": 1500,
+    "totalDue": 428043
+   },
+   {
+    "installmentNo": 6,
+    "dueDate": "2026-04-04",
+    "openingBalance": 826945,
+    "principalDue": 409177,
+    "interestDue": 17366,
+    "feesDue": 1500,
+    "totalDue": 428043
+   },
+   {
+    "installmentNo": 7,
+    "dueDate": "2026-04-11",
+    "openingBalance": 417768,
+    "principalDue": 417768,
+    "interestDue": 8773,
+    "feesDue": 1500,
+    "totalDue": 428041
+   }
+  ]
+ },
+ {
+  "contract": {
+   "direction": "receivable",
+   "name": "fixture",
+   "principal": 5000000,
+   "interestMode": "single_due",
+   "frequency": "once",
+   "startDate": "2026-01-15",
+   "firstDueDate": "2026-08-31",
+   "installmentCount": 1,
+   "rate": 0.28,
+   "rateUnit": "annual_effective",
+   "fixedInterestAmount": 0,
+   "feePerInstallment": 0,
+   "singleInterestMode": "simple"
+  },
+  "schedule": [
+   {
+    "installmentNo": 1,
+    "dueDate": "2026-08-31",
+    "openingBalance": 5000000,
+    "principalDue": 5000000,
+    "interestDue": 874521,
+    "feesDue": 0,
+    "totalDue": 5874521
+   }
+  ]
+ },
+ {
+  "contract": {
+   "direction": "receivable",
+   "name": "fixture",
+   "principal": 5000000,
+   "interestMode": "single_due",
+   "frequency": "once",
+   "startDate": "2026-01-15",
+   "firstDueDate": "2026-08-31",
+   "installmentCount": 1,
+   "rate": 0.02,
+   "rateUnit": "monthly_effective",
+   "fixedInterestAmount": 0,
+   "feePerInstallment": 0,
+   "singleInterestMode": "simple"
+  },
+  "schedule": [
+   {
+    "installmentNo": 1,
+    "dueDate": "2026-08-31",
+    "openingBalance": 5000000,
+    "principalDue": 5000000,
+    "interestDue": 751613,
+    "feesDue": 0,
+    "totalDue": 5751613
+   }
+  ]
+ },
+ {
+  "contract": {
+   "direction": "receivable",
+   "name": "fixture",
+   "principal": 5000000,
+   "interestMode": "single_due",
+   "frequency": "once",
+   "startDate": "2026-01-15",
+   "firstDueDate": "2026-08-31",
+   "installmentCount": 1,
+   "rate": 0.28,
+   "rateUnit": "annual_effective",
+   "fixedInterestAmount": 0,
+   "feePerInstallment": 0,
+   "singleInterestMode": "compound"
+  },
+  "schedule": [
+   {
+    "installmentNo": 1,
+    "dueDate": "2026-08-31",
+    "openingBalance": 5000000,
+    "principalDue": 5000000,
+    "interestDue": 833639,
+    "feesDue": 0,
+    "totalDue": 5833639
+   }
+  ]
+ },
+ {
+  "contract": {
+   "direction": "receivable",
+   "name": "fixture",
+   "principal": 5000000,
+   "interestMode": "single_due",
+   "frequency": "once",
+   "startDate": "2026-01-15",
+   "firstDueDate": "2026-08-31",
+   "installmentCount": 1,
+   "rate": 0.02,
+   "rateUnit": "monthly_effective",
+   "fixedInterestAmount": 0,
+   "feePerInstallment": 0,
+   "singleInterestMode": "compound"
+  },
+  "schedule": [
+   {
+    "installmentNo": 1,
+    "dueDate": "2026-08-31",
+    "openingBalance": 5000000,
+    "principalDue": 5000000,
+    "interestDue": 802431,
+    "feesDue": 0,
+    "totalDue": 5802431
+   }
+  ]
+ }
+]
